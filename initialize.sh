@@ -711,6 +711,7 @@ write_categories() {
 # Check if domain exists online
 check_domain_availability() {
     local domain=$1
+    local own_repo=${2:-}
     local has_curl=false
     local has_wget=false
     local has_jq=false
@@ -763,22 +764,31 @@ check_domain_availability() {
     print_color "$BLUE" "→ Checking HACS Integrations..."
     if $has_jq; then
         local hacs_data_url="https://data-v2.hacs.xyz/integration/data.json"
-        local hacs_domains=""
+        local hacs_entries="" hacs_owners=""
+        local jq_entries='.[] | "\(.domain) \(.full_name // "")"'
 
         # Disable exit on error for this section
         set +e
         if $has_curl; then
-            hacs_domains=$(curl -s -f "$hacs_data_url" 2>/dev/null | jq -r '.[].domain' 2>/dev/null)
+            hacs_entries=$(curl -s -f "$hacs_data_url" 2>/dev/null | jq -r "$jq_entries" 2>/dev/null)
         elif $has_wget; then
-            hacs_domains=$(wget -q -O - "$hacs_data_url" 2>/dev/null | jq -r '.[].domain' 2>/dev/null)
+            hacs_entries=$(wget -q -O - "$hacs_data_url" 2>/dev/null | jq -r "$jq_entries" 2>/dev/null)
         fi
         set -e
 
-        if [[ -n "$hacs_domains" ]]; then
-            if echo "$hacs_domains" | grep -q "^${domain}$"; then
+        if [[ -n "$hacs_entries" ]]; then
+            hacs_owners=$(awk -v domain="$domain" '$1 == domain { print $2 }' <<<"$hacs_entries")
+            # An imported integration is listed under its own repository; only another repository is a conflict.
+            if [[ -n "$own_repo" ]]; then
+                hacs_owners=$(grep -vixF -- "$own_repo" <<<"$hacs_owners" || true)
+            fi
+            if [[ -n "$hacs_owners" ]]; then
                 print_error "Domain '$domain' is already used by a HACS integration!"
+                echo "   Listed for: $(paste -sd ' ' <<<"$hacs_owners")"
                 echo "   Look it up in Home Assistant: Settings > Marketplace (2026.11+) or the HACS panel"
                 found_conflicts=true
+            elif awk -v domain="$domain" '$1 == domain { found = 1 } END { exit !found }' <<<"$hacs_entries"; then
+                print_success "Listed in HACS for this repository ($own_repo)"
             else
                 print_success "Not in HACS Integrations"
             fi
@@ -1573,7 +1583,7 @@ main() {
         fi
 
         # Check domain availability (abort on conflicts in unattended mode)
-        if ! check_domain_availability "$domain"; then
+        if ! check_domain_availability "$domain" "$github_repo"; then
             print_error "Domain conflicts detected. Unattended mode requires conflict-free domain."
             print_error "Use interactive mode to override conflicts, or choose a different domain."
             exit 1

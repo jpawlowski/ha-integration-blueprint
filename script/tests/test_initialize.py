@@ -264,3 +264,52 @@ def test_writing_no_categories_removes_the_template_placeholder(tmp_path: Path) 
     _initialize_function(tmp_path, "2026.11.0", "category_tool", "write", str(manifest))
 
     assert "categories" not in json.loads(manifest.read_text("utf-8"))
+
+
+@pytest.mark.parametrize("title", ["Prices & Planning", r"Back\slash", "Pipe | Title", "Dots.*[x]"])
+def test_a_title_is_replaced_literally(tmp_path: Path, title: str) -> None:
+    """Characters sed treats specially in a replacement reach the files unchanged."""
+    target = tmp_path / "README.md"
+    target.write_text("# Integration Blueprint\n", encoding="utf-8")
+    result = _initialize_function(
+        tmp_path, "2026.11.0", "eval", f"DRY_RUN=false; replace_in_files 'Integration Blueprint' {_shell(title)} title"
+    )
+    assert result.returncode == 0, result.stderr
+    assert target.read_text(encoding="utf-8") == f"# {title}\n"
+
+
+HACS_DATA = json.dumps(
+    [
+        {"domain": "tibber_prices", "full_name": "jpawlowski/hass.tibber_prices"},
+        {"domain": "other_thing", "full_name": "someone/other"},
+    ]
+)
+
+
+def _domain_check(tmp_path: Path, domain: str, repo: str) -> subprocess.CompletedProcess[str]:
+    """Run check_domain_availability with curl answering only the HACS data request."""
+    data = tmp_path / "hacs.data.json"
+    data.write_text(HACS_DATA, encoding="utf-8")
+    stub = f'curl() {{ case "$*" in *data-v2.hacs.xyz*) cat {_shell(str(data))} ;; *) return 22 ;; esac; }}'
+    return _initialize_function(
+        tmp_path, "2026.11.0", "eval", f"{stub}; check_domain_availability {_shell(domain)} {_shell(repo)}"
+    )
+
+
+def test_the_hacs_entry_of_the_repository_itself_is_no_conflict(tmp_path: Path) -> None:
+    """An import keeps its domain, which HACS already lists for the same repository."""
+    result = _domain_check(tmp_path, "tibber_prices", "JPawlowski/hass.tibber_prices")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "Listed in HACS for this repository" in result.stdout + result.stderr
+
+
+def test_the_hacs_entry_of_another_repository_is_a_conflict(tmp_path: Path) -> None:
+    """The same domain under another repository still stops the run."""
+    result = _domain_check(tmp_path, "tibber_prices", "someone/fork")
+    assert result.returncode != 0
+    assert "jpawlowski/hass.tibber_prices" in result.stdout + result.stderr
+
+
+def _shell(value: str) -> str:
+    """Quote a value for a bash command line."""
+    return "'" + value.replace("'", "'\\''") + "'"
