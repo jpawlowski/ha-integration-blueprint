@@ -138,7 +138,7 @@ Files already excluded by default:
 
 The blueprint tracks the current Home Assistant release, so a sync PR can raise the version your tooling targets. Your integration code and `hacs.json` are never synced, which means your minimum Home Assistant version only changes when you change it.
 
-`requirements_test.txt` is synced, and `pytest-homeassistant` in it is tied to one Home Assistant release. If your integration stays on an older release, the pinned plugin no longer matches your `hacs.json`, tests fail, and `script/ha-version-sync` reports a mismatch. To keep control of the pin, add the file to `.templatesyncignore` and set the plugin to the release matching your minimum version:
+`requirements_test.txt` is synced, and `pytest-homeassistant` in it is tied to one Home Assistant release. If your integration stays on an older release, the pinned plugin no longer matches your `hacs.json`: `script/setup/bootstrap` stops rather than build a minimum environment the tests cannot run in, and `script/ha-version-sync` reports a mismatch. Either raise the minimum in `hacs.json`, or keep the pin yourself. To keep control of the pin, add the file to `.templatesyncignore` and set the plugin to the release matching your minimum version:
 
 ```text
 requirements_test.txt
