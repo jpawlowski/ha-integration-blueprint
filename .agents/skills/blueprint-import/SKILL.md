@@ -69,6 +69,11 @@ which it sets itself from the target.
 `initialize.sh` normally refuses to run outside a fresh single-commit template clone; `--force` is required here. Use
 `--dry-run` first.
 
+**Before the first dev container rebuild**, tell the developer that it mounts the blueprint's volumes: the old
+repository's `~/.claude`, `~/.codex` and similar volumes stay on the host, unmounted, with the agents' login, session
+history and memory in them. `script/import-overlay` lists the ones it replaces. Have them copy what they want to keep —
+at least `~/.claude/projects/<workspace>/` — to `.local/` first, and back after the rebuild.
+
 ## Phase 2 — Drop the code in unchanged, and get it green
 
 With the overlay, the integration folder never left — skip to making it green. With options B or C, copy
