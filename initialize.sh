@@ -1042,6 +1042,7 @@ replace_in_files() {
         "./.devcontainer/post-attach.sh"
         "./.agents/skills/blueprint-import/references/git-strategy.md"
         "./.agents/skills/blueprint-update/references/manual-steps.md"
+        "./docs/development/CUSTOMIZATION.md"
         "./script/tests/fixtures/release-please-pr-body.txt"
         "./.claude/settings.json"
         "./.github/copilot/settings.json"
