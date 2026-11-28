@@ -27,15 +27,19 @@ ha_envs_install() {
 VERSIONS = {"STUB_MINIMUM": "2026.11.2", "STUB_LATEST": "2026.11.2", "STUB_BETA": "2026.12.0b1"}
 
 
-def _outside_container() -> dict[str, str]:
-    """The environment without what marks a dev container or CI, so the venv root is the test's own."""
+def _outside_container(workdir: Path) -> dict[str, str]:
+    """The environment without what marks a dev container or CI, so the venv root is the test's own.
+
+    HOME moves into workdir as well: resolve_venv_path falls back to ~/ha-venv, and the developer's own environment
+    there would otherwise decide which slot the test starts from.
+    """
     hidden = {"REMOTE_CONTAINERS", "CODESPACES", "GITHUB_ACTIONS", "VIRTUAL_ENV"}
-    return {k: v for k, v in os.environ.items() if k not in hidden}
+    return {**{k: v for k, v in os.environ.items() if k not in hidden}, "HOME": str(workdir)}
 
 
 def _bash(workdir: Path, commands: str, **stubs: str) -> subprocess.CompletedProcess[str]:
     """Run commands with the library and the stubs loaded, in workdir, outside any dev container or CI."""
-    env = _outside_container()
+    env = _outside_container(workdir)
     script = "\n".join(
         [
             "set -euo pipefail",
@@ -469,7 +473,7 @@ def _run_script(workdir: Path, name: str, *args: str) -> subprocess.CompletedPro
     return subprocess.run(
         [str(workdir / "script" / name), *args],
         cwd=workdir,
-        env=_outside_container(),
+        env=_outside_container(workdir),
         capture_output=True,
         text=True,
         check=False,
