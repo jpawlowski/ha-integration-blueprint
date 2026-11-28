@@ -32,6 +32,11 @@ requirements.txt
 # Your integration's own tools; mise.toml holds the blueprint's and does get synced.
 .config/mise/conf.d/project.toml
 
+# ── Claude Code allow rules ──────────────────────────────────
+# Your project's own allow rules; bootstrap adds them to the gitignored
+# .claude/settings.local.json. .claude/settings.json does get synced.
+.claude/settings.project.json
+
 # ── Markdown ignores ─────────────────────────────────────────
 # Markdown your project keeps away from Prettier and markdownlint; .prettierignore and
 # .markdownlint-cli2.jsonc hold the blueprint's and do get synced.

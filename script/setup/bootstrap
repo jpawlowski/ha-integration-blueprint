@@ -189,6 +189,12 @@ if [[ -z "${GITHUB_ACTIONS:-}" ]]; then
     "$SCRIPT_DIR/agent-plugins" || log_warning "Agent plugins not installed — run script/setup/agent-plugins to see why"
 fi
 
+if [[ -f .claude/settings.project.json ]]; then
+    log_header "Adding the project's Claude Code allow rules"
+    python3 "$SCRIPT_DIR/../.lib/claude_project_settings.py" ||
+        log_warning "Project allow rules not added — fix .claude/settings.project.json, then run script/setup/bootstrap again"
+fi
+
 log_header "Pruning uv package cache"
 # Remove cache entries that are no longer referenced by any installed environment.
 # Safe to run after every install; avoids unbounded cache growth on the named Docker volume.

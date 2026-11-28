@@ -108,26 +108,27 @@ path/to/my-file.json
 
 Files already excluded by default:
 
-| Path                                                                                    | Reason                                                                   |
-| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `custom_components/`                                                                    | Your integration code                                                    |
-| `tests/`                                                                                | Test files reference your domain (set by `initialize.sh`)                |
-| `pyproject.toml`                                                                        | Your package metadata and tool settings                                  |
-| `requirements.txt`                                                                      | Your integration's PyPI dependencies (managed alongside `manifest.json`) |
-| `.vscode/launch.json`, `.vscode/tasks.json`                                             | Your own debug configurations and tasks                                  |
-| `README.md`, `LICENSE`, etc.                                                            | Replaced by `initialize.sh`                                              |
-| `AGENTS.md`, `CLAUDE.md`                                                                | Contain domain-specific references                                       |
-| `AI_POLICY.md`, `.github/pull_request_template.md`                                      | Project-specific governance and contribution process                     |
-| `.github/CODEOWNERS`, `.github/FUNDING.yml`, `.github/COPILOT_CODING_AGENT.md`          | Per-project GitHub settings                                              |
-| `config/`                                                                               | Local HA instance (credentials, test data)                               |
-| `docs/`                                                                                 | Your project documentation                                               |
-| `script/hooks/`, `.devcontainer/hooks/`                                                 | Your hook scripts                                                        |
-| `.devcontainer/project-feature/`                                                        | Your project's dev container additions, such as required extensions      |
-| `.config/markdown-ignore`                                                               | Markdown that Prettier and markdownlint skip, such as an MDX docs site   |
-| `.devcontainer/.env`                                                                    | Your HA_VERSION pin and DevContainer settings                            |
-| `release-please-config.json`, `.release-please-manifest.json`, `.github/release-notes/` | Release management, release header and footer, release notes prompt      |
-| `.github/workflows/template-sync.yml`                                                   | Sync workflow itself                                                     |
-| `uv.lock`                                                                               | Your pinned dependency lockfile                                          |
+| Path                                                                                    | Reason                                                                                          |
+| --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `custom_components/`                                                                    | Your integration code                                                                           |
+| `tests/`                                                                                | Test files reference your domain (set by `initialize.sh`)                                       |
+| `pyproject.toml`                                                                        | Your package metadata and tool settings                                                         |
+| `requirements.txt`                                                                      | Your integration's PyPI dependencies (managed alongside `manifest.json`)                        |
+| `.vscode/launch.json`, `.vscode/tasks.json`                                             | Your own debug configurations and tasks                                                         |
+| `README.md`, `LICENSE`, etc.                                                            | Replaced by `initialize.sh`                                                                     |
+| `AGENTS.md`, `CLAUDE.md`                                                                | Contain domain-specific references                                                              |
+| `AI_POLICY.md`, `.github/pull_request_template.md`                                      | Project-specific governance and contribution process                                            |
+| `.github/CODEOWNERS`, `.github/FUNDING.yml`, `.github/COPILOT_CODING_AGENT.md`          | Per-project GitHub settings                                                                     |
+| `config/`                                                                               | Local HA instance (credentials, test data)                                                      |
+| `docs/`                                                                                 | Your project documentation                                                                      |
+| `script/hooks/`, `.devcontainer/hooks/`                                                 | Your hook scripts                                                                               |
+| `.devcontainer/project-feature/`                                                        | Your project's dev container additions, such as required extensions                             |
+| `.config/markdown-ignore`                                                               | Markdown that Prettier and markdownlint skip, such as an MDX docs site                          |
+| `.claude/settings.project.json`                                                         | Your project's own Claude Code allow rules, added to `.claude/settings.local.json` by bootstrap |
+| `.devcontainer/.env`                                                                    | Your HA_VERSION pin and DevContainer settings                                                   |
+| `release-please-config.json`, `.release-please-manifest.json`, `.github/release-notes/` | Release management, release header and footer, release notes prompt                             |
+| `.github/workflows/template-sync.yml`                                                   | Sync workflow itself                                                                            |
+| `uv.lock`                                                                               | Your pinned dependency lockfile                                                                 |
 
 > [!TIP]
 > If a file keeps causing conflicts in every sync PR, add it to `.templatesyncignore` instead of resolving the conflict every week.
