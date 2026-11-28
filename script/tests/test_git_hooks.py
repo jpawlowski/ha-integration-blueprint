@@ -61,6 +61,21 @@ def test_a_pre_commit_framework_hook_is_overwritten(repo: Path, name: str) -> No
 
 
 @pytest.mark.unit
+def test_a_linked_worktree_leaves_the_shared_hooks_alone(repo: Path) -> None:
+    """Hooks live in the common git directory, so installing from a worktree changes every checkout."""
+    worktree = repo.parent / "wt"
+    subprocess.run(["git", "worktree", "add", "-q", str(worktree)], cwd=repo, check=True)
+
+    skipped = _install(worktree)
+    assert skipped.returncode == 0
+    assert "linked worktree" in skipped.stdout + skipped.stderr
+    assert _calls(repo) == []
+
+    assert _install(worktree, BOOTSTRAP_HOOKS="1").returncode == 0
+    assert _calls(repo) == ["install"]
+
+
+@pytest.mark.unit
 def test_a_failed_install_fails(repo: Path) -> None:
     """Bootstrap stops on a failed install instead of reporting hooks that are not there."""
     (repo.parent / "bin" / "prek").write_text("#!/bin/bash\nexit 3\n", encoding="utf-8")

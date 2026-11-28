@@ -9,7 +9,21 @@
 
 GIT_HOOK_TYPES=(pre-commit commit-msg pre-push)
 
+# Whether this checkout is a linked worktree, whose hooks live in the git directory every worktree shares.
+_in_linked_worktree() {
+    local git_dir common_dir
+    git_dir=$(cd "$(git rev-parse --git-dir)" && pwd -P) || return 1
+    common_dir=$(cd "$(git rev-parse --git-common-dir)" && pwd -P) || return 1
+    [[ $git_dir != "$common_dir" ]]
+}
+
 install_git_hooks() {
+    if _in_linked_worktree && [[ ${BOOTSTRAP_HOOKS:-} != 1 ]]; then
+        log_info "Skipping git hooks in a linked worktree: they are shared with every checkout of this repository"
+        log_info "To install them from here anyway: BOOTSTRAP_HOOKS=1 script/setup/bootstrap"
+        return 0
+    fi
+
     if ! command -v prek >/dev/null 2>&1; then
         log_error "prek not found — hooks NOT installed"
         log_info "Expected it from Home Assistant's requirements_test.txt; re-run this script after fixing the venv"
