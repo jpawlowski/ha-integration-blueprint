@@ -96,6 +96,12 @@ script/test
 Reconcile `manifest.json` → `requirements` with the root `requirements.txt`, and restore any `hacs.json` fields the
 old repository had that `initialize.sh` did not carry over ([`blueprint-tooling`](../blueprint-tooling/SKILL.md)).
 
+The overlaid `.claude/settings.json` denies agents some files an import has to adapt: everything under
+`.github/workflows/` and `.github/actions/`, `release-please-config.json`, `script/version`, `script/release-notes`,
+the agent settings and hooks, and `.git/`. Do not work around the deny. Write each such change as a patch in
+`.agents/scratch/` and have the developer apply it with `git apply`; say so at the start of the phase, not when the
+first edit is refused.
+
 **Verify against phase 0 and commit.** This checkpoint — old code, new tooling, everything green — is the fallback
 every later phase can be reverted to. Reaching it is the milestone worth reporting.
 
