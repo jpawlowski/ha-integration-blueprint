@@ -36,7 +36,14 @@ jobs:
       - name: Check the title against the commit message rules
         env:
           TITLE: ${{ github.event.pull_request.title }}
+          NUMBER: ${{ github.event.pull_request.number }}
         run: |
+          # Before an import is merged the base branch has no tooling yet; the pull request brings its own then.
+          if [[ ! -f package.json ]]; then
+            echo "::notice::The base branch has no package.json yet — checking with the pull request's commitlint rules"
+            git fetch --quiet --no-tags origin "pull/${NUMBER}/head"
+            git checkout --quiet FETCH_HEAD -- package.json package-lock.json .commitlintrc.json
+          fi
           npm ci --ignore-scripts --no-audit --no-fund >/dev/null
           printf '%s\n' "${TITLE}" | npx --no-install commitlint --verbose
 
