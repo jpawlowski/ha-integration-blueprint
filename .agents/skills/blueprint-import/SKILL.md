@@ -197,7 +197,8 @@ stated. Run `haci-grill` before it, not after.
 Importing happens once. Afterwards this skill is dead weight in every session:
 
 1. Delete `.agents/skills/blueprint-import/`.
-2. Remove its rows from the catalogues in `.agents/skills/README.md` and `AGENTS.md`.
+2. Remove its rows from the catalogue in `AGENTS.md`. Leave `.agents/skills/README.md` alone: template sync
+   restores its rows anyway, and `script/skills-check` accepts a link to a skill step 3 lists.
 3. Add `.agents/skills/blueprint-import/` to `.templatesyncignore`, or the next weekly template-sync pull request
    restores it.
 

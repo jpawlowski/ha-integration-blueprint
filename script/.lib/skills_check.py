@@ -47,6 +47,7 @@ UNCONDITIONAL_INSTRUCTIONS = {"blueprint.commit-message.instructions.md"}
 # template sync. Their synchronized catalogue is the skills README.
 SKILLS_CATALOGUE = SKILLS_DIR / "README.md"
 AGENTS_CATALOGUE = Path("AGENTS.md")
+SYNC_IGNORE = Path(".templatesyncignore")
 HACI_PIN_SOURCE = Path(".claude/settings.json")
 HACI_MARKETPLACE = "ha-custom-integration-skills"
 HACI_MARKER = re.compile(r"^<!-- haci-vendor: (\S+) \S+ sha256:([0-9a-f]{16}) .*-->\n", re.MULTILINE)
@@ -168,11 +169,41 @@ def check_identifiers(path: Path, report: Report) -> None:
             report.error(f"{path} contains {identifier!r} — use the {placeholder} placeholder instead")
 
 
+def retired_skills() -> set[str]:
+    """
+    Return the skills this repository retired: deleted and listed in .templatesyncignore.
+
+    A one-time skill's retire step deletes it and adds ``.agents/skills/<name>/`` to
+    .templatesyncignore. The synchronized files that link to it come back with every
+    template sync, so a link to a retired skill is expected, not broken.
+    """
+    if not SYNC_IGNORE.is_file():
+        return set()
+    prefix = f"{SKILLS_DIR.as_posix()}/"
+    retired: set[str] = set()
+    for line in SYNC_IGNORE.read_text().splitlines():
+        entry = line.strip().removeprefix("./").rstrip("/")
+        if entry.startswith(prefix) and "/" not in (name := entry.removeprefix(prefix)) and name:
+            if not (SKILLS_DIR / name).exists():
+                retired.add(name)
+    return retired
+
+
+def _links_retired_skill(resolved: Path, retired: set[str]) -> bool:
+    """Whether a resolved link target lies inside a retired skill's directory."""
+    try:
+        relative = resolved.relative_to(SKILLS_DIR.resolve())
+    except ValueError:
+        return False
+    return bool(relative.parts) and relative.parts[0] in retired
+
+
 def check_links(path: Path, report: Report) -> None:
-    """Verify that every relative markdown link resolves to an existing file."""
+    """Verify that every relative markdown link resolves to an existing file or a retired skill."""
+    retired = retired_skills()
     for target in LINK_PATTERN.findall(path.read_text()):
         resolved = (path.parent / target.split("#", 1)[0]).resolve()
-        if not resolved.exists():
+        if not resolved.exists() and not _links_retired_skill(resolved, retired):
             report.error(f"{path} links to a missing file: {target}")
 
 
