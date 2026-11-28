@@ -112,6 +112,17 @@ the trust prompt once, or pass `--trust-folder` with `-p`. The session that inst
 next one does. `copilot plugin list` shows them as disabled, because they are enabled for this project only.
 These agent lifecycle hooks are unrelated to `script/hooks/`, which customizes the repository's validation scripts.
 
+Two paths have not been run end to end yet:
+
+- **Copilot Chat in VS Code**: whether it installs the plugins from `.github/copilot/settings.json` the way Copilot
+  CLI does is unverified. If no `haci-*` skill shows up in the chat, the rules still reach the files they govern
+  through the vendored `.agents/instructions/haci.*.instructions.md`; for the skills themselves, use Copilot CLI or
+  Claude Code in the integrated terminal.
+- **A Claude Code cloud session**: bootstrap runs in the background there and installs the plugins at local scope as
+  one of its last steps, so a skill needed in the first minutes may not be there yet. Wait until
+  `.local/bootstrap.status` reads `done`, and if a skill is still missing, run `script/setup/agent-plugins` and start a
+  new session.
+
 ### Session start
 
 Every agent runs [`session-start.sh`](../../.agents/hooks/session-start.sh) when a session begins, so a checkout works
