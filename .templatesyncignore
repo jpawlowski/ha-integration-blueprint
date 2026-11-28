@@ -32,6 +32,11 @@ requirements.txt
 # Your integration's own tools; mise.toml holds the blueprint's and does get synced.
 .config/mise/conf.d/project.toml
 
+# ── Markdown ignores ─────────────────────────────────────────
+# Markdown your project keeps away from Prettier and markdownlint; .prettierignore and
+# .markdownlint-cli2.jsonc hold the blueprint's and do get synced.
+.config/markdown-ignore
+
 # ── VS Code workspace settings ───────────────────────────────
 # Where you add your own debug configurations and tasks.
 .vscode/launch.json
