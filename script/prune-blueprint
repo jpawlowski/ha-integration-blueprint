@@ -72,12 +72,16 @@ if [[ -e initialize.sh && $ALLOW_UNINITIALIZED == false ]]; then
     exit 1
 fi
 
+sync_ignore_lists() {
+    [[ -f $SYNC_IGNORE ]] && grep -qxF -e "$1" -e "$1/" "$SYNC_IGNORE"
+}
+
 # Whether path belongs to the project: the sync never brings a path .templatesyncignore lists, and a path on the base
 # branch was there before the sync. initialize.sh removes the blueprint's own copies, so it skips this.
 project_owns() {
     local path=$1
-    $ALLOW_UNINITIALIZED && return 1
-    if [[ -f $SYNC_IGNORE ]] && grep -qxF -e "$path" -e "$path/" "$SYNC_IGNORE"; then
+    [[ -e initialize.sh ]] && return 1
+    if sync_ignore_lists "$path"; then
         log_info "Keeping $path: $SYNC_IGNORE lists it, so the sync did not bring it"
         return 0
     fi
@@ -129,7 +133,7 @@ fi
 if [[ -f $SYNC_IGNORE ]]; then
     missing=()
     for path in "${PRUNE_PATHS[@]}" "${PROJECT_OWNED_PATHS[@]}"; do
-        if ! grep -qxF -e "$path" -e "$path/" "$SYNC_IGNORE"; then
+        if ! sync_ignore_lists "$path"; then
             missing+=("$path")
             $APPLY || log_info "Would add $path to $SYNC_IGNORE"
         fi

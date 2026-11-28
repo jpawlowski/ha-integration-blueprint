@@ -777,17 +777,19 @@ check_domain_availability() {
         set -e
 
         if [[ -n "$hacs_entries" ]]; then
-            hacs_owners=$(awk -v domain="$domain" '$1 == domain { print $2 }' <<<"$hacs_entries")
+            local listed_for
+            listed_for=$(awk -v domain="$domain" '$1 == domain { print $2 }' <<<"$hacs_entries")
+            hacs_owners=$listed_for
             # An imported integration is listed under its own repository; only another repository is a conflict.
             if [[ -n "$own_repo" ]]; then
-                hacs_owners=$(grep -vixF -- "$own_repo" <<<"$hacs_owners" || true)
+                hacs_owners=$(grep -vixF -- "$own_repo" <<<"$listed_for" || true)
             fi
             if [[ -n "$hacs_owners" ]]; then
                 print_error "Domain '$domain' is already used by a HACS integration!"
                 echo "   Listed for: $(paste -sd ' ' <<<"$hacs_owners")"
                 echo "   Look it up in Home Assistant: Settings > Marketplace (2026.11+) or the HACS panel"
                 found_conflicts=true
-            elif awk -v domain="$domain" '$1 == domain { found = 1 } END { exit !found }' <<<"$hacs_entries"; then
+            elif [[ -n "$listed_for" ]]; then
                 print_success "Listed in HACS for this repository ($own_repo)"
             else
                 print_success "Not in HACS Integrations"

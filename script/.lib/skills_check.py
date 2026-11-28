@@ -19,6 +19,7 @@ Invoked by script/skills-check; not intended to be run directly.
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+import functools
 import hashlib
 import json
 from pathlib import Path
@@ -169,41 +170,31 @@ def check_identifiers(path: Path, report: Report) -> None:
             report.error(f"{path} contains {identifier!r} — use the {placeholder} placeholder instead")
 
 
-def retired_skills() -> set[str]:
+@functools.cache
+def sync_ignored() -> tuple[Path, ...]:
     """
-    Return the skills this repository retired: deleted and listed in .templatesyncignore.
+    Return the resolved paths .templatesyncignore keeps out of the sync.
 
-    A one-time skill's retire step deletes it and adds ``.agents/skills/<name>/`` to
-    .templatesyncignore. The synchronized files that link to it come back with every
-    template sync, so a link to a retired skill is expected, not broken.
+    A retired one-time skill is deleted and listed there, and so is any file a project
+    removed on purpose. The synchronized files that link to such a path come back with
+    every template sync, so a link into it is expected, not broken.
     """
     if not SYNC_IGNORE.is_file():
-        return set()
-    prefix = f"{SKILLS_DIR.as_posix()}/"
-    retired: set[str] = set()
-    for line in SYNC_IGNORE.read_text().splitlines():
-        entry = line.strip().removeprefix("./").rstrip("/")
-        if entry.startswith(prefix) and "/" not in (name := entry.removeprefix(prefix)) and name:
-            if not (SKILLS_DIR / name).exists():
-                retired.add(name)
-    return retired
+        return ()
+    entries = (line.strip() for line in SYNC_IGNORE.read_text().splitlines())
+    return tuple(Path(entry.removeprefix("./")).resolve() for entry in entries if entry and not entry.startswith("#"))
 
 
-def _links_retired_skill(resolved: Path, retired: set[str]) -> bool:
-    """Whether a resolved link target lies inside a retired skill's directory."""
-    try:
-        relative = resolved.relative_to(SKILLS_DIR.resolve())
-    except ValueError:
-        return False
-    return bool(relative.parts) and relative.parts[0] in retired
+def _sync_ignored(resolved: Path) -> bool:
+    """Whether .templatesyncignore lists the target or a directory above it."""
+    return any(resolved == entry or entry in resolved.parents for entry in sync_ignored())
 
 
 def check_links(path: Path, report: Report) -> None:
-    """Verify that every relative markdown link resolves to an existing file or a retired skill."""
-    retired = retired_skills()
+    """Verify that every relative markdown link resolves to an existing file or a path kept out of the sync."""
     for target in LINK_PATTERN.findall(path.read_text()):
         resolved = (path.parent / target.split("#", 1)[0]).resolve()
-        if not resolved.exists() and not _links_retired_skill(resolved, retired):
+        if not resolved.exists() and not _sync_ignored(resolved):
             report.error(f"{path} links to a missing file: {target}")
 
 

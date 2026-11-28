@@ -129,10 +129,10 @@ volume_mounts() {
 # A rebuild after the import mounts the blueprint's volumes; the old ones stay behind with their contents, such as an
 # agent's login, history and memory under ~/.claude.
 REPLACED_MOUNTS=""
+NEW_MOUNTS="$(volume_mounts <"$SOURCE/.devcontainer/devcontainer.json" 2>/dev/null || true)"
 while read -r mount_target old_source; do
     [[ -n $mount_target ]] || continue
-    new_source="$(volume_mounts <"$SOURCE/.devcontainer/devcontainer.json" 2>/dev/null |
-        awk -v t="$mount_target" '$1 == t { print $2 }')"
+    new_source="$(awk -v t="$mount_target" '$1 == t { print $2 }' <<<"$NEW_MOUNTS")"
     [[ $new_source == "$old_source" ]] ||
         REPLACED_MOUNTS+="$mount_target: $old_source → ${new_source:-not mounted}"$'\n'
 done < <(git -C "$TARGET" show HEAD:.devcontainer/devcontainer.json 2>/dev/null | volume_mounts)

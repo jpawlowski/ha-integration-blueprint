@@ -123,7 +123,7 @@ Files already excluded by default:
 | `docs/`                                                                                 | Your project documentation                                                                      |
 | `script/hooks/`, `.devcontainer/hooks/`                                                 | Your hook scripts                                                                               |
 | `.devcontainer/project-feature/`                                                        | Your project's dev container additions, such as required extensions                             |
-| `.config/markdown-ignore`                                                               | Markdown that Prettier and markdownlint skip, such as an MDX docs site                          |
+| `.markdownignore`                                                                       | Markdown that Prettier and markdownlint skip, such as an MDX docs site                          |
 | `.claude/settings.project.json`                                                         | Your project's own Claude Code allow rules, added to `.claude/settings.local.json` by bootstrap |
 | `.devcontainer/.env`                                                                    | Your HA_VERSION pin and DevContainer settings                                                   |
 | `release-please-config.json`, `.release-please-manifest.json`, `.github/release-notes/` | Release management, release header and footer, release notes prompt                             |

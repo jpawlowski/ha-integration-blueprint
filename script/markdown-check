@@ -29,7 +29,7 @@ fi
 run_hook "markdown-check" "pre"
 
 log_header "Checking Markdown format (Prettier)"
-"$NPM_BIN/prettier" --check "*.md" "docs/**/*.md" ".github/**/*.md" ".agents/**/*.md" "${MARKDOWN_PRETTIER_IGNORE[@]}"
+"$NPM_BIN/prettier" "${MARKDOWN_PRETTIER_IGNORE[@]}" --check "*.md" "docs/**/*.md" ".github/**/*.md" ".agents/**/*.md"
 "$NPM_BIN/prettier" --ignore-path /dev/null --no-error-on-unmatched-pattern --check ".claude/commands/**/*.md"
 
 log_header "Checking Markdown lint (markdownlint-cli2)"

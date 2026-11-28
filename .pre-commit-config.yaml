@@ -98,7 +98,7 @@ repos:
       # Markdown formatting with Prettier
       - id: prettier-markdown
         name: prettier (markdown)
-        entry: bash -c 'if [[ -x "./node_modules/.bin/prettier" ]]; then source script/.lib/markdown_ignore.sh; markdown_ignore_filter "$@"; ((${#MARKDOWN_FILES[@]})) || exit 0; ./node_modules/.bin/prettier --write "${MARKDOWN_FILES[@]}"; exit $?; fi; echo "⚠️  Skipping prettier (npm not ready)"; exit 0' --
+        entry: bash -c 'if [[ -x "./node_modules/.bin/prettier" ]]; then source script/.lib/markdown_ignore.sh; ./node_modules/.bin/prettier "${MARKDOWN_PRETTIER_IGNORE[@]}" --write "$@"; exit $?; fi; echo "⚠️  Skipping prettier (npm not ready)"; exit 0' --
         language: system
         types: [markdown]
         pass_filenames: true

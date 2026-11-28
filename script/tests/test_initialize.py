@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shlex
 import shutil
 import subprocess
 
@@ -272,7 +273,10 @@ def test_a_title_is_replaced_literally(tmp_path: Path, title: str) -> None:
     target = tmp_path / "README.md"
     target.write_text("# Integration Blueprint\n", encoding="utf-8")
     result = _initialize_function(
-        tmp_path, "2026.11.0", "eval", f"DRY_RUN=false; replace_in_files 'Integration Blueprint' {_shell(title)} title"
+        tmp_path,
+        "2026.11.0",
+        "eval",
+        f"DRY_RUN=false; replace_in_files 'Integration Blueprint' {shlex.quote(title)} title",
     )
     assert result.returncode == 0, result.stderr
     assert target.read_text(encoding="utf-8") == f"# {title}\n"
@@ -290,9 +294,9 @@ def _domain_check(tmp_path: Path, domain: str, repo: str) -> subprocess.Complete
     """Run check_domain_availability with curl answering only the HACS data request."""
     data = tmp_path / "hacs.data.json"
     data.write_text(HACS_DATA, encoding="utf-8")
-    stub = f'curl() {{ case "$*" in *data-v2.hacs.xyz*) cat {_shell(str(data))} ;; *) return 22 ;; esac; }}'
+    stub = f'curl() {{ case "$*" in *data-v2.hacs.xyz*) cat {shlex.quote(str(data))} ;; *) return 22 ;; esac; }}'
     return _initialize_function(
-        tmp_path, "2026.11.0", "eval", f"{stub}; check_domain_availability {_shell(domain)} {_shell(repo)}"
+        tmp_path, "2026.11.0", "eval", f"{stub}; check_domain_availability {shlex.quote(domain)} {shlex.quote(repo)}"
     )
 
 
@@ -308,8 +312,3 @@ def test_the_hacs_entry_of_another_repository_is_a_conflict(tmp_path: Path) -> N
     result = _domain_check(tmp_path, "tibber_prices", "someone/fork")
     assert result.returncode != 0
     assert "jpawlowski/hass.tibber_prices" in result.stdout + result.stderr
-
-
-def _shell(value: str) -> str:
-    """Quote a value for a bash command line."""
-    return "'" + value.replace("'", "'\\''") + "'"

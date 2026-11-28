@@ -324,60 +324,38 @@ echo "exec: bwrap: No permissions to create a new namespace" >&2
 """
 
 
-@pytest.mark.unit
-def test_a_codex_review_its_sandbox_blocked_fails(tmp_path: Path) -> None:
-    """Without user namespaces Codex reads nothing and still exits 0; its refusal must not pass for a review."""
+def _blocked_codex(tmp_path: Path, script: str, **env: str) -> subprocess.CompletedProcess[str]:
+    """Run script with a codex whose sandbox reports the bubblewrap namespace error, and a review folder."""
     folder = _bin(tmp_path)
     (folder / "codex").write_text(BLOCKED_CODEX, encoding="utf-8")
     (folder / "codex").chmod(0o755)
     (tmp_path / "export").mkdir()
+    return _run(tmp_path, folder, f"agent_resolve && {script}", AGENT_CLI="codex", **env)
 
-    result = _run(tmp_path, folder, "agent_resolve && agent_review export prompt.md", AGENT_CLI="codex")
+
+@pytest.mark.unit
+def test_a_blocked_sandbox_stops_the_review_before_the_model_runs(tmp_path: Path) -> None:
+    """Without user namespaces Codex reads nothing; the probe costs no quota and the review never starts."""
+    result = _blocked_codex(tmp_path, "agent_review export prompt.md")
 
     assert result.returncode == 1
-    assert "Review blocked" not in result.stdout
     assert "cannot start its read-only sandbox" in result.stderr
-
-
-@pytest.mark.unit
-def test_a_codex_prompt_needs_no_sandbox(tmp_path: Path) -> None:
-    """A prompt reads no files, so the same sandbox failure does not stop it."""
-    folder = _bin(tmp_path)
-    (folder / "codex").write_text(BLOCKED_CODEX, encoding="utf-8")
-    (folder / "codex").chmod(0o755)
-
-    result = _run(tmp_path, folder, "agent_resolve && agent_prompt prompt.md", AGENT_CLI="codex")
-
-    assert result.returncode == 0, result.stderr
-
-
-@pytest.mark.unit
-def test_a_blocked_sandbox_is_found_before_the_model_runs(tmp_path: Path) -> None:
-    """The probe costs no quota; the review itself is never started."""
-    folder = _bin(tmp_path)
-    (folder / "codex").write_text(BLOCKED_CODEX, encoding="utf-8")
-    (folder / "codex").chmod(0o755)
-    (tmp_path / "export").mkdir()
-
-    result = _run(tmp_path, folder, "agent_resolve && agent_review export prompt.md", AGENT_CLI="codex")
-
-    assert result.returncode == 1
-    assert [call.split()[0] for call in (tmp_path / "codex.calls").read_text(encoding="utf-8").splitlines()] == [
-        "sandbox"
-    ]
+    calls = (tmp_path / "codex.calls").read_text(encoding="utf-8").splitlines()
+    assert [call.split()[0] for call in calls] == ["sandbox"]
 
 
 @pytest.mark.unit
 def test_a_sandbox_failure_during_the_review_still_fails_it(tmp_path: Path) -> None:
     """Where the probe passes but the review's own reads hit the sandbox error, the refusal is not a review."""
-    folder = _bin(tmp_path)
-    (folder / "codex").write_text(BLOCKED_CODEX, encoding="utf-8")
-    (folder / "codex").chmod(0o755)
-    (tmp_path / "export").mkdir()
-
-    result = _run(
-        tmp_path, folder, "agent_resolve && agent_review export prompt.md", AGENT_CLI="codex", STUB_SANDBOX_OK="1"
-    )
+    result = _blocked_codex(tmp_path, "agent_review export prompt.md", STUB_SANDBOX_OK="1")
 
     assert result.returncode == 1
     assert "Review blocked" not in result.stdout
+
+
+@pytest.mark.unit
+def test_a_codex_prompt_needs_no_sandbox(tmp_path: Path) -> None:
+    """A prompt reads no files, so the same sandbox failure does not stop it."""
+    result = _blocked_codex(tmp_path, "agent_prompt prompt.md")
+
+    assert result.returncode == 0, result.stderr

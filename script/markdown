@@ -30,7 +30,7 @@ fi
 run_hook "markdown" "pre"
 
 log_header "Formatting Markdown with Prettier"
-"$NPM_BIN/prettier" --write "*.md" "docs/**/*.md" ".github/**/*.md" ".agents/**/*.md" "${MARKDOWN_PRETTIER_IGNORE[@]}"
+"$NPM_BIN/prettier" "${MARKDOWN_PRETTIER_IGNORE[@]}" --write "*.md" "docs/**/*.md" ".github/**/*.md" ".agents/**/*.md"
 "$NPM_BIN/prettier" --ignore-path /dev/null --no-error-on-unmatched-pattern --write ".claude/commands/**/*.md"
 
 log_header "Linting Markdown with markdownlint-cli2"
