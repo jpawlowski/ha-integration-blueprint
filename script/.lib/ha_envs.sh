@@ -120,7 +120,8 @@ ha_envs_install() {
                 # newer release, and the suite stops on import before a single test.
                 if [[ $(ha_release_train "$pinned") != "$(ha_release_train "$version")" ]] &&
                     ha_version_newer "$pinned" "$version"; then
-                    log_error "No pytest-homeassistant $version, and the $pinned fixtures in requirements_test.txt do not run on Home Assistant $version"
+                    log_error "pytest-homeassistant $version did not install, and the $pinned fixtures in requirements_test.txt do not run on Home Assistant $version"
+                    log_info "If the output above shows a network or resolver error, fix that and run this again. Otherwise:"
                     log_info "Either raise homeassistant in hacs.json to $(ha_release_train "$pinned").0,"
                     log_info "or keep requirements_test.txt out of template sync and pin the release of your minimum there:"
                     log_info "docs/development/CUSTOMIZATION.md, \"Staying on an older Home Assistant version\""

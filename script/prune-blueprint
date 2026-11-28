@@ -38,6 +38,8 @@ PRUNE_PATHS=(
 )
 PROJECT_OWNED_PATHS=(
     ".devcontainer/project-feature"
+    ".claude/settings.project.json"
+    ".markdownignore"
 )
 SECTION_FILE=".agents/skills/README.md"
 SECTION_START="<!-- blueprint-only:start -->"

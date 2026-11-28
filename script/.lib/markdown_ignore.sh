@@ -20,16 +20,19 @@ MARKDOWN_LINT_IGNORE=()
 
 if [[ -f $MARKDOWN_IGNORE_FILE ]]; then
     while IFS= read -r _mi_line || [[ -n $_mi_line ]]; do
-        _mi_line="${_mi_line%%[[:space:]]}"
+        _mi_line="${_mi_line%"${_mi_line##*[![:space:]]}"}"
         [[ -z $_mi_line || $_mi_line == \#* ]] && continue
         if [[ $_mi_line == !* ]]; then
             echo "⚠️  $MARKDOWN_IGNORE_FILE: markdownlint cannot take a negation, skipping it there: $_mi_line" >&2
             continue
         fi
+        # gitignore anchors a pattern by a slash at its start or in its middle, not by one at its end.
+        _mi_anchored=false
+        [[ $_mi_line == /* || ${_mi_line%/} == */* ]] && _mi_anchored=true
         _mi_line="${_mi_line#/}"
         [[ $_mi_line == */ ]] && _mi_line="${_mi_line}**"
-        [[ ${_mi_line%/\*\*} == */* ]] || _mi_line="**/$_mi_line"
+        $_mi_anchored || _mi_line="**/$_mi_line"
         MARKDOWN_LINT_IGNORE+=("#$_mi_line")
     done <"$MARKDOWN_IGNORE_FILE"
-    unset _mi_line
+    unset _mi_line _mi_anchored
 fi

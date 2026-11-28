@@ -87,42 +87,8 @@ patternProperties:
         additionalProperties: false
         properties:
           entity:
-            type: object
-            description: Entity selector configuration
-            additionalProperties: false
-            properties:
-              domain:
-                oneOf:
-                  - type: string
-                  - type: array
-                    items:
-                      type: string
-                description: Filter entities by domain(s)
-
-              integration:
-                type: string
-                description: Filter entities by integration
-
-              device_class:
-                oneOf:
-                  - type: string
-                  - type: array
-                    items:
-                      type: string
-                description: Filter entities by device class(es)
-
-              supported_features:
-                type: array
-                description: Filter by required supported features. Each item is either a single feature or a list of features (AND logic).
-                items:
-                  oneOf:
-                    - type: string
-                    - type: number
-                    - type: array
-                      items:
-                        oneOf:
-                          - type: string
-                          - type: number
+            $ref: "#/definitions/entity_filters"
+            description: Offer only entities matching these filters (one filter or a list of them)
 
           device:
             $ref: "#/definitions/device_filters"

@@ -778,7 +778,7 @@ check_domain_availability() {
 
         if [[ -n "$hacs_entries" ]]; then
             local listed_for
-            listed_for=$(awk -v domain="$domain" '$1 == domain { print $2 }' <<<"$hacs_entries")
+            listed_for=$(awk -v domain="$domain" '$1 == domain { print ($2 == "" ? "(no repository named)" : $2) }' <<<"$hacs_entries")
             hacs_owners=$listed_for
             # An imported integration is listed under its own repository; only another repository is a conflict.
             if [[ -n "$own_repo" ]]; then

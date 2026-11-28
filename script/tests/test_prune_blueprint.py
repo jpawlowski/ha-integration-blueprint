@@ -69,6 +69,8 @@ def test_apply_adds_only_missing_sync_ignore_entries(repo: Path) -> None:
         "script/import-overlay",
         "script/tests/test_import_overlay.py",
         ".devcontainer/project-feature",
+        ".claude/settings.project.json",
+        ".markdownignore",
     ]
 
 

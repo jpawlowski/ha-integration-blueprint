@@ -177,16 +177,18 @@ def sync_ignored() -> tuple[Path, ...]:
 
     A retired one-time skill is deleted and listed there, and so is any file a project
     removed on purpose. The synchronized files that link to such a path come back with
-    every template sync, so a link into it is expected, not broken.
+    every template sync, so a link into it is expected, not broken. An entry that still
+    exists, such as docs/ or tests/, is kept by the project, and links into it are checked.
     """
     if not SYNC_IGNORE.is_file():
         return ()
     entries = (line.strip() for line in SYNC_IGNORE.read_text().splitlines())
-    return tuple(Path(entry.removeprefix("./")).resolve() for entry in entries if entry and not entry.startswith("#"))
+    paths = (Path(entry.removeprefix("./")).resolve() for entry in entries if entry and not entry.startswith("#"))
+    return tuple(path for path in paths if not path.exists())
 
 
 def _sync_ignored(resolved: Path) -> bool:
-    """Whether .templatesyncignore lists the target or a directory above it."""
+    """Whether .templatesyncignore lists the target or a directory above it, and that path is gone."""
     return any(resolved == entry or entry in resolved.parents for entry in sync_ignored())
 
 

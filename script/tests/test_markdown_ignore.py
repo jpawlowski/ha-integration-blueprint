@@ -34,9 +34,9 @@ def test_without_the_file_markdownlint_excludes_nothing(tmp_path: Path) -> None:
 @pytest.mark.unit
 def test_patterns_become_markdownlint_exclusions(tmp_path: Path) -> None:
     """Directories, anchored paths and bare names follow gitignore; comments and negations are skipped."""
-    patterns = "# MDX site\ndocs/user/\nNOTES.md\nlegacy/\n!docs/user/keep.md\n\n"
+    patterns = "# MDX site\ndocs/user/\nNOTES.md\nlegacy/\n/TODO.md \t\r\n!docs/user/keep.md\n\n"
 
-    assert _lint_globs(tmp_path, patterns) == ["#docs/user/**", "#**/NOTES.md", "#**/legacy/**"]
+    assert _lint_globs(tmp_path, patterns) == ["#docs/user/**", "#**/NOTES.md", "#**/legacy/**", "#TODO.md"]
 
 
 @pytest.mark.unit

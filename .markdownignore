@@ -1,3 +1,2 @@
-# Markdown that Prettier and markdownlint leave alone, on top of the blueprint's .prettierignore and
-# .markdownlint-cli2.jsonc. This file is yours: template sync never overwrites it. gitignore syntax; a directory
-# ends in a slash. Example: docs/user/
+# Markdown that Prettier and markdownlint skip, on top of the blueprint's ignores; template sync leaves this file alone.
+# gitignore syntax, a directory ends in a slash. Example: docs/user/

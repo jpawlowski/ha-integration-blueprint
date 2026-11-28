@@ -286,6 +286,7 @@ HACS_DATA = json.dumps(
     [
         {"domain": "tibber_prices", "full_name": "jpawlowski/hass.tibber_prices"},
         {"domain": "other_thing", "full_name": "someone/other"},
+        {"domain": "nameless"},
     ]
 )
 
@@ -312,3 +313,10 @@ def test_the_hacs_entry_of_another_repository_is_a_conflict(tmp_path: Path) -> N
     result = _domain_check(tmp_path, "tibber_prices", "someone/fork")
     assert result.returncode != 0
     assert "jpawlowski/hass.tibber_prices" in result.stdout + result.stderr
+
+
+def test_a_hacs_entry_without_a_repository_is_a_conflict(tmp_path: Path) -> None:
+    """An entry that names no repository cannot be the importing one, so the domain is still taken."""
+    result = _domain_check(tmp_path, "nameless", "someone/fork")
+    assert result.returncode != 0
+    assert "(no repository named)" in result.stdout + result.stderr
