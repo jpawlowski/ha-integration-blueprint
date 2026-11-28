@@ -942,6 +942,16 @@ parse_gitignore_to_prune_paths() {
     printf '%s\n' "${negations[@]}"
 }
 # Replace text in files
+# Escape literal text for the pattern side of a sed s|...|...| command (basic regular expression).
+sed_escape_pattern() {
+    printf '%s' "$1" | sed -e 's/[]\\/.*^$[|]/\\&/g'
+}
+
+# Escape literal text for the replacement side of a sed s|...|...| command.
+sed_escape_replacement() {
+    printf '%s' "$1" | sed -e 's/[\\&|]/\\&/g'
+}
+
 replace_in_files() {
     local search=$1
     local replace=$2
@@ -949,6 +959,11 @@ replace_in_files() {
     local script_name=$(basename "${BASH_SOURCE[0]}")
 
     print_color "$BLUE" "Replacing '$search' with '$replace'..."
+
+    # Both are literal text: a title like "A & B" would otherwise insert the match where the & stands.
+    local sed_search sed_replace
+    sed_search=$(sed_escape_pattern "$search")
+    sed_replace=$(sed_escape_replacement "$replace")
 
     # Critical directories that must NEVER be traversed (hardcoded for safety)
     # These are not just about gitignore, but about performance and safety
@@ -1147,17 +1162,17 @@ replace_in_files() {
         fi
 
         # Use grep with file existence check to avoid errors
-        if [[ -f "$file" ]] && grep -q "$search" "$file" 2>/dev/null; then
-            local count=$(grep -o "$search" "$file" 2>/dev/null | wc -l | tr -d ' ')
+        if [[ -f "$file" ]] && grep -qF -- "$search" "$file" 2>/dev/null; then
+            local count=$(grep -oF -- "$search" "$file" 2>/dev/null | wc -l | tr -d ' ')
 
             if $DRY_RUN; then
                 print_dryrun "Would replace in $file ($count occurrences)"
             else
                 # Perform replacement (macOS and Linux compatible)
                 if [[ "$OSTYPE" == "darwin"* ]]; then
-                    sed -i '' "s|$search|$replace|g" "$file"
+                    sed -i '' "s|$sed_search|$sed_replace|g" "$file"
                 else
-                    sed -i "s|$search|$replace|g" "$file"
+                    sed -i "s|$sed_search|$sed_replace|g" "$file"
                 fi
                 print_success "  $file ($count occurrences)"
             fi
