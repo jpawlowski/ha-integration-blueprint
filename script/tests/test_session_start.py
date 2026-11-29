@@ -329,3 +329,30 @@ def test_a_cloud_status_from_before_this_boot_starts_the_setup(repository: Path,
 
     assert "background run of script/setup/bootstrap failed" not in result.stdout
     assert "being set up in the background" in result.stdout
+
+
+@pytest.mark.unit
+def test_a_cloud_snapshot_with_a_finished_environment_is_brought_up_to_date(repository: Path, tmp_path: Path) -> None:
+    """A snapshot may predate the last pull: the plugins are synced first, bootstrap refreshes the rest behind."""
+    _make_venv(repository)
+    _plain_stub(repository, "agent-plugins", "echo plugins >>.local/order; echo '✓ Claude Code: skills@v1'")
+    _stub(repository, "bootstrap", "echo bootstrap >>.local/order")
+
+    result = _run(repository, tmp_path, CLAUDE_CODE_REMOTE="true")
+
+    assert "brought up to date in the background" in result.stdout
+    _wait_for(_reads(repository / ".local" / "order", "plugins\nbootstrap"))
+
+
+@pytest.mark.unit
+@pytest.mark.skipif(not Path("/proc/stat").exists(), reason="needs the boot time from /proc/stat")
+def test_a_finished_setup_the_snapshot_carried_is_still_refreshed(repository: Path, tmp_path: Path) -> None:
+    """A done from before this boot belongs to the snapshot, not to this machine's own setup."""
+    _make_venv(repository)
+    _plain_stub(repository, "agent-plugins", "echo '✓ Claude Code: skills@v1'")
+    _status(repository, "bootstrap", "done")
+    os.utime(repository / ".local" / "bootstrap.status", (1_000_000_000, 1_000_000_000))
+
+    result = _run(repository, tmp_path, CLAUDE_CODE_REMOTE="true")
+
+    assert "brought up to date in the background" in result.stdout
