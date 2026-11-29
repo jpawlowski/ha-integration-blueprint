@@ -201,3 +201,76 @@ def test_run_by_hand_does_not_wait_for_input(repository: Path, tmp_path: Path) -
         os.close(controller)
     assert result.returncode == 0
     assert "ready" in result.stderr
+
+
+def _plain_stub(repo: Path, name: str, body: str) -> None:
+    """A setup script without track_run, as script/setup/agent-plugins is."""
+    script = repo / "script" / "setup" / name
+    script.write_text(f"#!/bin/bash\n{body}\n", encoding="utf-8")
+    script.chmod(0o755)
+
+
+@pytest.mark.unit
+def test_cloud_session_installs_the_plugins_before_it_returns(repository: Path, tmp_path: Path) -> None:
+    """Skills of a plugin installed after Claude Code read its skill list reach no session on that machine."""
+    _plain_stub(repository, "agent-plugins", "echo plugins >>.local/order")
+    _stub(repository, "bootstrap", "sleep 1; echo bootstrap >>.local/order")
+
+    result = _run(repository, tmp_path, CLAUDE_CODE_REMOTE="true")
+
+    assert result.returncode == 0
+    assert (repository / ".local" / "order").read_text(encoding="utf-8") == "plugins\n"
+    _wait_for(_reads(repository / ".local" / "order", "plugins\nbootstrap"))
+
+
+@pytest.mark.unit
+def test_a_failed_plugin_install_in_the_cloud_points_at_the_skill_files(repository: Path, tmp_path: Path) -> None:
+    """Without the plugins the agent still finds each skill's procedure on disk."""
+    _plain_stub(repository, "agent-plugins", "exit 1")
+
+    result = _run(repository, tmp_path, CLAUDE_CODE_REMOTE="true")
+
+    assert result.returncode == 0
+    assert "Installing the agent plugins failed" in result.stdout
+    assert f"{tmp_path}/.claude/plugins/marketplaces/" in result.stdout
+
+
+def _pinned(repo: Path, local_ref: str) -> None:
+    """Project settings pinning v2, and local settings holding the marketplace at local_ref."""
+    shutil.copy(ROOT / "script" / ".lib" / "agent_plugins.py", repo / "script" / ".lib" / "agent_plugins.py")
+    source = {"source": {"source": "github", "repo": "o/skills", "ref": "v2"}}
+    (repo / ".claude").mkdir()
+    (repo / ".claude" / "settings.json").write_text(
+        json.dumps({"extraKnownMarketplaces": {"skills": source}, "enabledPlugins": {"a@skills": True}}),
+        encoding="utf-8",
+    )
+    local = {"source": {**source["source"], "ref": local_ref}}
+    (repo / ".claude" / "settings.local.json").write_text(
+        json.dumps({"extraKnownMarketplaces": {"skills": local}}), encoding="utf-8"
+    )
+    _plain_stub(repo, "agent-plugins", "echo updated >.local/plugins-updated")
+
+
+@pytest.mark.unit
+def test_a_local_pin_left_behind_is_brought_up_to_date(repository: Path, tmp_path: Path) -> None:
+    """After a pull that bumped the pin, the next session updates the plugins this checkout installed."""
+    _make_venv(repository)
+    _pinned(repository, "v1")
+
+    result = _run(repository, tmp_path)
+
+    assert "older than the release .claude/settings.json pins" in result.stdout
+    _wait_for(_reads(repository / ".local" / "plugins-updated", "updated"))
+
+
+@pytest.mark.unit
+def test_a_current_local_pin_starts_nothing(repository: Path, tmp_path: Path) -> None:
+    """A checkout on the pinned release adds nothing to the session."""
+    _make_venv(repository)
+    _pinned(repository, "v2")
+
+    result = _run(repository, tmp_path)
+
+    assert result.stdout == ""
+    time.sleep(0.5)
+    assert not (repository / ".local" / "plugins-updated").exists()

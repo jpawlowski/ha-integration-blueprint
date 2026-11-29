@@ -9,11 +9,13 @@
 # the session — everything slow runs in the background with its state in .local/<script>.status and its output in
 # .local/<script>.log:
 #
-#   - In a cloud session (CLAUDE_CODE_REMOTE=true), which starts on a fresh machine every time, it runs
+#   - In a cloud session (CLAUDE_CODE_REMOTE=true), which starts on a fresh machine every time, it first installs the
+#     agent plugins, in the foreground because a plugin installed later reaches no session on that machine, then runs
 #     script/setup/bootstrap — mise, the pinned tools, Home Assistant and the test dependencies.
 #   - Anywhere else — the dev container included, where VS Code runs it for every new agent session — it runs
 #     script/setup/toolchain, which installs mise only where the environment belongs to the project, and tells the
-#     agent when the checkout still needs script/setup/bootstrap, without running that unasked.
+#     agent when the checkout still needs script/setup/bootstrap, without running that unasked. When the agent
+#     plugins this checkout installed fell behind the pin, it brings them up to date in the background.
 #
 # A run already in progress, such as the dev container's own setup, is waited for rather than started again. Plain
 # stdout becomes context for the agent; everything else goes to stderr. Never blocks a session: exits 0.
@@ -90,6 +92,14 @@ if [[ ${CLAUDE_CODE_REMOTE:-} == "true" ]]; then
     elif [[ $have_venv -eq 1 ]]; then
         note "cloud session already set up; nothing to start"
     else
+        mkdir -p .local
+        if timeout 180 script/setup/agent-plugins >.local/agent-plugins.log 2>&1; then
+            note "agent plugins installed before the session's skills are read"
+        else
+            echo "Installing the agent plugins failed (.local/agent-plugins.log). A haci-* skill the routing table in" \
+                "AGENTS.md names may be missing from your skill list; read its SKILL.md under" \
+                "$HOME/.claude/plugins/marketplaces/*/plugins/*/skills/ instead."
+        fi
         in_background bootstrap
         echo "The development environment is being set up in the background (mise, the pinned tools, Home Assistant" \
             "and its test dependencies; several minutes). .local/bootstrap.status reads running, done or failed," \
@@ -106,6 +116,14 @@ fi
 if [[ $bootstrap != "running" && $toolchain != "running" && -x script/setup/toolchain ]]; then
     in_background toolchain
     note "checking the pinned tools in the background (.local/toolchain.log)"
+fi
+
+if [[ $bootstrap != "running" && -x script/setup/agent-plugins ]] &&
+    python3 script/.lib/agent_plugins.py --moved >/dev/null 2>&1; then
+    in_background agent-plugins
+    echo "The agent plugins this checkout installed are older than the release .claude/settings.json pins;" \
+        "script/setup/agent-plugins is updating them in the background (.local/agent-plugins.log). Skills of the" \
+        "pinned release load from the next session on."
 fi
 
 if [[ $have_venv -eq 0 ]]; then
