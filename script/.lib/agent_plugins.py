@@ -244,12 +244,17 @@ def moved_marketplaces(pins: list[Pin], local: dict) -> list[str]:
 
     The local file takes precedence over the project settings, so after a pin bump Claude Code keeps loading the old
     release until script/setup/agent-plugins runs again.
+
+    A marketplace pointed at a local checkout, or at any source other than a GitHub ref, is the developer's own choice
+    and never counts as moved.
     """
     known = local.get("extraKnownMarketplaces", {})
     return [
         pin.marketplace
         for pin in pins
-        if (source := known.get(pin.marketplace, {}).get("source", {})) and source.get("ref") != pin.ref
+        if (source := known.get(pin.marketplace, {}).get("source", {})).get("source") == "github"
+        and source.get("ref")
+        and source["ref"] != pin.ref
     ]
 
 

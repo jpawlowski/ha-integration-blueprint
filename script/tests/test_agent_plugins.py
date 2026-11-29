@@ -318,8 +318,20 @@ def test_setup_modules_parse_on_an_older_python(name: str) -> None:
     ("local", "moved"),
     [
         pytest.param({}, [], id="never-installed"),
-        pytest.param({"extraKnownMarketplaces": {MARKET: {"source": {"ref": "v1.2.0"}}}}, [], id="current"),
-        pytest.param({"extraKnownMarketplaces": {MARKET: {"source": {"ref": "v1.1.0"}}}}, [MARKET], id="behind"),
+        pytest.param(
+            {"extraKnownMarketplaces": {MARKET: {"source": {"source": "github", "ref": "v1.2.0"}}}}, [], id="current"
+        ),
+        pytest.param(
+            {"extraKnownMarketplaces": {MARKET: {"source": {"source": "github", "ref": "v1.1.0"}}}},
+            [MARKET],
+            id="behind",
+        ),
+        pytest.param(
+            {"extraKnownMarketplaces": {MARKET: {"source": {"source": "directory", "path": "../skills"}}}},
+            [],
+            id="local-checkout",
+        ),
+        pytest.param({"extraKnownMarketplaces": {MARKET: {"source": {"source": "github"}}}}, [], id="no-ref"),
     ],
 )
 def test_a_local_pin_left_behind_by_a_bump_is_reported(local: dict, moved: list[str]) -> None:

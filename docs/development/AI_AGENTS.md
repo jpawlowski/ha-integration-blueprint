@@ -129,10 +129,11 @@ Where the plugins come from, per tool:
 ### Session start
 
 Every agent runs [`session-start.sh`](../../.agents/hooks/session-start.sh) when a session begins, so a checkout works
-without the dev container. Nothing slow happens in front of the session: in a Claude Code cloud session, which starts
-on a fresh machine each time, it runs `script/setup/bootstrap` in the background, which installs mise from its GitHub
-release (checksum-verified); everywhere else it checks the tools [`mise.toml`](../../mise.toml) pins in the background
-and reports a checkout that still needs `script/setup/bootstrap`. Both scripts record their state, with the PID, in
+without the dev container. Only one step runs in front of the session: in a Claude Code cloud session, which starts
+on a fresh machine each time, it installs the agent plugins (seconds, at most two minutes), because the session reads
+its skills once; then it runs `script/setup/bootstrap` in the background, which installs mise from its GitHub release
+(checksum-verified). Everywhere else it checks the tools [`mise.toml`](../../mise.toml) pins in the background, updates
+plugins whose pin moved, and reports a checkout that still needs `script/setup/bootstrap`. Both scripts record their state, with the PID, in
 `.local/<script>.status`, so a run in progress is waited for and a dead one is not mistaken for it. Every later command
 of the session applies `mise env` — the pinned tools and the Home Assistant venv; OpenCode has no session-start event,
 so its plugin runs the script when it loads and applies `mise env` to every shell. Codex cloud builds its environment from the repository; `AGENTS.md` names the install command it should

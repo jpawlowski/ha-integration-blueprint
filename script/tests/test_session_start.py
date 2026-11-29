@@ -204,7 +204,7 @@ def test_run_by_hand_does_not_wait_for_input(repository: Path, tmp_path: Path) -
 
 
 def _plain_stub(repo: Path, name: str, body: str) -> None:
-    """A setup script without track_run, as script/setup/agent-plugins is."""
+    """A setup stub that records nothing about its own run."""
     script = repo / "script" / "setup" / name
     script.write_text(f"#!/bin/bash\n{body}\n", encoding="utf-8")
     script.chmod(0o755)
