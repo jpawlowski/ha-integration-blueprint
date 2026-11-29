@@ -33,6 +33,8 @@ import tomllib
 
 CLAUDE_SETTINGS = Path(".claude/settings.json")
 CLAUDE_LOCAL = Path(".claude/settings.local.json")
+# A tuple, not `except A, B:`: a cloud setup script runs this before mise installs Python 3.14.
+_LIST_FAILURES = (OSError, subprocess.TimeoutExpired, json.JSONDecodeError)
 COPILOT_SETTINGS = Path(".github/copilot/settings.json")
 CODEX_CONFIG = Path(".codex/config.toml")
 OPENCODE_CONFIG = Path("opencode.json")
@@ -190,7 +192,7 @@ def _claude_installed() -> set[str]:
             ["claude", "plugin", "list", "--json"], capture_output=True, text=True, timeout=TIMEOUT, check=False
         )
         entries = json.loads(result.stdout) if result.returncode == 0 else []
-    except OSError, subprocess.TimeoutExpired, json.JSONDecodeError:
+    except _LIST_FAILURES:
         return set()
     cwd = str(Path.cwd())
     return {

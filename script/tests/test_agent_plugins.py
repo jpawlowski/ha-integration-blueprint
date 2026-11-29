@@ -1,5 +1,6 @@
 """Tests for script/.lib/agent_plugins.py, which installs the pinned agent plugins and checks the settings agree."""
 
+import ast
 import importlib.util
 import json
 from pathlib import Path
@@ -302,3 +303,11 @@ def test_failed_claude_install_is_not_reported_as_done(
     out = _install(tmp_path, monkeypatch, capsys, {"claude plugin install plan@example-skills": "network down"})
     assert "✓ Claude Code" not in out
     assert "⚠ Claude Code" in out
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("name", ["agent_plugins.py", "claude_project_settings.py"])
+def test_setup_modules_parse_on_an_older_python(name: str) -> None:
+    """A cloud environment's setup script runs these with the system python3, before mise installs Python 3.14."""
+    source = (MODULE.parent / name).read_text(encoding="utf-8")
+    ast.parse(source, filename=name, feature_version=(3, 11))
