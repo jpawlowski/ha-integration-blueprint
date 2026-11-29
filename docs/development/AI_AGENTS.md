@@ -112,16 +112,19 @@ the trust prompt once, or pass `--trust-folder` with `-p`. The session that inst
 next one does. `copilot plugin list` shows them as disabled, because they are enabled for this project only.
 These agent lifecycle hooks are unrelated to `script/hooks/`, which customizes the repository's validation scripts.
 
-Two paths have not been run end to end yet:
+Where the plugins come from, per tool:
 
-- **Copilot Chat in VS Code**: whether it installs the plugins from `.github/copilot/settings.json` the way Copilot
-  CLI does is unverified. If no `haci-*` skill shows up in the chat, the rules still reach the files they govern
-  through the vendored `.agents/instructions/haci.*.instructions.md`; for the skills themselves, use Copilot CLI or
-  Claude Code in the integrated terminal.
-- **A Claude Code cloud session**: bootstrap runs in the background there and installs the plugins at local scope as
-  one of its last steps, so a skill needed in the first minutes may not be there yet. Wait until
-  `.local/bootstrap.status` reads `done`, and if a skill is still missing, run `script/setup/agent-plugins` and start a
-  new session.
+- **Copilot Chat in VS Code** installs them from `.github/copilot/settings.json`, as Copilot CLI does; they show up
+  from the next chat session on.
+- **Claude Code on your own machine** adds the marketplace from `.claude/settings.json` by itself once the folder is
+  trusted, in the background at session start, so the first prompt of a session can come before the skills are
+  listed. `script/setup/agent-plugins` installs them at local scope, which writes `.claude/settings.local.json`; that
+  file then wins over the project settings, so after a pull that moves the pin the session-start hook updates the
+  plugins in the background, and the new release loads from the next session on.
+- **A Claude Code cloud session** does not add marketplaces a repository declares, and reads its skill list once, when
+  it starts. The session-start hook therefore installs the plugins in the foreground before anything else, which
+  takes seconds; bootstrap then runs in the background as before. If that install fails, the hook says so and points
+  the agent at the skills' `SKILL.md` files under `~/.claude/plugins/marketplaces/`.
 
 ### Session start
 
