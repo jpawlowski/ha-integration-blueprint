@@ -65,6 +65,8 @@ script/import-overlay
 script/tests/test_import_overlay.py
 docs/blueprint/
 .agents/skills/blueprint-skill-maintenance/
+script/blueprint-workspace
+ha-blueprint.code-workspace
 
 # ── AI agent instruction files ───────────────────────────────
 # Project-identity files are customized during initialization and must not be

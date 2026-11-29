@@ -37,6 +37,10 @@ unset _hook_file
 bash .devcontainer/setup-shell.sh
 bash .devcontainer/setup-git.sh
 script/setup/setup
+# Only in the blueprint itself, where initialize.sh has not removed it: the repositories developed alongside it.
+if [[ -x script/blueprint-workspace ]]; then
+    script/blueprint-workspace || true
+fi
 
 # Run post-hook if present
 _hook_file="$(cd "$(dirname "$0")" && pwd)/hooks/post-create.post.sh"

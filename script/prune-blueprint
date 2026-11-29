@@ -35,6 +35,8 @@ PRUNE_PATHS=(
     "script/tests/test_initialize.py"
     "script/import-overlay"
     "script/tests/test_import_overlay.py"
+    "script/blueprint-workspace"
+    "ha-blueprint.code-workspace"
 )
 PROJECT_OWNED_PATHS=(
     ".devcontainer/project-feature"

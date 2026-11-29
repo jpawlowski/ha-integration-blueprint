@@ -68,6 +68,8 @@ def test_apply_adds_only_missing_sync_ignore_entries(repo: Path) -> None:
         "script/tests/test_initialize.py",
         "script/import-overlay",
         "script/tests/test_import_overlay.py",
+        "script/blueprint-workspace",
+        "ha-blueprint.code-workspace",
         ".devcontainer/project-feature",
         ".claude/settings.project.json",
         ".markdownignore",
