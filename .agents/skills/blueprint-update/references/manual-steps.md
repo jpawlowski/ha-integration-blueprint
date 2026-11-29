@@ -4,6 +4,47 @@ What an integration repository has to do by hand because template sync cannot do
 for the `skipped` list in `.agents/blueprint-update.json`, the date it entered the blueprint, and a check that passes
 once it is done. Run the check from the repository root.
 
+## `template-sync-pr-outputs` — 2026-11-29
+
+**Check:** `grep -q 'steps.sync.outputs.pr_branch' .github/workflows/template-sync.yml && grep -q 'prune-blueprint --apply --base' .github/workflows/template-sync.yml && grep -q 'is_pr_cleanup: true' .github/workflows/template-sync.yml`
+
+The steps after the sync worked on the oldest open sync pull request instead of the one the run created, and the
+prune step did not know the base branch, so it could neither keep files the project already had nor carry its own
+lines over. `template-sync.yml` is excluded from the sync:
+
+1. Copy the blueprint's changes to _Sync from blueprint template_ (`id: sync`, `is_pr_cleanup: true`), _Keep this
+   repository's newer versions_ and _Drop blueprint-only files_ (both read `steps.sync.outputs`, the prune step passes
+   `--base`); `script/blueprint-update` shows them in context.
+2. Close the template sync pull requests that are still open; the next run opens one with the blueprint's whole
+   state.
+
+## `project-owned-ignores` — 2026-11-29
+
+**Check:** `script/markdown-check >/dev/null 2>&1 && test -f .claude/settings.project.json`
+
+Markdown a project keeps away from Prettier and markdownlint now lives in `.markdownignore`, and its own Claude Code
+allow rules in `.claude/settings.project.json`; the sync replaces `.prettierignore`, `.markdownlint-cli2.jsonc` and
+`.claude/settings.json`. A sync with the step above carries the project's lines over by itself. Where a sync merged
+before that, they were dropped:
+
+1. Find the last commit before that sync was merged, for example `git log --oneline -- .markdownignore` and the
+   commit before the one that added the file.
+2. Run `script/prune-blueprint --apply --base <that commit>`. It writes the lines that commit's `.prettierignore`,
+   `.markdownlint-cli2.jsonc` and `.claude/settings.json` had and the blueprint's lack into `.markdownignore` and
+   `.claude/settings.project.json`. Remove any line you had already added by hand, then run `script/setup/bootstrap`
+   for the allow rules.
+
+## `retired-skills` — 2026-11-29
+
+**Check:** `! script/prune-blueprint 2>&1 | grep -q 'which the blueprint retired'`
+
+The sync adds and updates files but never deletes one, so the skills that moved into the haci plugins stayed in
+`.agents/skills/` next to them. `script/prune-blueprint` now removes them, on the sync branch too, unless
+`.templatesyncignore` lists a copy you keep. This replaces the deletion in the `haci-*` steps below; their `AGENTS.md`
+changes still apply.
+
+1. Run `script/prune-blueprint --apply`.
+
 ## `haci-publish-skills` — 2026-11-25
 
 **Check:** `test ! -e .agents/skills/ha-marketplace && test ! -e .agents/skills/ha-release && ! grep -qE 'skills/ha-(marketplace|release)/' AGENTS.md && grep -q 'blueprint-release' AGENTS.md`
