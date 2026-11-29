@@ -242,8 +242,7 @@ run_hook() {
 }
 
 # Print how the last run of a script that calls track_run went: running, done, failed or nothing. A run whose process
-# is gone without recording an end counts as failed. In a Claude Code cloud session, whose hooks may not see the
-# process bootstrap runs in, a status or log written in the last ten minutes still counts as running.
+# is gone without recording an end counts as failed.
 run_state() {
     local state pid
     state="$(cat ".local/$1.status" 2>/dev/null || true)"
@@ -251,10 +250,6 @@ run_state() {
         pid="$(cat ".local/$1.pid" 2>/dev/null || true)"
         if [[ -z $pid ]] || ! kill -0 "$pid" 2>/dev/null; then
             state="failed"
-            if [[ ${CLAUDE_CODE_REMOTE:-} == "true" ]] &&
-                [[ -n "$(find ".local/$1.status" ".local/$1.log" -mmin -10 2>/dev/null)" ]]; then
-                state="running"
-            fi
         fi
     fi
     printf '%s' "$state"

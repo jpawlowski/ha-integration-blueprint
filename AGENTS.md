@@ -259,9 +259,10 @@ its plugin:
 - **In a Claude Code cloud session** it installs the agent plugins first, then mise and `script/setup/bootstrap` in
   the background. Before `script/test`, `script/lint`, `script/type-check` or `script/develop`, wait until
   `.local/bootstrap.status` reads `done`; `.local/bootstrap.log` has the progress and, on `failed`, the reason.
-- **A `haci-*` skill the routing table names but your skill list lacks** is not coming later in this session: read its
-  `SKILL.md` under `~/.claude/plugins/marketplaces/*/plugins/*/skills/` and follow it, or, where the plugin is turned
-  off, work the developer's own way.
+- **A `haci-*` skill the routing table names but your skill list lacks** is not coming later in this session. Where
+  the developer turned its plugin off (`false` under `enabledPlugins` in `.claude/settings.local.json`), work their
+  own way. Otherwise, in Claude Code, read its `SKILL.md` under `~/.claude/plugins/marketplaces/*/plugins/*/skills/`
+  once the marketplace is there, and follow it.
 - **On someone's own machine** it installs the pinned tools when mise is present and only reports a checkout that still
   needs `script/setup/bootstrap`. Run that yourself when the report comes — never install mise there unasked.
 - **A cloud environment that asks for an install script** — Codex cloud writes one from this repository — uses
