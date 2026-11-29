@@ -36,10 +36,16 @@ status=0
 if [[ $status -eq 0 ]]; then
     "$SCRIPT_DIR/bootstrap" || status=$?
 fi
+# bootstrap only warns when a plugin is missing; a session would then start without its skills.
+if [[ $status -eq 0 ]]; then
+    "$SCRIPT_DIR/agent-plugins" --strict || status=$?
+fi
 
 if [[ $status -eq 0 ]]; then
     log_success "Cloud environment ready after ${SECONDS}s"
 else
+    # With no status left, the first session sets everything up as if there were no setup script.
+    rm -f .local/bootstrap.status .local/bootstrap.pid .local/bootstrap.lock
     log_warning "Cloud environment setup failed after ${SECONDS}s (exit $status); sessions retry it in the background"
 fi
 if ((SECONDS > 270)); then

@@ -41,26 +41,33 @@ def test_it_installs_the_toolchain_then_bootstraps(repository: Path, tmp_path: P
     """Mise first, so bootstrap and the plugin install run on the pinned Python, from the repository root."""
     _stub(repository, "toolchain", 0)
     _stub(repository, "bootstrap", 0)
+    _stub(repository, "agent-plugins", 0)
 
     result = _run(repository, tmp_path)
 
     assert result.returncode == 0
-    assert (repository / "calls").read_text(encoding="utf-8").splitlines() == ["toolchain --install-mise", "bootstrap "]
+    assert (repository / "calls").read_text(encoding="utf-8").splitlines() == [
+        "toolchain --install-mise",
+        "bootstrap ",
+        "agent-plugins --strict",
+    ]
     assert "Cloud environment ready" in result.stdout + result.stderr
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize("failing", ["toolchain", "bootstrap"])
-def test_a_failure_never_fails_the_setup(repository: Path, tmp_path: Path, failing: str) -> None:
-    """A failed setup script blocks the session; reporting it leaves the retry to the session-start hook."""
-    _stub(repository, "toolchain", 3 if failing == "toolchain" else 0)
-    _stub(repository, "bootstrap", 3 if failing == "bootstrap" else 0)
+@pytest.mark.parametrize("failing", ["toolchain", "bootstrap", "agent-plugins"])
+def test_a_failure_never_fails_the_setup_and_leaves_no_status(repository: Path, tmp_path: Path, failing: str) -> None:
+    """A failed setup script blocks the session; with no status left, the session-start hook sets everything up."""
+    for name in ("toolchain", "bootstrap", "agent-plugins"):
+        _stub(repository, name, 3 if name == failing else 0)
+    (repository / ".local").mkdir()
+    (repository / ".local" / "bootstrap.status").write_text("done\n", encoding="utf-8")
 
     result = _run(repository, tmp_path)
 
     assert result.returncode == 0
     assert "setup failed" in result.stdout + result.stderr
-    assert ("bootstrap" in (repository / "calls").read_text(encoding="utf-8")) is (failing == "bootstrap")
+    assert not (repository / ".local" / "bootstrap.status").exists()
 
 
 @pytest.mark.unit

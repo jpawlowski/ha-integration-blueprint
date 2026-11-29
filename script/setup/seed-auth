@@ -40,6 +40,7 @@ cd "$SCRIPT_DIR/../.."
 source "$SCRIPT_DIR/../.lib/output.sh"
 
 TOKEN_FILE="$(ha_config_dir)/.storage/dev_access_token"
+PASSWORD_FILE="$(ha_config_dir)/.storage/dev_password"
 
 run_hook "setup/seed-auth" "pre"
 
@@ -49,11 +50,17 @@ if [[ ${HA_DEV_TOKEN:-1} == "0" ]]; then
 fi
 
 # config/* is gitignored, but that is a default rather than a control, and
-# `git add -f` defeats it. This token is a Home Assistant admin credential.
+# `git add -f` defeats it. Both are Home Assistant admin credentials.
 if git ls-files --error-unmatch "$TOKEN_FILE" >/dev/null 2>&1; then
     log_error "$TOKEN_FILE is tracked by git - it is a Home Assistant admin credential"
     log_step "Untrack it:  git rm --cached $TOKEN_FILE"
     log_step "Then revoke: ./script/setup/seed-auth --revoke"
+    exit 1
+fi
+if git ls-files --error-unmatch "$PASSWORD_FILE" >/dev/null 2>&1; then
+    log_error "$PASSWORD_FILE is tracked by git - it is the password of a Home Assistant administrator"
+    log_step "Untrack it:  git rm --cached $PASSWORD_FILE"
+    log_step "Then change the password in Home Assistant, or start over: ./script/setup/reset"
     exit 1
 fi
 

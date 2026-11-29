@@ -37,7 +37,7 @@ unset _hook_file
 bash .devcontainer/setup-shell.sh
 bash .devcontainer/setup-git.sh
 script/setup/setup
-# Only in the blueprint itself, where initialize.sh has not removed it: the repositories developed alongside it.
+# Only before initialize.sh removes it, in the blueprint and in a copy not initialised yet: the neighbour repositories.
 if [[ -x script/blueprint-workspace ]]; then
     script/blueprint-workspace || true
 fi
