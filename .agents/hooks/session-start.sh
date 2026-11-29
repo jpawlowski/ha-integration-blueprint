@@ -104,7 +104,8 @@ if [[ ${CLAUDE_CODE_REMOTE:-} == "true" ]]; then
             "AGENTS.md names may be missing from your skill list; read its SKILL.md under" \
             "$HOME/.claude/plugins/marketplaces/*/plugins/*/skills/ instead."
     fi
-    if [[ $bootstrap == "failed" ]]; then
+    # A failure the snapshot carried is retried: the setup script reports it and leaves the rest to the sessions.
+    if [[ $bootstrap == "failed" ]] && ! _written_before_boot .local/bootstrap.status; then
         echo "The background run of script/setup/bootstrap failed; .local/bootstrap.log says why. Fix it and run" \
             "script/setup/bootstrap again before script/test, script/lint, script/type-check or script/develop."
         exit 0

@@ -358,3 +358,18 @@ def test_a_finished_setup_the_snapshot_carried_is_still_refreshed(repository: Pa
     result = _run(repository, tmp_path, CLAUDE_CODE_REMOTE="true")
 
     assert "brought up to date in the background" in result.stdout
+
+
+@pytest.mark.unit
+@pytest.mark.skipif(_boot_time() is None, reason="needs the boot time from /proc/stat")
+def test_a_failed_setup_the_snapshot_carried_is_retried(repository: Path, tmp_path: Path) -> None:
+    """The setup script leaves a failure to the sessions; one from before this boot starts bootstrap again."""
+    _make_venv(repository)
+    _stub(repository, "agent-plugins", "true", tracked=False)
+    _status(repository, "bootstrap", "failed")
+    os.utime(repository / ".local" / "bootstrap.status", (1_000_000_000, 1_000_000_000))
+
+    result = _run(repository, tmp_path, CLAUDE_CODE_REMOTE="true")
+
+    assert "background run of script/setup/bootstrap failed" not in result.stdout
+    assert "brought up to date in the background" in result.stdout

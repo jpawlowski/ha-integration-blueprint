@@ -84,22 +84,27 @@ jobs:
           is_force_push_pr: true
           # Each sync pull request carries the blueprint's whole state, so a newer one supersedes the older.
           is_pr_cleanup: true
+          # A maintainer may have pushed conflict resolutions to the older branch.
+          is_keep_branch_on_pr_cleanup: true
 
       # -X theirs lets the template win where both sides changed a pin, which lowers a version this repository's
       # dependency bots already raised. script/template-sync-guard puts the higher one back on the sync branch.
       - name: Keep this repository's newer versions
         env:
           GH_TOKEN: ${{ env.TEMPLATE_SYNC_TARGET_PAT || github.token }}
-          BASE_BRANCH: ${{ github.event.repository.default_branch }}
           PR_NUMBER: ${{ steps.sync.outputs.pr_number }}
           PR_BRANCH: ${{ steps.sync.outputs.pr_branch }}
         run: |
-          if [[ -z "${PR_NUMBER}" ]]; then
-            echo "This run opened no template sync pull request — nothing to guard"
+          # A run without template changes sets no outputs; the open sync pull request then still gets this step.
+          pr=$(gh pr list --repo "${GITHUB_REPOSITORY}" --label template-sync --state open \
+            --json number,headRefName,baseRefName,createdAt --jq 'sort_by(.createdAt) | last // empty')
+          number="${PR_NUMBER:-$(jq -r '.number // empty' <<<"${pr}")}"
+          if [[ -z "${number}" ]]; then
+            echo "No template sync pull request — nothing to guard"
             exit 0
           fi
-          number="${PR_NUMBER}"
-          head="${PR_BRANCH}"
+          head="${PR_BRANCH:-$(jq -r .headRefName <<<"${pr}")}"
+          BASE_BRANCH=$(gh pr view "${number}" --repo "${GITHUB_REPOSITORY}" --json baseRefName --jq .baseRefName)
 
           gh auth setup-git
           git fetch --quiet origin "${BASE_BRANCH}" "${head}"
@@ -128,17 +133,18 @@ jobs:
       - name: Drop blueprint-only files
         env:
           GH_TOKEN: ${{ env.TEMPLATE_SYNC_TARGET_PAT || github.token }}
-          BASE_BRANCH: ${{ github.event.repository.default_branch }}
           PR_NUMBER: ${{ steps.sync.outputs.pr_number }}
           PR_BRANCH: ${{ steps.sync.outputs.pr_branch }}
         run: |
-          if [[ -z "${PR_NUMBER}" ]]; then
-            echo "This run opened no template sync pull request — nothing to prune"
+          pr=$(gh pr list --repo "${GITHUB_REPOSITORY}" --label template-sync --state open \
+            --json number,headRefName,baseRefName,createdAt --jq 'sort_by(.createdAt) | last // empty')
+          number="${PR_NUMBER:-$(jq -r '.number // empty' <<<"${pr}")}"
+          if [[ -z "${number}" ]]; then
+            echo "No template sync pull request — nothing to prune"
             exit 0
           fi
-          number="${PR_NUMBER}"
-          head="${PR_BRANCH}"
-          base="${BASE_BRANCH}"
+          head="${PR_BRANCH:-$(jq -r .headRefName <<<"${pr}")}"
+          base=$(gh pr view "${number}" --repo "${GITHUB_REPOSITORY}" --json baseRefName --jq .baseRefName)
 
           gh auth setup-git
           git fetch --quiet origin "${head}" "${base}"
@@ -148,14 +154,16 @@ jobs:
             exit 0
           fi
 
-          script/prune-blueprint --apply --base "origin/${base}" > "${RUNNER_TEMP}/pruned.txt"
+          script/prune-blueprint --apply --base "origin/${base}" > "${RUNNER_TEMP}/pruned.txt" 2>&1
           if [[ -z "$(git status --porcelain)" ]]; then
             echo "The sync brings no blueprint-only files" >> "${GITHUB_STEP_SUMMARY}"
             exit 0
           fi
-          { echo "Removed blueprint-only files the sync brought, and listed them in \`.templatesyncignore\`:"
+          { echo "\`script/prune-blueprint\` on this sync branch, against \`${base}\`:"
             echo
-            git status --porcelain | sed 's/^.. /- /'
+            echo '```text'
+            sed 's/\x1b\[[0-9;]*m//g' "${RUNNER_TEMP}/pruned.txt"
+            echo '```'
           } > "${RUNNER_TEMP}/pruned.md"
           cat "${RUNNER_TEMP}/pruned.md" >> "${GITHUB_STEP_SUMMARY}"
 
