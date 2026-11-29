@@ -201,3 +201,104 @@ def test_run_by_hand_does_not_wait_for_input(repository: Path, tmp_path: Path) -
         os.close(controller)
     assert result.returncode == 0
     assert "ready" in result.stderr
+
+
+def _plain_stub(repo: Path, name: str, body: str) -> None:
+    """A setup stub that records nothing about its own run."""
+    script = repo / "script" / "setup" / name
+    script.write_text(f"#!/bin/bash\n{body}\n", encoding="utf-8")
+    script.chmod(0o755)
+
+
+@pytest.mark.unit
+def test_cloud_session_installs_the_plugins_before_it_returns(repository: Path, tmp_path: Path) -> None:
+    """Skills of a plugin installed after Claude Code read its skill list reach no session on that machine."""
+    _plain_stub(repository, "agent-plugins", "echo plugins >>.local/order; echo '✓ Claude Code: skills@v1'")
+    _stub(repository, "bootstrap", "sleep 1; echo bootstrap >>.local/order")
+
+    result = _run(repository, tmp_path, CLAUDE_CODE_REMOTE="true")
+
+    assert result.returncode == 0
+    assert (repository / ".local" / "order").read_text(encoding="utf-8") == "plugins\n"
+    _wait_for(_reads(repository / ".local" / "order", "plugins\nbootstrap"))
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "body",
+    ["exit 1", "echo '⚠ Claude Code: not installed: marketplace add failed'; exit 0"],
+    ids=["exit-code", "reported-but-exit-0"],
+)
+def test_a_failed_plugin_install_in_the_cloud_points_at_the_skill_files(
+    repository: Path, tmp_path: Path, body: str
+) -> None:
+    """Without the plugins the agent still finds each skill's procedure on disk; agent-plugins exits 0 on a failure."""
+    _plain_stub(repository, "agent-plugins", body)
+
+    result = _run(repository, tmp_path, CLAUDE_CODE_REMOTE="true")
+
+    assert result.returncode == 0
+    assert "Installing the agent plugins failed" in result.stdout
+    assert f"{tmp_path}/.claude/plugins/marketplaces/" in result.stdout
+
+
+def _pinned(repo: Path, local_ref: str) -> None:
+    """Project settings pinning v2, and local settings holding the marketplace at local_ref."""
+    shutil.copy(ROOT / "script" / ".lib" / "agent_plugins.py", repo / "script" / ".lib" / "agent_plugins.py")
+    source = {"source": {"source": "github", "repo": "o/skills", "ref": "v2"}}
+    (repo / ".claude").mkdir()
+    (repo / ".claude" / "settings.json").write_text(
+        json.dumps({"extraKnownMarketplaces": {"skills": source}, "enabledPlugins": {"a@skills": True}}),
+        encoding="utf-8",
+    )
+    local = {"source": {**source["source"], "ref": local_ref}}
+    (repo / ".claude" / "settings.local.json").write_text(
+        json.dumps({"extraKnownMarketplaces": {"skills": local}}), encoding="utf-8"
+    )
+    _plain_stub(repo, "agent-plugins", "echo updated >.local/plugins-updated")
+
+
+@pytest.mark.unit
+def test_a_local_pin_left_behind_is_brought_up_to_date(repository: Path, tmp_path: Path) -> None:
+    """After a pull that bumped the pin, the next session updates the plugins this checkout installed."""
+    _make_venv(repository)
+    _pinned(repository, "v1")
+
+    result = _run(repository, tmp_path)
+
+    assert "at another release than .claude/settings.json pins" in result.stdout
+    _wait_for(_reads(repository / ".local" / "plugins-updated", "updated"))
+
+
+@pytest.mark.unit
+def test_a_current_local_pin_starts_nothing(repository: Path, tmp_path: Path) -> None:
+    """A checkout on the pinned release adds nothing to the session."""
+    _make_venv(repository)
+    _pinned(repository, "v2")
+
+    result = _run(repository, tmp_path)
+
+    assert result.stdout == ""
+    time.sleep(0.5)
+    assert not (repository / ".local" / "plugins-updated").exists()
+
+
+@pytest.mark.unit
+def test_a_cloud_bootstrap_the_hook_cannot_see_is_not_reported_as_failed(repository: Path, tmp_path: Path) -> None:
+    """A second hook run may not see the process the first one started; a fresh status means it still runs."""
+    _status(repository, "bootstrap", "running", 999_999_999)
+
+    result = _run(repository, tmp_path, CLAUDE_CODE_REMOTE="true")
+
+    assert "failed" not in result.stdout
+
+
+@pytest.mark.unit
+def test_a_stale_cloud_bootstrap_is_still_reported_as_failed(repository: Path, tmp_path: Path) -> None:
+    """A run nobody has written to for ten minutes is gone, not invisible."""
+    _status(repository, "bootstrap", "running", 999_999_999)
+    os.utime(repository / ".local" / "bootstrap.status", (1_000_000_000, 1_000_000_000))
+
+    result = _run(repository, tmp_path, CLAUDE_CODE_REMOTE="true")
+
+    assert "background run of script/setup/bootstrap failed" in result.stdout
