@@ -24,15 +24,15 @@ lines over. `template-sync.yml` is excluded from the sync:
 
 Markdown a project keeps away from Prettier and markdownlint now lives in `.markdownignore`, and its own Claude Code
 allow rules in `.claude/settings.project.json`; the sync replaces `.prettierignore`, `.markdownlint-cli2.jsonc` and
-`.claude/settings.json`. A sync with the step above carries the project's lines over by itself. Where a sync merged
-before that, they were dropped:
+`.claude/settings.json`. A sync with the step above carries the ignores over by itself and names the allow rules in
+its pull request. Where a sync merged before that, both were dropped:
 
 1. Find the last commit before that sync was merged, for example `git log --oneline -- .markdownignore` and the
    commit before the one that added the file.
-2. Run `script/prune-blueprint --apply --base <that commit>`. It writes the lines that commit's `.prettierignore`,
-   `.markdownlint-cli2.jsonc` and `.claude/settings.json` had and the blueprint's lack into `.markdownignore` and
-   `.claude/settings.project.json`. Remove any line you had already added by hand, then run `script/setup/bootstrap`
-   for the allow rules.
+2. Run `script/prune-blueprint --apply --base <that commit>`. It writes the lines that commit's `.prettierignore` and
+   `.markdownlint-cli2.jsonc` had and the blueprint's lack into `.markdownignore`; remove any you had added by hand.
+3. It also names each allow rule that commit's `.claude/settings.json` had and the blueprint's lacks. Some are rules
+   the blueprint withdrew; move only your own into `.claude/settings.project.json`, then run `script/setup/bootstrap`.
 
 ## `retired-skills` — 2026-11-29
 

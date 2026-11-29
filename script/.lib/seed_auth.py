@@ -166,7 +166,10 @@ async def create_owner(hass: HomeAssistant, username: str) -> User:
 
     The password is random and lands only in PASSWORD_FILE: the instance may be reachable from the network.
     """
-    provider = next(prv for prv in hass.auth.auth_providers if isinstance(prv, HassAuthProvider))
+    provider = next(prv for prv in hass.auth.auth_providers if prv.type == "homeassistant")
+    if not isinstance(provider, HassAuthProvider):
+        msg = "Home Assistant's own auth provider is not loaded"
+        raise TypeError(msg)
     await provider.async_initialize()
     password = secrets.token_urlsafe(18)
     await provider.async_add_auth(username, password)
@@ -183,7 +186,8 @@ async def run(client_name: str, lifespan_days: int, revoke: bool, dev_user: str 
     try:
         user = await pick_user(hass)
         created = None
-        if user is None and not revoke and dev_user and not await hass.auth.async_get_users():
+        users = await hass.auth.async_get_users()
+        if user is None and not revoke and dev_user and all(other.system_generated for other in users):
             user = created = await create_owner(hass, dev_user)
         if user is None:
             print("no active administrator account in the auth store")

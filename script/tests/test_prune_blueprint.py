@@ -263,8 +263,11 @@ def _blueprint_files(repo: Path, *, own: bool) -> None:
 
 
 @pytest.mark.unit
-def test_a_projects_own_ignores_and_allow_rules_move_into_the_project_owned_files(repo: Path) -> None:
-    """The sync replaces the old files; the base branch still has the project's lines, and they reach the successors."""
+def test_a_projects_own_ignores_move_and_its_allow_rules_are_listed(repo: Path) -> None:
+    """The base keeps the project's lines: ignores move into .markdownignore, an allow rule is only named for review.
+
+    A rule the blueprint withdrew looks the same as one the project added, and must not come back unseen.
+    """
     _blueprint_files(repo, own=True)
     _commit_all(repo)
     _blueprint_files(repo, own=False)
@@ -274,8 +277,8 @@ def test_a_projects_own_ignores_and_allow_rules_move_into_the_project_owned_file
 
     assert result.returncode == 0, result.stdout + result.stderr
     assert (repo / ".markdownignore").read_text(encoding="utf-8") == "# header\ndocs/user/\ndocs/user/**\n"
-    project = json.loads((repo / ".claude" / "settings.project.json").read_text(encoding="utf-8"))
-    assert project == {"permissions": {"allow": ["Bash(script/generate:*)"]}}
+    assert not (repo / ".claude" / "settings.project.json").exists()
+    assert "allows Bash(script/generate:*)" in result.stdout + result.stderr
 
 
 @pytest.mark.unit

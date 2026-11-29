@@ -19,7 +19,7 @@ every start, so there is nothing to set up and nothing to paste.
 | Situation                             | What happens                                                                                                                   |
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | Instance not onboarded yet            | Only with `HA_DEV_USER=0`, which creates no `dev` owner: complete onboarding in the browser, then restart Home Assistant once. |
-| Just after `script/setup/reset`       | Same — the token appears on the **second** `script/develop`.                                                                   |
+| Just after `script/setup/reset`       | The `dev` owner is created again, so the token is there on the first `script/develop`; with `HA_DEV_USER=0`, on the second.    |
 | Token expired or revoked              | `script/ha token --rotate` with Home Assistant **stopped**.                                                                    |
 | You do not want a token in this clone | `export HA_DEV_TOKEN=0` in `script/hooks/develop.pre.sh`.                                                                      |
 

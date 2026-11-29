@@ -56,6 +56,35 @@ def test_an_existing_user_is_never_joined_by_a_dev_account(tmp_path: Path) -> No
     assert "Created the owner account" not in result.stdout
 
 
+SYSTEM_USER = """
+import asyncio
+import seed_auth
+
+async def main():
+    hass = await seed_auth.load_hass()
+    await hass.auth.async_create_system_user("Home Assistant Content")
+    await hass.async_stop(force=True)
+
+asyncio.run(main())
+"""
+
+
+@pytest.mark.unit
+def test_a_started_but_never_onboarded_config_still_gets_an_owner(tmp_path: Path) -> None:
+    """Home Assistant creates system users on its first start; they are no one who onboarded."""
+    subprocess.run(
+        [sys.executable, "-c", SYSTEM_USER],
+        env={**os.environ, "PYTHONPATH": str(LIB), "HA_CONFIG_DIR": str(tmp_path)},
+        check=True,
+        timeout=120,
+    )
+
+    result = _seed(tmp_path)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert [entry["username"] for entry in _store(tmp_path, "auth_provider.homeassistant")["users"]] == ["dev"]
+
+
 @pytest.mark.unit
 def test_the_dev_account_can_be_turned_off(tmp_path: Path) -> None:
     """HA_DEV_USER=0 keeps the old behaviour: no account, so no token until someone onboards."""

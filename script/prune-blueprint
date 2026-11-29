@@ -164,9 +164,14 @@ fi
 
 # The base branch still has the project's own lines in the files the sync replaced; carry them into their successors.
 if [[ -n $BASE ]] && $APPLY && ! $ALLOW_UNINITIALIZED; then
-    while IFS= read -r carried; do
+    while IFS=' ' read -r kind detail; do
         found=$((found + 1))
-        log_success "Carried over from $BASE into $carried"
+        if [[ $kind == carried ]]; then
+            log_success "Carried over from $BASE into $detail"
+        else
+            log_warning "$BASE allows $detail, which the blueprint's .claude/settings.json does not"
+            log_step "If it is this project's own, move it into .claude/settings.project.json"
+        fi
     done < <(python3 "$SCRIPT_DIR/.lib/sync_carry_over.py" "$BASE")
 fi
 

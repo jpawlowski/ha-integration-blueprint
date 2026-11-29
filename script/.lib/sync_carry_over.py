@@ -5,8 +5,8 @@ Two synced files used to be where a project added its own lines: ``.prettierigno
 for Markdown it keeps away from the formatters, ``.claude/settings.json`` for its own allow rules. Each now has a
 project-owned counterpart the sync leaves alone — ``.markdownignore`` and ``.claude/settings.project.json`` — and the
 sync replaces the old file with the blueprint's. On the sync branch, the base branch still has the project's version,
-so this module writes the lines the base branch had and the blueprint's version does not into the counterpart, once:
-only while the base branch has no counterpart of its own.
+so this module writes the ignore lines the base branch had and the blueprint's version does not into
+``.markdownignore``, once: only while the base branch has no such file. Allow rules it only lists for review.
 
 Invoked by script/prune-blueprint with the base ref; not intended to be run directly. Runs on the system python3 of
 a CI runner, so it keeps to syntax older Python versions parse.
@@ -72,18 +72,28 @@ def carry_over(base: str) -> list[str]:
     written = []
     if _at(base, MARKDOWN_IGNORE) is None and (ignores := own_markdown_ignores(base)):
         header = MARKDOWN_IGNORE.read_text(encoding="utf-8") if MARKDOWN_IGNORE.is_file() else ""
+        if header and not header.endswith("\n"):
+            header += "\n"
         MARKDOWN_IGNORE.write_text(header + "".join(f"{line}\n" for line in ignores), encoding="utf-8")
         written.append(f"{MARKDOWN_IGNORE}: {', '.join(ignores)}")
-    if _at(base, PROJECT_SETTINGS) is None and (rules := own_allow_rules(base)):
-        PROJECT_SETTINGS.write_text(json.dumps({"permissions": {"allow": rules}}, indent=2) + "\n", encoding="utf-8")
-        written.append(f"{PROJECT_SETTINGS}: {', '.join(rules)}")
     return written
 
 
+def allow_rules_to_review(base: str) -> list[str]:
+    """Allow rules to show rather than carry over, while the base branch has no project settings file yet.
+
+    A rule the base branch had and the blueprint now lacks may be the project's own, or one the blueprint withdrew on
+    purpose; written back unseen, the second would grant an agent again what the blueprint took away.
+    """
+    return own_allow_rules(base) if _at(base, PROJECT_SETTINGS) is None else []
+
+
 def main(argv: list[str]) -> int:
-    """Carry over against the base ref given as the only argument, and say what was written."""
+    """Carry over against the base ref given as the only argument; say what was written and what to review."""
     for line in carry_over(argv[0]):
-        print(line)
+        print(f"carried {line}")
+    for rule in allow_rules_to_review(argv[0]):
+        print(f"review {rule}")
     return 0
 
 
