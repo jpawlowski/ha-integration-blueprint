@@ -295,10 +295,37 @@ def test_a_cloud_bootstrap_the_hook_cannot_see_is_not_reported_as_failed(reposit
 
 @pytest.mark.unit
 def test_a_stale_cloud_bootstrap_is_still_reported_as_failed(repository: Path, tmp_path: Path) -> None:
-    """A run nobody has written to for ten minutes is gone, not invisible."""
+    """A run of this boot nobody has written to for ten minutes is gone, not invisible."""
+    booted = _boot_time()
+    written = time.time() - 15 * 60
+    if booted is None or written <= booted:
+        pytest.skip("needs a machine that booted more than fifteen minutes ago")
+    _status(repository, "bootstrap", "running", 999_999_999)
+    os.utime(repository / ".local" / "bootstrap.status", (written, written))
+
+    result = _run(repository, tmp_path, CLAUDE_CODE_REMOTE="true")
+
+    assert "background run of script/setup/bootstrap failed" in result.stdout
+
+
+def _boot_time() -> float | None:
+    """This machine's boot time from /proc/stat, or None where there is none."""
+    try:
+        lines = Path("/proc/stat").read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return None
+    return next((float(line.split()[1]) for line in lines if line.startswith("btime ")), None)
+
+
+@pytest.mark.unit
+@pytest.mark.skipif(not Path("/proc/stat").exists(), reason="needs the boot time from /proc/stat")
+def test_a_cloud_status_from_before_this_boot_starts_the_setup(repository: Path, tmp_path: Path) -> None:
+    """A snapshot can carry the status of a bootstrap it interrupted; the session installs and starts it again."""
+    _plain_stub(repository, "agent-plugins", "echo '✓ Claude Code: skills@v1'")
     _status(repository, "bootstrap", "running", 999_999_999)
     os.utime(repository / ".local" / "bootstrap.status", (1_000_000_000, 1_000_000_000))
 
     result = _run(repository, tmp_path, CLAUDE_CODE_REMOTE="true")
 
-    assert "background run of script/setup/bootstrap failed" in result.stdout
+    assert "background run of script/setup/bootstrap failed" not in result.stdout
+    assert "being set up in the background" in result.stdout
