@@ -1,5 +1,6 @@
 """Tests for script/prune-blueprint."""
 
+import json
 from pathlib import Path
 import shutil
 import subprocess
@@ -26,6 +27,7 @@ def repo(tmp_path: Path) -> Path:
     (tmp_path / "script" / ".lib").mkdir(parents=True)
     shutil.copy(SCRIPT_DIR / "prune-blueprint", tmp_path / "script" / "prune-blueprint")
     shutil.copy(SCRIPT_DIR / ".lib" / "output.sh", tmp_path / "script" / ".lib" / "output.sh")
+    shutil.copy(SCRIPT_DIR / ".lib" / "sync_carry_over.py", tmp_path / "script" / ".lib" / "sync_carry_over.py")
     for name in (*PRUNED, PROJECT_OWNED, "docs/user/GUIDE.md"):
         (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / name).write_text("x\n", encoding="utf-8")
@@ -208,3 +210,85 @@ def test_initialize_removes_the_blueprints_own_copies(repo: Path) -> None:
 
     assert result.returncode == 0
     assert not any((repo / name).exists() for name in PRUNED)
+
+
+@pytest.mark.unit
+def test_retired_skills_go_unless_the_project_keeps_its_own(repo: Path) -> None:
+    """The sync never deletes, so an old ha-* skill would sit next to its haci-* plugin; a listed copy is the project's."""
+    for name in ("ha-entity-platform", "ha-testing"):
+        (repo / ".agents" / "skills" / name).mkdir(parents=True)
+        (repo / ".agents" / "skills" / name / "SKILL.md").write_text("old\n", encoding="utf-8")
+    with (repo / SYNC_IGNORE).open("a", encoding="utf-8") as ignore:
+        ignore.write(".agents/skills/ha-testing/\n")
+
+    result = _run(repo, "--apply")
+
+    assert result.returncode == 0
+    assert not (repo / ".agents" / "skills" / "ha-entity-platform").exists()
+    assert (repo / ".agents" / "skills" / "ha-testing").exists()
+
+
+@pytest.mark.unit
+def test_the_catalogue_row_of_a_retired_skill_goes(repo: Path) -> None:
+    """The synced catalogue lists blueprint-import again after every sync; in a repository that retired it, not."""
+    (repo / SECTION_FILE).write_text(
+        "| [`blueprint-tooling`](blueprint-tooling/SKILL.md) | tools |\n| [`blueprint-import`](blueprint-import/SKILL.md) | import |\n",
+        encoding="utf-8",
+    )
+    with (repo / SYNC_IGNORE).open("a", encoding="utf-8") as ignore:
+        ignore.write(".agents/skills/blueprint-import/\n")
+
+    assert _run(repo, "--apply").returncode == 0
+    assert (repo / SECTION_FILE).read_text(
+        encoding="utf-8"
+    ) == "| [`blueprint-tooling`](blueprint-tooling/SKILL.md) | tools |\n"
+
+
+BLUEPRINT_PRETTIERIGNORE = "config/\nCHANGELOG.md\n"
+BLUEPRINT_MARKDOWNLINT = '{\n  // Keep in sync\n  "ignores": [\n    "config/**",\n    "CHANGELOG.md",\n  ]\n}\n'
+BLUEPRINT_SETTINGS = {"permissions": {"allow": ["Bash(script/lint:*)"]}}
+
+
+def _blueprint_files(repo: Path, *, own: bool) -> None:
+    """The three files the sync replaces, as the blueprint ships them or with a project's own additions."""
+    (repo / ".claude").mkdir(exist_ok=True)
+    prettier = BLUEPRINT_PRETTIERIGNORE + ("docs/user/\n" if own else "")
+    markdownlint = BLUEPRINT_MARKDOWNLINT.replace(
+        '"CHANGELOG.md",', '"CHANGELOG.md",\n    "docs/user/**",' if own else '"CHANGELOG.md",'
+    )
+    allow = BLUEPRINT_SETTINGS["permissions"]["allow"] + (["Bash(script/generate:*)"] if own else [])
+    (repo / ".prettierignore").write_text(prettier, encoding="utf-8")
+    (repo / ".markdownlint-cli2.jsonc").write_text(markdownlint, encoding="utf-8")
+    (repo / ".claude" / "settings.json").write_text(json.dumps({"permissions": {"allow": allow}}), encoding="utf-8")
+
+
+@pytest.mark.unit
+def test_a_projects_own_ignores_and_allow_rules_move_into_the_project_owned_files(repo: Path) -> None:
+    """The sync replaces the old files; the base branch still has the project's lines, and they reach the successors."""
+    _blueprint_files(repo, own=True)
+    _commit_all(repo)
+    _blueprint_files(repo, own=False)
+    (repo / ".markdownignore").write_text("# header\n", encoding="utf-8")
+
+    result = _run(repo, "--apply", "--base", "HEAD")
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert (repo / ".markdownignore").read_text(encoding="utf-8") == "# header\ndocs/user/\ndocs/user/**\n"
+    project = json.loads((repo / ".claude" / "settings.project.json").read_text(encoding="utf-8"))
+    assert project == {"permissions": {"allow": ["Bash(script/generate:*)"]}}
+
+
+@pytest.mark.unit
+def test_counterparts_the_base_branch_already_has_are_left_alone(repo: Path) -> None:
+    """Once the project owns .markdownignore and its settings file, a later sync carries nothing over."""
+    _blueprint_files(repo, own=True)
+    (repo / ".markdownignore").write_text("mine/\n", encoding="utf-8")
+    (repo / ".claude" / "settings.project.json").write_text('{"permissions": {"allow": []}}\n', encoding="utf-8")
+    _commit_all(repo)
+    _blueprint_files(repo, own=False)
+
+    assert _run(repo, "--apply", "--base", "HEAD").returncode == 0
+    assert (repo / ".markdownignore").read_text(encoding="utf-8") == "mine/\n"
+    assert json.loads((repo / ".claude" / "settings.project.json").read_text(encoding="utf-8")) == {
+        "permissions": {"allow": []}
+    }

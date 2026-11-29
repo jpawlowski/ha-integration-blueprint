@@ -306,7 +306,7 @@ def test_failed_claude_install_is_not_reported_as_done(
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize("name", ["agent_plugins.py", "claude_project_settings.py"])
+@pytest.mark.parametrize("name", ["agent_plugins.py", "claude_project_settings.py", "sync_carry_over.py"])
 def test_setup_modules_parse_on_an_older_python(name: str) -> None:
     """A cloud environment's setup script runs these with the system python3, before mise installs Python 3.14."""
     source = (MODULE.parent / name).read_text(encoding="utf-8")
