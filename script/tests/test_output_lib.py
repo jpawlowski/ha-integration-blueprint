@@ -64,6 +64,21 @@ def test_dead_process_counts_as_failed(tmp_path: Path) -> None:
 
 
 @pytest.mark.unit
+@pytest.mark.parametrize("fresh", ["setup.status", "setup.log"])
+def test_a_run_whose_process_is_not_visible_but_recently_active_is_running(tmp_path: Path, fresh: str) -> None:
+    """A cloud session's hook may not see the process bootstrap runs in; a status or log written lately still counts."""
+    (tmp_path / ".local").mkdir()
+    for name in ("setup.status", "setup.log"):
+        (tmp_path / ".local" / name).write_text("running\n", encoding="utf-8")
+        if name != fresh:
+            os.utime(tmp_path / ".local" / name, (1_000_000_000, 1_000_000_000))
+    (tmp_path / ".local" / "setup.pid").write_text("999999999\n", encoding="utf-8")
+
+    assert _bash(tmp_path, "run_state setup", CLAUDE_CODE_REMOTE="true").stdout == "running"
+    assert _bash(tmp_path, "run_state setup").stdout == "failed"
+
+
+@pytest.mark.unit
 def test_exclusive_run_refuses_a_second_one(tmp_path: Path) -> None:
     """While a run is alive, an exclusive second one stops instead of competing for the environment."""
     with subprocess.Popen(["sleep", "10"]) as alive:

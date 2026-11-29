@@ -17,7 +17,8 @@ Without ``--check``, this installs for the agent CLIs found on ``PATH``:
 - Copilot installs from ``.github/copilot/settings.json`` itself.
 - OpenCode fetches the catalogs in ``opencode.json`` itself when it starts.
 
-A failed install is reported and skipped; it never fails the caller.
+A failed install is reported and skipped; it never fails the caller. ``--moved`` installs nothing: it exits 0, and
+says so, when ``.claude/settings.local.json`` holds a marketplace at another ref than the pin.
 
 Invoked by script/setup/agent-plugins; not intended to be run directly.
 """
@@ -238,9 +239,28 @@ def install(pins: list[Pin]) -> None:
         print(f"· OpenCode: fetches the catalogs in {OPENCODE_CONFIG} itself when it starts")
 
 
+def moved_marketplaces(pins: list[Pin], local: dict) -> list[str]:
+    """The marketplaces this checkout's local Claude Code settings hold at another ref than the pin.
+
+    The local file takes precedence over the project settings, so after a pin bump Claude Code keeps loading the old
+    release until script/setup/agent-plugins runs again.
+    """
+    known = local.get("extraKnownMarketplaces", {})
+    return [
+        pin.marketplace
+        for pin in pins
+        if (source := known.get(pin.marketplace, {}).get("source", {})) and source.get("ref") != pin.ref
+    ]
+
+
 def main(argv: list[str]) -> int:
-    """Check, then install unless ``--check`` was given."""
+    """Check, then install unless ``--check`` was given; ``--moved`` only reports a local pin that fell behind."""
     pins = pins_from_settings(_json(CLAUDE_SETTINGS))
+    if "--moved" in argv:
+        moved = moved_marketplaces(pins, _json(CLAUDE_LOCAL))
+        for name in moved:
+            print(f"{CLAUDE_LOCAL} holds {name} at another ref than {CLAUDE_SETTINGS}")
+        return 0 if moved else 1
     codex = codex_pins(tomllib.loads(CODEX_CONFIG.read_text(encoding="utf-8"))) if CODEX_CONFIG.is_file() else []
     copilot = pins_from_settings(_json(COPILOT_SETTINGS))
     opencode = opencode_pins(_json(OPENCODE_CONFIG), pins) if OPENCODE_CONFIG.is_file() else None

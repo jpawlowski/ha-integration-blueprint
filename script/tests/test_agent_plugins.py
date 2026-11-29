@@ -311,3 +311,18 @@ def test_setup_modules_parse_on_an_older_python(name: str) -> None:
     """A cloud environment's setup script runs these with the system python3, before mise installs Python 3.14."""
     source = (MODULE.parent / name).read_text(encoding="utf-8")
     ast.parse(source, filename=name, feature_version=(3, 11))
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("local", "moved"),
+    [
+        pytest.param({}, [], id="never-installed"),
+        pytest.param({"extraKnownMarketplaces": {MARKET: {"source": {"ref": "v1.2.0"}}}}, [], id="current"),
+        pytest.param({"extraKnownMarketplaces": {MARKET: {"source": {"ref": "v1.1.0"}}}}, [MARKET], id="behind"),
+    ],
+)
+def test_a_local_pin_left_behind_by_a_bump_is_reported(local: dict, moved: list[str]) -> None:
+    """The local settings win over the project's, so a checkout bootstrapped before a bump keeps the old release."""
+    pins = agent_plugins.pins_from_settings(SETTINGS)
+    assert agent_plugins.moved_marketplaces(pins, local) == moved
