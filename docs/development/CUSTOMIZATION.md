@@ -246,17 +246,23 @@ For feature versions (Python, Node.js) or Python runtime flags (`PYTHONASYNCIODE
 Scripts under `script/` are also outside this scope — they read the **process** environment and never source these
 files. Variables that steer them belong in a hook script (see [Hook Scripts](#hook-scripts)):
 
-| Variable            | Default                 | Description                                                                                |
-| ------------------- | ----------------------- | ------------------------------------------------------------------------------------------ |
-| `HA_DEV_TOKEN`      | `1`                     | Set to `0` so `script/develop` does not mint the access token `script/ha` uses.            |
-| `HA_DEV_TOKEN_DAYS` | `30`                    | Lifetime of that token in days. It is rotated automatically once fewer than 7 days remain. |
-| `HA_URL`            | `http://127.0.0.1:8123` | Which instance `script/ha` talks to.                                                       |
-| `HA_TOKEN`          | the seeded token file   | Authenticate `script/ha` as someone else, e.g. against a real installation.                |
+| Variable            | Default                 | Description                                                                                                     |
+| ------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `HA_DEV_TOKEN`      | `1`                     | Set to `0` so `script/develop` does not mint the access token `script/ha` uses.                                 |
+| `HA_DEV_TOKEN_DAYS` | `30`                    | Lifetime of that token in days. It is rotated automatically once fewer than 7 days remain.                      |
+| `HA_DEV_USER`       | `dev`                   | The owner account created on a config directory with no user yet, so the token can be minted. `0` turns it off. |
+| `HA_URL`            | `http://127.0.0.1:8123` | Which instance `script/ha` talks to.                                                                            |
+| `HA_TOKEN`          | the seeded token file   | Authenticate `script/ha` as someone else, e.g. against a real installation.                                     |
 
 ```bash
 # script/hooks/develop.pre.sh
 export HA_DEV_TOKEN=0
 ```
+
+On a config directory that has no user yet — a fresh checkout, a cloud session, after `script/setup/reset` — the
+first start creates the owner account `dev` and marks the onboarding done, so nobody has to click through it. Its
+password is random and stays in `config/.storage/dev_password`: log in with `dev` and that password to use the UI. A
+config directory that already has a user never gets a second one.
 
 The token itself lives in `config/.storage/dev_access_token` (mode `0600`), next to the Home Assistant auth store it
 belongs to — gitignored, excluded from template sync, and removed by `script/setup/reset` along with that store.

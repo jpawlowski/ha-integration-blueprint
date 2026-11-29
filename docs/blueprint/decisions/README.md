@@ -9,6 +9,7 @@ How to write one: the `blueprint-decisions` skill, `references/decision-records.
 
 | Record                                                                                          | Decision                                                                                  | Rule |
 | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ---- |
+| [20261129-offline-development-owner](20261129-offline-development-owner.md)                     | Create the Development Owner Offline, With a Random Password                              | —    |
 | [20261125-home-assistant-knowledge-as-plugins](20261125-home-assistant-knowledge-as-plugins.md) | Ship the Home Assistant Knowledge as Plugins, and Vendor Their Rules as Path-Scoped Files | —    |
 | [20261123-optional-skills-as-plugins](20261123-optional-skills-as-plugins.md)                   | Ship Optional Agent Workflow Skills as Plugins from a Separate Marketplace                | —    |
 | [20260815-static-architecture-guardrails](20260815-static-architecture-guardrails.md)           | Synchronize Static Architecture Guardrails with the Tooling                               | —    |

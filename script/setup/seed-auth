@@ -15,9 +15,13 @@
 #   dev_access_token       the token itself, mode 0600
 #   dev_access_token.json  non-secret metadata, mode 0600
 #
+# On a config directory with no user yet it first creates the owner account,
+# with a random password in config/.storage/dev_password (see seed_auth.py).
+#
 # Environment:
 #   HA_DEV_TOKEN=0        skip entirely (opt out via script/hooks/develop.pre.sh)
 #   HA_DEV_TOKEN_DAYS=30  token lifetime in days
+#   HA_DEV_USER=dev       name of that owner account; 0 creates none
 #
 # Usage:
 #   ./script/setup/seed-auth [--force] [--revoke]
@@ -70,7 +74,7 @@ case "$status" in
     ;;
 11)
     log_info "Development token skipped - $message"
-    log_step "Start Home Assistant with ./script/develop and complete onboarding in the browser"
+    log_step "HA_DEV_USER=0 creates no account: complete the onboarding in the browser after ./script/develop"
     log_step "Restart it once afterwards and the token is minted automatically"
     ;;
 12)
