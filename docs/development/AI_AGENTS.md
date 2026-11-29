@@ -92,6 +92,12 @@ If you edit the instructions and skills under `.agents/` with VS Code's chat,
   apply only inside the dev container; the project files carry the same protection to a local or cloud session. `script/skills-check` fails when they disagree and prints the missing entry in each tool's syntax.
 - Keep markdown instruction files for workflow guidance only.
 
+**Your project's own Claude Code allow rules** go in `.claude/settings.project.json`, not in `.claude/settings.json`,
+which template sync replaces and agents may not edit. The file holds `{"permissions": {"allow": [...]}}` and nothing
+else; `script/setup/bootstrap` adds its rules to the gitignored `.claude/settings.local.json`, so every maintainer and
+every cloud session that bootstraps gets them. The merge only adds: a deny rule in `.claude/settings.json` still wins,
+and a rule you remove from the project file stays in each local file until it is removed there too.
+
 Claude Code, Codex, OpenCode, VS Code, and Copilot CLI all support lifecycle hooks. The configuration paths differ, but the
 commands here converge on `.agents/hooks/` so security behavior is implemented and tested once. Agent workflows such as backlog triage ship as plugins instead
 (the `haci-triage` plugin), pinned to one tag in four files that move together:
@@ -105,6 +111,17 @@ Copilot CLI installs the plugins from `.github/copilot/settings.json` itself, bu
 the trust prompt once, or pass `--trust-folder` with `-p`. The session that installs them does not see them yet; the
 next one does. `copilot plugin list` shows them as disabled, because they are enabled for this project only.
 These agent lifecycle hooks are unrelated to `script/hooks/`, which customizes the repository's validation scripts.
+
+Two paths have not been run end to end yet:
+
+- **Copilot Chat in VS Code**: whether it installs the plugins from `.github/copilot/settings.json` the way Copilot
+  CLI does is unverified. If no `haci-*` skill shows up in the chat, the rules still reach the files they govern
+  through the vendored `.agents/instructions/haci.*.instructions.md`; for the skills themselves, use Copilot CLI or
+  Claude Code in the integrated terminal.
+- **A Claude Code cloud session**: bootstrap runs in the background there and installs the plugins at local scope as
+  one of its last steps, so a skill needed in the first minutes may not be there yet. Wait until
+  `.local/bootstrap.status` reads `done`, and if a skill is still missing, run `script/setup/agent-plugins` and start a
+  new session.
 
 ### Session start
 

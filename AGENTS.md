@@ -180,7 +180,8 @@ unique only within their owning entry — never assume they are globally unique.
 - One device per config subentry; model a hub or account parent and its subentry devices as separate devices related
   by `via_device_id`. `via_device_id` means "reached through"; the parts of one product — the outlets of a power
   strip — are child devices (`ChildDeviceInfo`).
-- Do not rely on the compatibility shims — composite-device resolution goes in HA Core 2027.8, the rest by 2027.10.
+- Do not rely on the single-ownership compatibility shims — composite-device resolution goes in HA Core 2027.8, the
+  rest of them by 2027.10. The `DeviceInfo` shims have dates of their own, in the table below.
 
 Full "do not use → use instead" table: `haci-modern-apis` (`references/device-registry.md`).
 

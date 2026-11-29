@@ -192,7 +192,8 @@ Scaffolding happens once. Once the integration is real, this skill is dead weigh
 it as the last step:
 
 1. Delete `.agents/skills/blueprint-scaffold/`.
-2. Remove its rows from the catalogues in `.agents/skills/README.md` and `AGENTS.md`.
+2. Remove its rows from the catalogue in `AGENTS.md`. Leave `.agents/skills/README.md` alone: template sync
+   restores its rows anyway, and `script/skills-check` accepts a link to a skill step 3 lists.
 3. Add `.agents/skills/blueprint-scaffold/` to `.templatesyncignore` — without it, the next weekly template-sync
    pull request puts the skill straight back.
 

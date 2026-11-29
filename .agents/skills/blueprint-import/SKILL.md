@@ -69,6 +69,11 @@ which it sets itself from the target.
 `initialize.sh` normally refuses to run outside a fresh single-commit template clone; `--force` is required here. Use
 `--dry-run` first.
 
+**Before the first dev container rebuild**, tell the developer that it mounts the blueprint's volumes: the old
+repository's `~/.claude`, `~/.codex` and similar volumes stay on the host, unmounted, with the agents' login, session
+history and memory in them. `script/import-overlay` lists the ones it replaces. Have them copy what they want to keep —
+at least `~/.claude/projects/<workspace>/` — to `.local/` first, and back after the rebuild.
+
 ## Phase 2 — Drop the code in unchanged, and get it green
 
 With the overlay, the integration folder never left — skip to making it green. With options B or C, copy
@@ -90,6 +95,12 @@ script/test
 
 Reconcile `manifest.json` → `requirements` with the root `requirements.txt`, and restore any `hacs.json` fields the
 old repository had that `initialize.sh` did not carry over ([`blueprint-tooling`](../blueprint-tooling/SKILL.md)).
+
+The overlaid `.claude/settings.json` denies agents some files an import has to adapt: everything under
+`.github/workflows/` and `.github/actions/`, `release-please-config.json`, `script/version`, `script/release-notes`,
+the agent settings and hooks, and `.git/`. Do not work around the deny. Write each such change as a patch in
+`.agents/scratch/` and have the developer apply it with `git apply`; say so at the start of the phase, not when the
+first edit is refused.
 
 **Verify against phase 0 and commit.** This checkpoint — old code, new tooling, everything green — is the fallback
 every later phase can be reverted to. Reaching it is the milestone worth reporting.
@@ -197,7 +208,8 @@ stated. Run `haci-grill` before it, not after.
 Importing happens once. Afterwards this skill is dead weight in every session:
 
 1. Delete `.agents/skills/blueprint-import/`.
-2. Remove its rows from the catalogues in `.agents/skills/README.md` and `AGENTS.md`.
+2. Remove its rows from the catalogue in `AGENTS.md`. Leave `.agents/skills/README.md` alone: template sync
+   restores its rows anyway, and `script/skills-check` accepts a link to a skill step 3 lists.
 3. Add `.agents/skills/blueprint-import/` to `.templatesyncignore`, or the next weekly template-sync pull request
    restores it.
 
