@@ -139,6 +139,20 @@ of the session applies `mise env` — the pinned tools and the Home Assistant ve
 so its plugin runs the script when it loads and applies `mise env` to every shell. Codex cloud builds its environment from the repository; `AGENTS.md` names the install command it should
 record. After pulling this change, Codex asks once to trust the changed `.codex/hooks.json`.
 
+**Optional, for Claude Code cloud environments:** a cloud environment on claude.ai/code has a _Setup script_ field
+that runs before Claude Code starts, and its result is kept as a snapshot when it finishes within about five minutes.
+Pasting this line there makes every session start from a finished environment instead of setting it up in the
+background:
+
+```bash
+for repo in /home/user/*/; do [ -x "${repo}script/setup/cloud-environment" ] && "${repo}script/setup/cloud-environment"; done; exit 0
+```
+
+[`script/setup/cloud-environment`](../../script/setup/cloud-environment) installs everything bootstrap does and
+reports how long it took; above four and a half minutes the snapshot may be skipped, and each session then waits for
+the whole setup before it starts. The session-start hook still runs bootstrap in the background, which only brings
+the snapshot up to date after a pull.
+
 ### Previewing Home Assistant
 
 [`.claude/launch.json`](../../.claude/launch.json) tells the Claude desktop app how to start Home Assistant

@@ -1,0 +1,63 @@
+"""Tests for script/setup/cloud-environment, the optional setup script of a Claude Code cloud environment."""
+
+from pathlib import Path
+import shutil
+import subprocess
+
+import pytest
+
+ROOT = Path(__file__).parents[2]
+
+
+@pytest.fixture
+def repository(tmp_path: Path) -> Path:
+    """A checkout with the script, the shared library and stubs for toolchain and bootstrap that log their calls."""
+    repo = tmp_path / "repo"
+    (repo / "script" / "setup").mkdir(parents=True)
+    shutil.copytree(ROOT / "script" / ".lib", repo / "script" / ".lib")
+    shutil.copy(ROOT / "script" / "setup" / "cloud-environment", repo / "script" / "setup")
+    return repo
+
+
+def _stub(repo: Path, name: str, code: int) -> None:
+    script = repo / "script" / "setup" / name
+    script.write_text(f'#!/bin/bash\necho "{name} $*" >>calls\nexit {code}\n', encoding="utf-8")
+    script.chmod(0o755)
+
+
+def _run(repo: Path, tmp_path: Path) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [str(repo / "script" / "setup" / "cloud-environment")],
+        cwd=tmp_path,
+        env={"HOME": str(tmp_path), "PATH": "/usr/bin:/bin"},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+@pytest.mark.unit
+def test_it_installs_the_toolchain_then_bootstraps(repository: Path, tmp_path: Path) -> None:
+    """Mise first, so bootstrap and the plugin install run on the pinned Python, from the repository root."""
+    _stub(repository, "toolchain", 0)
+    _stub(repository, "bootstrap", 0)
+
+    result = _run(repository, tmp_path)
+
+    assert result.returncode == 0
+    assert (repository / "calls").read_text(encoding="utf-8").splitlines() == ["toolchain --install-mise", "bootstrap "]
+    assert "Cloud environment ready" in result.stdout + result.stderr
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("failing", ["toolchain", "bootstrap"])
+def test_a_failure_never_fails_the_setup(repository: Path, tmp_path: Path, failing: str) -> None:
+    """A failed setup script blocks the session; reporting it leaves the retry to the session-start hook."""
+    _stub(repository, "toolchain", 3 if failing == "toolchain" else 0)
+    _stub(repository, "bootstrap", 3 if failing == "bootstrap" else 0)
+
+    result = _run(repository, tmp_path)
+
+    assert result.returncode == 0
+    assert "setup failed" in result.stdout + result.stderr
+    assert ("bootstrap" in (repository / "calls").read_text(encoding="utf-8")) is (failing == "bootstrap")
