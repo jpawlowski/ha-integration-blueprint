@@ -221,8 +221,8 @@ def test_cloud_session_installs_the_plugins_before_it_returns(repository: Path, 
 @pytest.mark.unit
 @pytest.mark.parametrize(
     "body",
-    ["exit 1", "echo '⚠ Claude Code: not installed: marketplace add failed'; exit 0"],
-    ids=["exit-code", "reported-but-exit-0"],
+    ["exit 1", "echo '⚠ Claude Code: 1 step(s) failed'; exit 3"],
+    ids=["any-failure", "strict-claude-failure"],
 )
 def test_a_failed_plugin_install_in_the_cloud_points_at_the_skill_files(
     repository: Path, tmp_path: Path, body: str
@@ -279,18 +279,25 @@ def test_a_current_local_pin_starts_nothing(repository: Path, tmp_path: Path) ->
 
 
 @pytest.mark.unit
+@pytest.mark.skipif(shutil.which("flock") is None, reason="needs flock")
 def test_a_cloud_bootstrap_the_hook_cannot_see_is_not_reported_as_failed(repository: Path, tmp_path: Path) -> None:
-    """A second hook run may not see the process the first one started; a fresh status means it still runs."""
+    """A second hook run may not see the PID the first one started; the run lock it holds still answers."""
     _status(repository, "bootstrap", "running", 999_999_999)
+    lock = repository / ".local" / "bootstrap.lock"
+    lock.touch()
+    with subprocess.Popen(["flock", str(lock), "sleep", "30"]) as holder:
+        try:
+            time.sleep(0.3)
+            result = _run(repository, tmp_path, CLAUDE_CODE_REMOTE="true")
+        finally:
+            holder.kill()
 
-    result = _run(repository, tmp_path, CLAUDE_CODE_REMOTE="true")
-
-    assert "failed" not in result.stdout
+    assert "background run of script/setup/bootstrap failed" not in result.stdout
 
 
 @pytest.mark.unit
 def test_a_stale_cloud_bootstrap_is_still_reported_as_failed(repository: Path, tmp_path: Path) -> None:
-    """A run of this boot nobody has written to for ten minutes is gone, not invisible."""
+    """A run of this boot whose process and lock are gone failed."""
     booted = _boot_time()
     written = time.time() - 15 * 60
     if booted is None or written <= booted:

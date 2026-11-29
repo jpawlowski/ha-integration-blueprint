@@ -84,11 +84,6 @@ if resolve_venv_path >/dev/null 2>&1; then
 fi
 
 if [[ ${CLAUDE_CODE_REMOTE:-} == "true" ]]; then
-    # The hook may not see the process bootstrap runs in; a status or log written lately means it still runs.
-    if [[ $bootstrap == "failed" && "$(cat .local/bootstrap.status 2>/dev/null)" == "running" ]] &&
-        [[ -n "$(find .local/bootstrap.status .local/bootstrap.log -mmin -10 2>/dev/null)" ]]; then
-        bootstrap="running"
-    fi
     if [[ $bootstrap == "running" ]]; then
         note "the cloud setup is already running"
         exit 0
@@ -102,8 +97,7 @@ if [[ ${CLAUDE_CODE_REMOTE:-} == "true" ]]; then
     # Every session, also one whose snapshot holds a finished environment from before the last pull: the install is
     # quick when nothing changed, and below the hook's own 180-second limit, so the rest still runs when it hangs.
     mkdir -p .local
-    if timeout 120 script/setup/agent-plugins >.local/agent-plugins.log 2>&1 &&
-        grep -q "^✓ Claude Code" .local/agent-plugins.log; then
+    if timeout 120 script/setup/agent-plugins --strict >.local/agent-plugins.log 2>&1; then
         note "agent plugins installed before the session's skills are read"
     else
         echo "Installing the agent plugins failed (.local/agent-plugins.log). A haci-* skill the routing table in" \
@@ -113,13 +107,18 @@ if [[ ${CLAUDE_CODE_REMOTE:-} == "true" ]]; then
     if [[ $bootstrap == "failed" ]]; then
         echo "The background run of script/setup/bootstrap failed; .local/bootstrap.log says why. Fix it and run" \
             "script/setup/bootstrap again before script/test, script/lint, script/type-check or script/develop."
-    elif [[ $have_venv -eq 1 ]]; then
+        exit 0
+    fi
+    # The plugins are in already, so bootstrap only checks them.
+    (
+        export INSTALL_AGENT_PLUGINS=0
         in_background bootstrap
+    )
+    if [[ $have_venv -eq 1 ]]; then
         echo "The development environment from this cloud environment's snapshot is being brought up to date in the" \
             "background; .local/bootstrap.status reads running, done or failed. Wait for done before running" \
             "script/test, script/lint, script/type-check or script/develop."
     else
-        in_background bootstrap
         echo "The development environment is being set up in the background (mise, the pinned tools, Home Assistant" \
             "and its test dependencies; several minutes). .local/bootstrap.status reads running, done or failed," \
             "and .local/bootstrap.log has the progress. Wait for done before running script/test, script/lint," \
