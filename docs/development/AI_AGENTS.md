@@ -136,7 +136,7 @@ its skills once; then it runs `script/setup/bootstrap` in the background, which 
 plugins whose pin moved, and reports a checkout that still needs `script/setup/bootstrap`. Both scripts record their state, with the PID, in
 `.local/<script>.status`, so a run in progress is waited for and a dead one is not mistaken for it. Every later command
 of the session applies `mise env` — the pinned tools and the Home Assistant venv; OpenCode has no session-start event,
-so its plugin runs the script when it loads and applies `mise env` to every shell. Codex cloud builds its environment from the repository; `AGENTS.md` names the install command it should
+so its plugin runs the script when it loads and applies `mise env` to every shell. Codex cloud builds its environment from the repository; `AGENTS.md` names the setup script it should
 record. After pulling this change, Codex asks once to trust the changed `.codex/hooks.json`.
 
 **Optional, for Claude Code cloud environments:** a cloud environment on claude.ai/code has a _Setup script_ field
@@ -145,10 +145,10 @@ Pasting this line there makes every session start from a finished environment in
 background:
 
 ```bash
-for repo in /home/user/*/; do [ -x "${repo}script/setup/cloud-environment" ] && "${repo}script/setup/cloud-environment"; done; exit 0
+for repo in /home/user/*/; do [ -x "${repo}script/setup/claude-code-cloud" ] && "${repo}script/setup/claude-code-cloud"; done; exit 0
 ```
 
-[`script/setup/cloud-environment`](../../script/setup/cloud-environment) installs everything bootstrap does and
+[`script/setup/claude-code-cloud`](../../script/setup/claude-code-cloud) installs everything bootstrap does and
 reports how long it took; above four and a half minutes the snapshot may be skipped, and each session then waits for
 the whole setup before it starts. The session-start hook still runs bootstrap in the background, which only brings
 the snapshot up to date after a pull.

@@ -46,8 +46,10 @@ background and reports in `.local/<script>.status` and `.local/<script>.log`.
 - **In a Claude Code cloud session** it first installs the agent plugins, which takes seconds, then runs
   `script/setup/bootstrap` in the background. Nothing has to be configured in the cloud environment; wait for
   `.local/bootstrap.status` to read `done` before running tests.
-- **In Codex cloud**, Codex builds the environment from the repository. `AGENTS.md` names the install command it
-  should record: `script/setup/toolchain --install-mise && script/setup/bootstrap`.
+- **In Codex cloud**, the environment's setup script is `script/setup/codex-cloud`, which `AGENTS.md` names.
+- **For the Copilot coding agent on GitHub**, `.github/workflows/copilot-setup-steps.yml` runs `script/setup/bootstrap`
+  before it starts. Whether that agent loads the haci plugins has not been checked; bootstrap installs none under
+  GitHub Actions.
 
 The Claude desktop app can open Home Assistant in its browser pane (`.claude/launch.json` starts `script/develop`).
 Cloud sessions have no such preview; there, `script/ha` is how an agent looks at the running instance.

@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# script/setup/cloud-environment: Set up a Claude Code cloud environment before its sessions start
+# script/setup/claude-code-cloud: Set up a Claude Code cloud environment before its sessions start
 #
 # Optional. Meant for the "Setup script" field of a cloud environment on claude.ai/code, which runs before Claude Code
 # starts and whose result Anthropic keeps as a snapshot when it finishes within about five minutes. It installs mise,
@@ -9,9 +9,10 @@
 # Never fails the setup: a failure is reported, and the session-start hook finds it in .local/bootstrap.status.
 #
 # Usage:
-#   ./script/setup/cloud-environment
+#   ./script/setup/claude-code-cloud
 #
-# The line to paste into the setup script field: docs/development/AI_AGENTS.md, "Session start".
+# Claude Code only; Codex cloud has script/setup/codex-cloud. The line to paste into the setup script field:
+# docs/development/AI_AGENTS.md, "Session start".
 
 set -uo pipefail
 

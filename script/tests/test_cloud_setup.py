@@ -1,4 +1,4 @@
-"""Tests for script/setup/cloud-environment, the optional setup script of a Claude Code cloud environment."""
+"""Tests for script/setup/claude-code-cloud and script/setup/codex-cloud, the setup scripts of cloud agents."""
 
 from pathlib import Path
 import shutil
@@ -15,7 +15,7 @@ def repository(tmp_path: Path) -> Path:
     repo = tmp_path / "repo"
     (repo / "script" / "setup").mkdir(parents=True)
     shutil.copytree(ROOT / "script" / ".lib", repo / "script" / ".lib")
-    shutil.copy(ROOT / "script" / "setup" / "cloud-environment", repo / "script" / "setup")
+    shutil.copy(ROOT / "script" / "setup" / "claude-code-cloud", repo / "script" / "setup")
     return repo
 
 
@@ -27,7 +27,7 @@ def _stub(repo: Path, name: str, code: int) -> None:
 
 def _run(repo: Path, tmp_path: Path) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [str(repo / "script" / "setup" / "cloud-environment")],
+        [str(repo / "script" / "setup" / "claude-code-cloud")],
         cwd=tmp_path,
         env={"HOME": str(tmp_path), "PATH": "/usr/bin:/bin"},
         capture_output=True,
@@ -61,3 +61,23 @@ def test_a_failure_never_fails_the_setup(repository: Path, tmp_path: Path, faili
     assert result.returncode == 0
     assert "setup failed" in result.stdout + result.stderr
     assert ("bootstrap" in (repository / "calls").read_text(encoding="utf-8")) is (failing == "bootstrap")
+
+
+@pytest.mark.unit
+def test_codex_cloud_runs_the_same_steps_and_stops_at_a_failure(repository: Path, tmp_path: Path) -> None:
+    """Codex keeps its own script; it installs the toolchain, then bootstraps, and fails the setup when a step fails."""
+    shutil.copy(ROOT / "script" / "setup" / "codex-cloud", repository / "script" / "setup")
+    _stub(repository, "toolchain", 3)
+    _stub(repository, "bootstrap", 0)
+
+    result = subprocess.run(
+        [str(repository / "script" / "setup" / "codex-cloud")],
+        cwd=tmp_path,
+        env={"HOME": str(tmp_path), "PATH": "/usr/bin:/bin"},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.returncode == 3
+    assert (repository / "calls").read_text(encoding="utf-8").splitlines() == ["toolchain --install-mise"]
