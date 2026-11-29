@@ -69,6 +69,7 @@ jobs:
           fi
 
       - name: Sync from blueprint template
+        id: sync
         uses: AndreasAugustin/actions-template-sync@6e1d0089686f8940604fc15baae62367bf6ee860 # v2.6.0
         with:
           # Needed only for changes in .github/workflows/*.yml.
@@ -80,9 +81,9 @@ jobs:
           pr_labels: template-sync
           pr_title: "chore: sync updates from integration blueprint template"
           pr_commit_msg: "chore(template): sync blueprint updates :up:"
-          # Reuse/update existing template-sync PRs instead of closing and recreating them.
           is_force_push_pr: true
-          is_pr_cleanup: false
+          # Each sync pull request carries the blueprint's whole state, so a newer one supersedes the older.
+          is_pr_cleanup: true
 
       # -X theirs lets the template win where both sides changed a pin, which lowers a version this repository's
       # dependency bots already raised. script/template-sync-guard puts the higher one back on the sync branch.
@@ -90,15 +91,15 @@ jobs:
         env:
           GH_TOKEN: ${{ env.TEMPLATE_SYNC_TARGET_PAT || github.token }}
           BASE_BRANCH: ${{ github.event.repository.default_branch }}
+          PR_NUMBER: ${{ steps.sync.outputs.pr_number }}
+          PR_BRANCH: ${{ steps.sync.outputs.pr_branch }}
         run: |
-          pr=$(gh pr list --repo "${GITHUB_REPOSITORY}" --label template-sync --state open \
-            --json number,headRefName --jq '.[0] // empty')
-          if [[ -z "${pr}" ]]; then
-            echo "No open template sync pull request — nothing to guard"
+          if [[ -z "${PR_NUMBER}" ]]; then
+            echo "This run opened no template sync pull request — nothing to guard"
             exit 0
           fi
-          number=$(jq -r .number <<<"${pr}")
-          head=$(jq -r .headRefName <<<"${pr}")
+          number="${PR_NUMBER}"
+          head="${PR_BRANCH}"
 
           gh auth setup-git
           git fetch --quiet origin "${BASE_BRANCH}" "${head}"
@@ -127,16 +128,17 @@ jobs:
       - name: Drop blueprint-only files
         env:
           GH_TOKEN: ${{ env.TEMPLATE_SYNC_TARGET_PAT || github.token }}
+          BASE_BRANCH: ${{ github.event.repository.default_branch }}
+          PR_NUMBER: ${{ steps.sync.outputs.pr_number }}
+          PR_BRANCH: ${{ steps.sync.outputs.pr_branch }}
         run: |
-          pr=$(gh pr list --repo "${GITHUB_REPOSITORY}" --label template-sync --state open \
-            --json number,headRefName,baseRefName --jq '.[0] // empty')
-          if [[ -z "${pr}" ]]; then
-            echo "No open template sync pull request — nothing to prune"
+          if [[ -z "${PR_NUMBER}" ]]; then
+            echo "This run opened no template sync pull request — nothing to prune"
             exit 0
           fi
-          number=$(jq -r .number <<<"${pr}")
-          head=$(jq -r .headRefName <<<"${pr}")
-          base=$(jq -r .baseRefName <<<"${pr}")
+          number="${PR_NUMBER}"
+          head="${PR_BRANCH}"
+          base="${BASE_BRANCH}"
 
           gh auth setup-git
           git fetch --quiet origin "${head}" "${base}"
