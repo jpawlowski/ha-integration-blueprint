@@ -338,3 +338,15 @@ def test_a_local_pin_left_behind_by_a_bump_is_reported(local: dict, moved: list[
     """The local settings win over the project's, so a checkout bootstrapped before a bump keeps the old release."""
     pins = agent_plugins.pins_from_settings(SETTINGS)
     assert agent_plugins.moved_marketplaces(pins, local) == moved
+
+
+@pytest.mark.unit
+def test_strict_fails_unless_claude_code_got_every_plugin(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The cloud hook needs the outcome as an exit code; everywhere else a failed install stays a warning."""
+    monkeypatch.chdir(ROOT)
+    monkeypatch.setattr(agent_plugins.shutil, "which", lambda _name: None)
+    assert agent_plugins.install(agent_plugins.pins_from_settings(SETTINGS)) is False
+
+    monkeypatch.setattr(agent_plugins, "install", lambda _pins: False)
+    assert agent_plugins.main(["--strict"]) == agent_plugins.EXIT_CLAUDE_NOT_INSTALLED
+    assert agent_plugins.main([]) == 0

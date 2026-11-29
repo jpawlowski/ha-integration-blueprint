@@ -25,9 +25,9 @@ def _stub(repo: Path, name: str, code: int) -> None:
     script.chmod(0o755)
 
 
-def _run(repo: Path, tmp_path: Path) -> subprocess.CompletedProcess[str]:
+def _run(repo: Path, tmp_path: Path, script: str = "claude-code-cloud") -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [str(repo / "script" / "setup" / "claude-code-cloud")],
+        [str(repo / "script" / "setup" / script)],
         cwd=tmp_path,
         env={"HOME": str(tmp_path), "PATH": "/usr/bin:/bin"},
         capture_output=True,
@@ -70,14 +70,7 @@ def test_codex_cloud_runs_the_same_steps_and_stops_at_a_failure(repository: Path
     _stub(repository, "toolchain", 3)
     _stub(repository, "bootstrap", 0)
 
-    result = subprocess.run(
-        [str(repository / "script" / "setup" / "codex-cloud")],
-        cwd=tmp_path,
-        env={"HOME": str(tmp_path), "PATH": "/usr/bin:/bin"},
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    result = _run(repository, tmp_path, "codex-cloud")
 
     assert result.returncode == 3
     assert (repository / "calls").read_text(encoding="utf-8").splitlines() == ["toolchain --install-mise"]
