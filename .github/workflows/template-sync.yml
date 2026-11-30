@@ -155,16 +155,20 @@ jobs:
           fi
 
           script/prune-blueprint --apply --base "origin/${base}" > "${RUNNER_TEMP}/pruned.txt" 2>&1
-          if [[ -z "$(git status --porcelain)" ]]; then
-            echo "The sync brings no blueprint-only files" >> "${GITHUB_STEP_SUMMARY}"
-            exit 0
-          fi
           { echo "\`script/prune-blueprint\` on this sync branch, against \`${base}\`:"
             echo
             echo '```text'
             sed 's/\x1b\[[0-9;]*m//g' "${RUNNER_TEMP}/pruned.txt"
             echo '```'
           } > "${RUNNER_TEMP}/pruned.md"
+          if [[ -z "$(git status --porcelain)" ]]; then
+            # Allow rules to review change no file, but the maintainer still has to see them before merging.
+            if grep -q "move it into .claude/settings.project.json" "${RUNNER_TEMP}/pruned.txt"; then
+              gh pr comment "${number}" --repo "${GITHUB_REPOSITORY}" --body-file "${RUNNER_TEMP}/pruned.md"
+            fi
+            echo "The sync brings no blueprint-only files" >> "${GITHUB_STEP_SUMMARY}"
+            exit 0
+          fi
           cat "${RUNNER_TEMP}/pruned.md" >> "${GITHUB_STEP_SUMMARY}"
 
           git config user.name "github-actions[bot]"
