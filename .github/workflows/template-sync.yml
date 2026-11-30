@@ -162,8 +162,12 @@ jobs:
             echo '```'
           } > "${RUNNER_TEMP}/pruned.md"
           if [[ -z "$(git status --porcelain)" ]]; then
-            # Allow rules to review change no file, but the maintainer still has to see them before merging.
-            if grep -q "move it into .claude/settings.project.json" "${RUNNER_TEMP}/pruned.txt"; then
+            # Allow rules to review change no file, but the maintainer still has to see them before merging — once,
+            # however many runs find the same rules while the pull request stays open.
+            if grep -q "move it into .claude/settings.project.json" "${RUNNER_TEMP}/pruned.txt" &&
+              ! gh pr view "${number}" --repo "${GITHUB_REPOSITORY}" --json comments |
+              jq -e --rawfile body "${RUNNER_TEMP}/pruned.md" \
+                '.comments | any((.body | rtrimstr("\n")) == ($body | rtrimstr("\n")))' > /dev/null; then
               gh pr comment "${number}" --repo "${GITHUB_REPOSITORY}" --body-file "${RUNNER_TEMP}/pruned.md"
             fi
             echo "The sync brings no blueprint-only files" >> "${GITHUB_STEP_SUMMARY}"
