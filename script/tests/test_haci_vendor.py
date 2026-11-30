@@ -186,7 +186,7 @@ def test_behind_reports_rules_older_than_the_major_tag(
     )
     pin = haci_vendor.Pin(haci_vendor.MARKETPLACE, REPO, "v1.0.0", ())
     haci_vendor.TOPICS[0].target.write_text(haci_vendor.render(haci_vendor.TOPICS[0], RULES, pin), encoding="utf-8")
-    monkeypatch.setattr(haci_vendor, "remote_tags", lambda _repo: tags)
+    monkeypatch.setattr(haci_vendor, "remote_tags", lambda _repo, **_: tags)
 
     assert haci_vendor.main(["--behind"]) == (0 if behind else 1)
     assert ("v1 is v1.0.1 now" in capsys.readouterr().out) is behind

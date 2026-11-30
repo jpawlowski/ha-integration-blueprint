@@ -111,7 +111,8 @@ for that session. `script/setup/agent-plugins --check` fails when the four files
 the session-start hook notices that `v1` points at another commit than the marketplace Claude Code installed, and
 updates the plugins in the background, Codex's in the same run. The check reads Claude Code's install, so on a machine
 with Codex alone it notices nothing until `script/setup/agent-plugins` runs; Copilot refreshes from its own settings,
-which has not been verified for a moved tag. The rules copied into `.agents/instructions/haci.*.instructions.md` are files in this repository, so they
+which has not been verified for a moved tag. Where Claude Code had added the marketplace from the project settings
+itself, that update installs the plugins at local scope, as bootstrap does. The rules copied into `.agents/instructions/haci.*.instructions.md` are files in this repository, so they
 follow through a pull request the weekly haci Rules Update workflow opens; until it is merged, the hook says the rules
 are behind. Renovate proposes only the next major tag, `v2`, which may break what the skills expect from a project.
 

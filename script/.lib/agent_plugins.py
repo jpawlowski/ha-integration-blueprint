@@ -164,19 +164,21 @@ def mismatches(
     return problems
 
 
-def remote_tags(repo: str) -> dict[str, str]:
+def remote_tags(repo: str, *, cached: bool = False) -> dict[str, str]:
     """Map each tag of a GitHub repository to the commit it points at; empty when the repository cannot be reached.
 
-    The answer is kept for ten minutes under .local/, so the session-start hook's checks ask GitHub once between them.
+    ``cached`` is for the session-start hook's checks: they share one answer, offline included, for ten minutes under
+    .local/, so a session start asks GitHub, and waits for it, once. A run that acts on the answer asks afresh.
     """
     cache = TAGS_CACHE / f"{repo.replace('/', '__')}.json"
-    try:
-        if time.time() - cache.stat().st_mtime < TAGS_CACHE_SECONDS:
-            return json.loads(cache.read_text(encoding="utf-8"))
-    except _LIST_FAILURES:
-        pass
+    if cached:
+        try:
+            if time.time() - cache.stat().st_mtime < TAGS_CACHE_SECONDS:
+                return json.loads(cache.read_text(encoding="utf-8"))
+        except _LIST_FAILURES:
+            pass
     tags = _ls_remote_tags(repo)
-    if tags:
+    if cached:
         try:
             cache.parent.mkdir(parents=True, exist_ok=True)
             cache.write_text(json.dumps(tags), encoding="utf-8")
@@ -240,12 +242,12 @@ def _installed_commit(marketplace: str) -> str | None:
     return commit or None
 
 
-def major_tag_moved(pin: Pin) -> bool:
+def major_tag_moved(pin: Pin, *, cached: bool = False) -> bool:
     """Whether a pin on a major tag points at another commit than the marketplace Claude Code installed from it."""
     if not MAJOR_TAG.fullmatch(pin.ref):
         return False
     installed = _installed_commit(pin.marketplace)
-    remote = remote_tags(pin.repo).get(pin.ref)
+    remote = remote_tags(pin.repo, cached=cached).get(pin.ref)
     return bool(installed and remote and installed != remote)
 
 
@@ -359,7 +361,7 @@ def moved_marketplaces(pins: list[Pin], local: dict) -> list[str]:
         source = known.get(pin.marketplace, {}).get("source", {})
         if source and source.get("source") != "github":
             continue
-        if (source.get("ref") and source["ref"] != pin.ref) or major_tag_moved(pin):
+        if (source.get("ref") and source["ref"] != pin.ref) or major_tag_moved(pin, cached=True):
             moved.append(pin.marketplace)
     return moved
 

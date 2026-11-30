@@ -6,7 +6,7 @@ once it is done. Run the check from the repository root.
 
 ## `haci-major-pin` — 2026-11-30
 
-**Check:** `test -f .github/workflows/haci-rules.yml && grep -q 'haci Rules Update' AGENTS.md && grep -q 'haci-vendor: [^ ]*@v1\.' .agents/instructions/haci.tests.instructions.md`
+**Check:** `test -f .github/workflows/haci-rules.yml && grep -q 'haci Rules Update' AGENTS.md && grep -q 'haci-vendor: [^ ]*@v[0-9]*\.' .agents/instructions/haci.tests.instructions.md`
 
 The agent settings now pin the haci skills to their major tag `v1`, which moves with every 1.x release; the sync brings
 the four settings files, the session-start hook and the scripts. What it cannot bring:

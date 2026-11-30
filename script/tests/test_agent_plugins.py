@@ -369,20 +369,27 @@ def test_remote_tags_map_an_annotated_tag_to_its_commit(tmp_path: Path, monkeypa
 
     monkeypatch.setattr(agent_plugins.subprocess, "run", ls_remote)
     expected = {"v1": "c2", "v1.0.1": "c2", "v1.0.0": "c0"}
-    assert agent_plugins.remote_tags("someone/example-skills") == expected
-    assert agent_plugins.remote_tags("someone/example-skills") == expected
+    assert agent_plugins.remote_tags("someone/example-skills", cached=True) == expected
+    assert agent_plugins.remote_tags("someone/example-skills", cached=True) == expected
     assert len(calls) == 1, "the second check within ten minutes reads the cache"
+    assert agent_plugins.remote_tags("someone/example-skills") == expected
+    assert len(calls) == 2, "a run that acts on the answer asks afresh"
 
 
 @pytest.mark.unit
-def test_remote_tags_offline_is_empty_and_not_cached(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """A failed ls-remote means no tags, and the next session asks again."""
+def test_remote_tags_offline_is_empty_and_waited_for_once(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Offline means no tags; the hook's second check reads that from the cache instead of timing out again."""
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(
-        agent_plugins.subprocess, "run", lambda command, **_: subprocess.CompletedProcess(command, 128, "", "offline")
-    )
-    assert agent_plugins.remote_tags("someone/example-skills") == {}
-    assert not agent_plugins.TAGS_CACHE.exists()
+    calls = []
+
+    def offline(command: list[str], **_: object) -> subprocess.CompletedProcess[str]:
+        calls.append(command)
+        return subprocess.CompletedProcess(command, 128, "", "offline")
+
+    monkeypatch.setattr(agent_plugins.subprocess, "run", offline)
+    assert agent_plugins.remote_tags("someone/example-skills", cached=True) == {}
+    assert agent_plugins.remote_tags("someone/example-skills", cached=True) == {}
+    assert len(calls) == 1
 
 
 @pytest.mark.unit
@@ -418,7 +425,7 @@ def test_a_major_tag_that_moved_on_counts_as_moved(
     monkeypatch: pytest.MonkeyPatch, moved: bool, expected: list[str]
 ) -> None:
     """The local ref still reads v1 after a release, so only the commit can tell the plugins fell behind."""
-    monkeypatch.setattr(agent_plugins, "major_tag_moved", lambda _pin: moved)
+    monkeypatch.setattr(agent_plugins, "major_tag_moved", lambda _pin, **_: moved)
     pins = agent_plugins.pins_from_settings(MAJOR)
     assert agent_plugins.moved_marketplaces(pins, LOCAL_MAJOR) == expected
     assert agent_plugins.moved_marketplaces(pins, {}) == expected, "Claude Code added it from the project settings"
@@ -436,7 +443,7 @@ def test_major_tag_moved_compares_the_installed_commit(
 ) -> None:
     """Moved only when both commits are known and differ; offline or never installed is not moved."""
     monkeypatch.setattr(agent_plugins, "_installed_commit", lambda _name: installed)
-    monkeypatch.setattr(agent_plugins, "remote_tags", lambda _repo: {"v1": remote} if remote else {})
+    monkeypatch.setattr(agent_plugins, "remote_tags", lambda _repo, **_: {"v1": remote} if remote else {})
     (pin,) = agent_plugins.pins_from_settings(MAJOR)
     assert agent_plugins.major_tag_moved(pin) is moved
     exact = agent_plugins.Pin(MARKET, "someone/example-skills", "v1.2.0", ())

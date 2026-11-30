@@ -253,7 +253,7 @@ def behind(pin: Pin) -> int:
     """Exit 0 and say so when the files predate the release the pinned major tag points at; 1 otherwise or offline."""
     if not MAJOR_TAG.fullmatch(pin.ref):
         return 1
-    release = resolve_release(pin.ref, remote_tags(pin.repo))
+    release = resolve_release(pin.ref, remote_tags(pin.repo, cached=True))
     have = vendored_releases()
     if release is None or not have or have == {release}:
         return 1
