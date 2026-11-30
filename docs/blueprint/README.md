@@ -57,6 +57,10 @@ a rebuild keeps them. Open [`ha-blueprint.code-workspace`](../../ha-blueprint.co
 the folder opens, or _File_ › _Open Workspace from File_ — for all three in one window. Run the script again to clone
 what is missing. Both files are blueprint-only and gone from an initialised repository.
 
+Each neighbour is a repository of its own, and its own `AGENTS.md` governs the work in it — not this repository's.
+The one difference to keep in mind: ha-custom-integration-skills releases from `main` and takes pull requests against
+`develop`.
+
 ## Contents
 
 - [`decisions/`](decisions/README.md) — architectural decisions about the blueprint itself, one record each

@@ -22,7 +22,9 @@ Two kinds of repository are in this state, and they are byte-identical — nothi
   so skills and instruction files must use the `<domain>` and `{ClassPrefix}` placeholders rather than the concrete
   identifiers, and [`blueprint-skill-maintenance`](.agents/skills/blueprint-skill-maintenance/SKILL.md) governs the
   shipped skill set. `docs/user/` and `README.template.md` are skeletons a downstream repository fills in: keep their
-  placeholder fields and sections even where the example integration has nothing that matches.
+  placeholder fields and sections even where the example integration has nothing that matches. The repositories
+  under `.local/workspace/` are its neighbours, each with its own `AGENTS.md` that governs work there; in
+  ha-custom-integration-skills, pull requests target `develop`, not `main`.
 - **A fresh copy** made with GitHub's "Use this template" button, which still has to be initialised. **Do not write
   integration code first** — `initialize.sh` would overwrite it. Run `./initialize.sh`, then
   [`blueprint-scaffold`](.agents/skills/blueprint-scaffold/SKILL.md); when existing integration code is being migrated

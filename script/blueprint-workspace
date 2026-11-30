@@ -5,7 +5,8 @@
 # Blueprint only: initialize.sh removes it, together with ha-blueprint.code-workspace, and .devcontainer/post-create.sh
 # runs it while it exists. Clones each neighbour repository into .local/workspace/<name>, which is gitignored and on
 # the host mount, so a dev container rebuild keeps the clones and their unpushed work. A clone that exists is left
-# alone; a failed clone is reported and skipped.
+# alone; a failed clone is reported and skipped. Each clone gets the git hooks its own .pre-commit-config.yaml declares,
+# since this checkout's agent hooks refuse a push from a repository without its pre-push hook.
 #
 # Usage:
 #   ./script/blueprint-workspace
@@ -34,5 +35,9 @@ for repo in "${NEIGHBOURS[@]}"; do
         log_success "Cloned $repo into $target"
     else
         log_warning "Could not clone $repo; run script/blueprint-workspace again once GitHub is reachable"
+        continue
+    fi
+    if [[ -f $target/.pre-commit-config.yaml && ! -e $target/.git/hooks/pre-push ]] && command -v prek >/dev/null 2>&1; then
+        (cd "$target" && prek install --quiet) || log_warning "Could not install the git hooks in $target; run prek install there"
     fi
 done
