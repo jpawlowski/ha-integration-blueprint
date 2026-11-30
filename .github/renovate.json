@@ -152,11 +152,10 @@
       ]
     },
     {
-      "description": "The major tag moves with every release of its major version, which the haci Rules Update workflow follows; a pull request comes only for the next major version.",
+      "description": "The pin is a major tag that moves with every release of its major version, which the session-start hook and the haci Rules Update workflow follow. Only the bare major tags are versions here, so a pull request comes for the next one, v2, and never rewrites the pin to an exact release.",
       "matchFileNames": [".claude/settings.json", ".github/copilot/settings.json", ".codex/config.toml", "opencode.json"],
       "matchDatasources": ["github-tags"],
-      "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
-      "enabled": false
+      "versioning": "regex:^v(?<major>\\d+)$"
     },
     {
       "description": "Each release tracks one Home Assistant version. A new release train means raising the minimum in hacs.json, which script/ha-version-sync enforces; a pre-release dependency is closed by the HA stability check workflow.",

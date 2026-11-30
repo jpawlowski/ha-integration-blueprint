@@ -108,8 +108,10 @@ them each time it starts, so it needs network access then — a catalog whose `i
 for that session. `script/setup/agent-plugins --check` fails when the four files disagree.
 
 `v1` moves with every 1.x release of the skills, so a fix there reaches this repository without a pull request:
-the session-start hook notices that `v1` points at another commit than the installed plugins and updates them in the
-background. The rules copied into `.agents/instructions/haci.*.instructions.md` are files in this repository, so they
+the session-start hook notices that `v1` points at another commit than the marketplace Claude Code installed, and
+updates the plugins in the background, Codex's in the same run. The check reads Claude Code's install, so on a machine
+with Codex alone it notices nothing until `script/setup/agent-plugins` runs; Copilot refreshes from its own settings,
+which has not been verified for a moved tag. The rules copied into `.agents/instructions/haci.*.instructions.md` are files in this repository, so they
 follow through a pull request the weekly haci Rules Update workflow opens; until it is merged, the hook says the rules
 are behind. Renovate proposes only the next major tag, `v2`, which may break what the skills expect from a project.
 

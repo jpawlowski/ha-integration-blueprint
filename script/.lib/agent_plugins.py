@@ -33,6 +33,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 import tomllib
 
 CLAUDE_SETTINGS = Path(".claude/settings.json")
@@ -47,7 +48,9 @@ CATALOG_URL = re.compile(
     r"https://raw\.githubusercontent\.com/(?P<repo>[^/]+/[^/]+)/(?P<ref>[^/]+)/plugins/(?P<plugin>[^/]+)/skills/?"
 )
 TIMEOUT = 180
-LS_REMOTE_TIMEOUT = 15
+LS_REMOTE_TIMEOUT = 5
+TAGS_CACHE = Path(".local/remote-tags")
+TAGS_CACHE_SECONDS = 600
 MAJOR_TAG = re.compile(r"v\d+")
 UNTRUSTED_CODEX = "is not configured as a Git marketplace"
 
@@ -162,7 +165,27 @@ def mismatches(
 
 
 def remote_tags(repo: str) -> dict[str, str]:
-    """Map each tag of a GitHub repository to the commit it points at; empty when the repository cannot be reached."""
+    """Map each tag of a GitHub repository to the commit it points at; empty when the repository cannot be reached.
+
+    The answer is kept for ten minutes under .local/, so the session-start hook's checks ask GitHub once between them.
+    """
+    cache = TAGS_CACHE / f"{repo.replace('/', '__')}.json"
+    try:
+        if time.time() - cache.stat().st_mtime < TAGS_CACHE_SECONDS:
+            return json.loads(cache.read_text(encoding="utf-8"))
+    except _LIST_FAILURES:
+        pass
+    tags = _ls_remote_tags(repo)
+    if tags:
+        try:
+            cache.parent.mkdir(parents=True, exist_ok=True)
+            cache.write_text(json.dumps(tags), encoding="utf-8")
+        except OSError:
+            pass
+    return tags
+
+
+def _ls_remote_tags(repo: str) -> dict[str, str]:
     try:
         result = subprocess.run(
             ["git", "ls-remote", "--tags", f"https://github.com/{repo}.git"],
@@ -321,22 +344,24 @@ def install(pins: list[Pin]) -> bool:
 def moved_marketplaces(pins: list[Pin], local: dict) -> list[str]:
     """The marketplaces this checkout installed at another release than the pin.
 
-    That is another ref in the local Claude Code settings, or a major tag that moved on since the install. The local file takes precedence over the project settings, so after a pin bump Claude Code keeps loading the old
-    release until script/setup/agent-plugins runs again; a major tag keeps its name when it moves, so only the commit
-    tells.
+    That is another ref in the local Claude Code settings, or a major tag that moved on since Claude Code installed the
+    marketplace, whether this checkout or Claude Code itself added it from the project settings. The local file takes
+    precedence over the project settings, so after a pin bump Claude Code keeps loading the old release until
+    script/setup/agent-plugins runs again; a major tag keeps its name when it moves, so only the commit tells.
 
     A marketplace pointed at a local checkout, or at any source other than a GitHub ref, is the developer's own choice
     and never counts as moved. claude_commands asks a different question: an install the developer started replaces
     any local source with the pin, so there every other source counts as moved.
     """
     known = local.get("extraKnownMarketplaces", {})
-    return [
-        pin.marketplace
-        for pin in pins
-        if (source := known.get(pin.marketplace, {}).get("source", {})).get("source") == "github"
-        and source.get("ref")
-        and (source["ref"] != pin.ref or major_tag_moved(pin))
-    ]
+    moved = []
+    for pin in pins:
+        source = known.get(pin.marketplace, {}).get("source", {})
+        if source and source.get("source") != "github":
+            continue
+        if (source.get("ref") and source["ref"] != pin.ref) or major_tag_moved(pin):
+            moved.append(pin.marketplace)
+    return moved
 
 
 def main(argv: list[str]) -> int:

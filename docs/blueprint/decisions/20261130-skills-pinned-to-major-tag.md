@@ -30,5 +30,5 @@ fall behind, and Renovate proposes only the next major tag.
 
 - A new skill release reaches every project with no pull request, so a breaking one has to be `v2`.
 - The rules in `.agents/instructions/` can trail the installed skills by up to a week; the hook says so meanwhile.
-- The hook queries GitHub at each local session start: two `git ls-remote` calls, skipped quietly when offline.
+- The hook asks GitHub for the tags at a local session start, once per ten minutes, and waits at most five seconds.
 - A pull request the workflow opens with the default token starts no checks until it is closed and reopened.

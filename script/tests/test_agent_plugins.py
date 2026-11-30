@@ -358,12 +358,31 @@ LS_REMOTE = "c1\trefs/tags/v1\nc2\trefs/tags/v1^{}\nc2\trefs/tags/v1.0.1\nc0\tre
 
 
 @pytest.mark.unit
-def test_remote_tags_map_an_annotated_tag_to_its_commit(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_remote_tags_map_an_annotated_tag_to_its_commit(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """An annotated tag lists its own object first and the commit as ^{}; only the commit can be compared."""
+    monkeypatch.chdir(tmp_path)
+    calls = []
+
+    def ls_remote(command: list[str], **_: object) -> subprocess.CompletedProcess[str]:
+        calls.append(command)
+        return subprocess.CompletedProcess(command, 0, LS_REMOTE, "")
+
+    monkeypatch.setattr(agent_plugins.subprocess, "run", ls_remote)
+    expected = {"v1": "c2", "v1.0.1": "c2", "v1.0.0": "c0"}
+    assert agent_plugins.remote_tags("someone/example-skills") == expected
+    assert agent_plugins.remote_tags("someone/example-skills") == expected
+    assert len(calls) == 1, "the second check within ten minutes reads the cache"
+
+
+@pytest.mark.unit
+def test_remote_tags_offline_is_empty_and_not_cached(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A failed ls-remote means no tags, and the next session asks again."""
+    monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(
-        agent_plugins.subprocess, "run", lambda command, **_: subprocess.CompletedProcess(command, 0, LS_REMOTE, "")
+        agent_plugins.subprocess, "run", lambda command, **_: subprocess.CompletedProcess(command, 128, "", "offline")
     )
-    assert agent_plugins.remote_tags("someone/example-skills") == {"v1": "c2", "v1.0.1": "c2", "v1.0.0": "c0"}
+    assert agent_plugins.remote_tags("someone/example-skills") == {}
+    assert not agent_plugins.TAGS_CACHE.exists()
 
 
 @pytest.mark.unit
@@ -402,6 +421,9 @@ def test_a_major_tag_that_moved_on_counts_as_moved(
     monkeypatch.setattr(agent_plugins, "major_tag_moved", lambda _pin: moved)
     pins = agent_plugins.pins_from_settings(MAJOR)
     assert agent_plugins.moved_marketplaces(pins, LOCAL_MAJOR) == expected
+    assert agent_plugins.moved_marketplaces(pins, {}) == expected, "Claude Code added it from the project settings"
+    local_checkout = {"extraKnownMarketplaces": {MARKET: {"source": {"source": "directory", "path": "../skills"}}}}
+    assert agent_plugins.moved_marketplaces(pins, local_checkout) == []
 
 
 @pytest.mark.unit

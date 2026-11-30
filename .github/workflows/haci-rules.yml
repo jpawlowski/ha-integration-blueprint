@@ -59,8 +59,9 @@ jobs:
             body="The pinned major tag of the haci skills points at ${release} now. script/haci-vendor copied its"
             body+=" rules into .agents/instructions/. Checks do not start for a pull request this workflow opens:"
             body+=" close and reopen it to run them."
-            gh pr create --repo "${GITHUB_REPOSITORY}" --head "${BRANCH}" --title "${title}" --label tooling \
-              --body "${body}"
+            gh pr create --repo "${GITHUB_REPOSITORY}" --head "${BRANCH}" --title "${title}" --body "${body}"
+            gh pr edit "${BRANCH}" --repo "${GITHUB_REPOSITORY}" --add-label tooling ||
+              echo "::notice::No tooling label in this repository; the pull request stays unlabelled"
           else
             gh pr edit "${BRANCH}" --repo "${GITHUB_REPOSITORY}" --title "${title}"
           fi

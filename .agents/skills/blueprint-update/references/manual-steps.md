@@ -6,17 +6,17 @@ once it is done. Run the check from the repository root.
 
 ## `haci-major-pin` — 2026-11-30
 
-**Check:** `test -f .github/workflows/haci-rules.yml && grep -q 'haci Rules Update' AGENTS.md`
+**Check:** `test -f .github/workflows/haci-rules.yml && grep -q 'haci Rules Update' AGENTS.md && grep -q 'haci-vendor: [^ ]*@v1\.' .agents/instructions/haci.tests.instructions.md`
 
 The agent settings now pin the haci skills to their major tag `v1`, which moves with every 1.x release; the sync brings
-the four settings files, the session-start hook and the scripts. Two pieces it cannot bring:
+the four settings files, the session-start hook and the scripts. What it cannot bring:
 
 1. Copy `.github/workflows/haci-rules.yml` from the blueprint. Workflow files reach a repository through the sync only
    with `TEMPLATE_SYNC_TARGET_PAT`, and this one opens the pull request that keeps
    `.agents/instructions/haci.*.instructions.md` at the release `v1` points at.
-2. In `AGENTS.md` › _Agent plugins_, say `pinned to the major tag \`v1\``instead of`pinned to one tag`, and that the
-rules files follow the release that tag points at through the weekly haci Rules Update pull request;
-`script/blueprint-update` shows the blueprint's wording.
+2. In `AGENTS.md` › _Agent plugins_, change "pinned to one tag" to "pinned to the major tag `v1`", and say that the
+   rules files follow the release that tag points at through the weekly haci Rules Update pull request;
+   `script/blueprint-update` shows the blueprint's wording.
 3. Run `script/haci-vendor` and commit the rules files, whose marker then names the release.
 
 ## `template-sync-pr-outputs` — 2026-11-29
