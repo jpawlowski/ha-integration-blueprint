@@ -306,7 +306,9 @@ def test_failed_claude_install_is_not_reported_as_done(
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize("name", ["agent_plugins.py", "claude_project_settings.py", "sync_carry_over.py"])
+@pytest.mark.parametrize(
+    "name", ["agent_plugins.py", "claude_project_settings.py", "haci_vendor.py", "sync_carry_over.py"]
+)
 def test_setup_modules_parse_on_an_older_python(name: str) -> None:
     """A cloud environment's setup script runs these with the system python3, before mise installs Python 3.14."""
     source = (MODULE.parent / name).read_text(encoding="utf-8")
@@ -350,3 +352,81 @@ def test_strict_fails_unless_claude_code_got_every_plugin(monkeypatch: pytest.Mo
     monkeypatch.setattr(agent_plugins, "install", lambda _pins: False)
     assert agent_plugins.main(["--strict"]) == agent_plugins.EXIT_CLAUDE_NOT_INSTALLED
     assert agent_plugins.main([]) == 0
+
+
+LS_REMOTE = "c1\trefs/tags/v1\nc2\trefs/tags/v1^{}\nc2\trefs/tags/v1.0.1\nc0\trefs/tags/v1.0.0\n"
+
+
+@pytest.mark.unit
+def test_remote_tags_map_an_annotated_tag_to_its_commit(monkeypatch: pytest.MonkeyPatch) -> None:
+    """An annotated tag lists its own object first and the commit as ^{}; only the commit can be compared."""
+    monkeypatch.setattr(
+        agent_plugins.subprocess, "run", lambda command, **_: subprocess.CompletedProcess(command, 0, LS_REMOTE, "")
+    )
+    assert agent_plugins.remote_tags("someone/example-skills") == {"v1": "c2", "v1.0.1": "c2", "v1.0.0": "c0"}
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("ref", "tags", "release"),
+    [
+        pytest.param(
+            "v1", {"v1": "c2", "v1.0.0": "c1", "v1.0.1": "c2", "v1.0.10": "c2"}, "v1.0.10", id="newest-on-commit"
+        ),
+        pytest.param("v1", {"v1": "c2", "v1.0.0": "c1"}, None, id="no-release-on-commit"),
+        pytest.param("v1", {}, None, id="offline"),
+        pytest.param("v1", {"v1": "c3", "v10.0.0": "c3"}, None, id="other-major"),
+        pytest.param("v1.0.0", {}, "v1.0.0", id="exact-tag"),
+    ],
+)
+def test_a_major_tag_resolves_to_the_release_on_its_commit(ref: str, tags: dict, release: str | None) -> None:
+    """v1 stands for the newest vX.Y.Z on its commit; an exact tag stands for itself."""
+    assert agent_plugins.resolve_release(ref, tags) == release
+
+
+MAJOR = {
+    **SETTINGS,
+    "extraKnownMarketplaces": {
+        MARKET: {"source": {**SETTINGS["extraKnownMarketplaces"][MARKET]["source"], "ref": "v1"}}
+    },
+}
+LOCAL_MAJOR = {"extraKnownMarketplaces": {MARKET: {"source": {"source": "github", "ref": "v1"}}}}
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(("moved", "expected"), [(True, [MARKET]), (False, [])])
+def test_a_major_tag_that_moved_on_counts_as_moved(
+    monkeypatch: pytest.MonkeyPatch, moved: bool, expected: list[str]
+) -> None:
+    """The local ref still reads v1 after a release, so only the commit can tell the plugins fell behind."""
+    monkeypatch.setattr(agent_plugins, "major_tag_moved", lambda _pin: moved)
+    pins = agent_plugins.pins_from_settings(MAJOR)
+    assert agent_plugins.moved_marketplaces(pins, LOCAL_MAJOR) == expected
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("installed", "remote", "moved"),
+    [("c1", "c2", True), ("c2", "c2", False), (None, "c2", False), ("c1", None, False)],
+)
+def test_major_tag_moved_compares_the_installed_commit(
+    monkeypatch: pytest.MonkeyPatch, installed: str | None, remote: str | None, moved: bool
+) -> None:
+    """Moved only when both commits are known and differ; offline or never installed is not moved."""
+    monkeypatch.setattr(agent_plugins, "_installed_commit", lambda _name: installed)
+    monkeypatch.setattr(agent_plugins, "remote_tags", lambda _repo: {"v1": remote} if remote else {})
+    (pin,) = agent_plugins.pins_from_settings(MAJOR)
+    assert agent_plugins.major_tag_moved(pin) is moved
+    exact = agent_plugins.Pin(MARKET, "someone/example-skills", "v1.2.0", ())
+    assert agent_plugins.major_tag_moved(exact) is False
+
+
+@pytest.mark.unit
+def test_a_refresh_pulls_the_marketplace_and_updates_installed_plugins() -> None:
+    """The ref is unchanged, so marketplace add alone would keep the old checkout."""
+    (pin,) = agent_plugins.pins_from_settings(MAJOR)
+    installed = {f"plan@{MARKET}", f"review@{MARKET}"}
+    commands = agent_plugins.claude_commands(pin, LOCAL_MAJOR, installed, refresh=True)
+    assert ["claude", "plugin", "marketplace", "update", MARKET] in commands
+    assert ["claude", "plugin", "update", f"plan@{MARKET}", "--scope", "local"] in commands
+    assert len(agent_plugins.claude_commands(pin, LOCAL_MAJOR, installed)) == 1

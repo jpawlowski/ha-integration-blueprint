@@ -79,7 +79,7 @@ script/decisions         # write (--check: verify) the decision record index (al
 script/ha-version-sync   # align the pinned Home Assistant version across config files, and mise's Python with it
 script/setup/toolchain   # install the tools mise.toml pins (--install-mise: mise itself too) — run by bootstrap
 script/setup/agent-plugins # install the haci plugins at the tag .claude/settings.json pins (--check: the 3 agents agree)
-script/haci-vendor       # copy the pinned haci skills' rules into .agents/instructions/haci.*.instructions.md (--check)
+script/haci-vendor       # copy the haci rules of the release v1 points at into .agents/instructions/ (--check)
 script/setup/github      # apply the GitHub settings and .github/rulesets/ (--dry-run first) — see REPOSITORY_SETUP.md
 script/secret-scan       # betterleaks over --staged changes (the commit hook), a --range, or --all of the history
 script/clean             # remove caches, logs, build artifacts

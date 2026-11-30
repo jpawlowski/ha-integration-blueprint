@@ -1,6 +1,7 @@
 ---
 id: 20261123-optional-skills-as-plugins
-status: accepted
+status: superseded
+superseded-by: 20261130-skills-pinned-to-major-tag
 ---
 
 # Ship Optional Agent Workflow Skills as Plugins from a Separate Marketplace
