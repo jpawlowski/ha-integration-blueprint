@@ -17,8 +17,9 @@ Without ``--check``, this installs for the agent CLIs found on ``PATH``:
 - Copilot installs from ``.github/copilot/settings.json`` itself.
 - OpenCode fetches the catalogs in ``opencode.json`` itself when it starts.
 
-A failed install is reported and skipped; it never fails the caller. ``--moved`` installs nothing: it exits 0, and
-says so, when ``.claude/settings.local.json`` holds a marketplace at another ref than the pin.
+A failed install is reported and skipped, and fails the caller only with ``--strict``, which exits 3 unless Claude Code
+got every plugin. ``--moved`` installs nothing: it exits 0, and says so, when ``.claude/settings.local.json`` holds a
+marketplace at another ref than the pin.
 
 Invoked by script/setup/agent-plugins; not intended to be run directly.
 """
@@ -34,6 +35,7 @@ import tomllib
 
 CLAUDE_SETTINGS = Path(".claude/settings.json")
 CLAUDE_LOCAL = Path(".claude/settings.local.json")
+EXIT_CLAUDE_NOT_INSTALLED = 3
 # A tuple, not `except A, B:`: a cloud setup script runs this before mise installs Python 3.14.
 _LIST_FAILURES = (OSError, subprocess.TimeoutExpired, json.JSONDecodeError)
 COPILOT_SETTINGS = Path(".github/copilot/settings.json")
@@ -203,8 +205,9 @@ def _claude_installed() -> set[str]:
     }
 
 
-def install(pins: list[Pin]) -> None:
-    """Install for every agent CLI on PATH; report what was skipped or failed."""
+def install(pins: list[Pin]) -> bool:
+    """Install for every agent CLI on PATH; report what was skipped or failed, and return whether Claude Code got all."""
+    claude_ok = False
     if shutil.which("claude"):
         installed = _claude_installed()
         failed = [
@@ -216,6 +219,7 @@ def install(pins: list[Pin]) -> None:
         if failed:
             print(f"⚠ Claude Code: {len(failed)} step(s) failed, see above; rerun script/setup/agent-plugins")
         else:
+            claude_ok = True
             print("✓ Claude Code: " + ", ".join(f"{p.marketplace}@{p.ref}" for p in pins))
     else:
         print("· Claude Code: claude not on PATH, skipped")
@@ -237,6 +241,7 @@ def install(pins: list[Pin]) -> None:
     print(f"· Copilot: installs from {COPILOT_SETTINGS} itself")
     if OPENCODE_CONFIG.is_file():
         print(f"· OpenCode: fetches the catalogs in {OPENCODE_CONFIG} itself when it starts")
+    return claude_ok
 
 
 def moved_marketplaces(pins: list[Pin], local: dict) -> list[str]:
@@ -246,7 +251,8 @@ def moved_marketplaces(pins: list[Pin], local: dict) -> list[str]:
     release until script/setup/agent-plugins runs again.
 
     A marketplace pointed at a local checkout, or at any source other than a GitHub ref, is the developer's own choice
-    and never counts as moved.
+    and never counts as moved. claude_commands asks a different question: an install the developer started replaces
+    any local source with the pin, so there every other source counts as moved.
     """
     known = local.get("extraKnownMarketplaces", {})
     return [
@@ -281,8 +287,8 @@ def main(argv: list[str]) -> int:
     if opencode is not None:
         files.append(str(OPENCODE_CONFIG))
     print(f"✓ {', '.join(files[:-1])} and {files[-1]} pin the same plugins")
-    if "--check" not in argv:
-        install(pins)
+    if "--check" not in argv and not install(pins) and "--strict" in argv:
+        return EXIT_CLAUDE_NOT_INSTALLED
     return 0
 
 

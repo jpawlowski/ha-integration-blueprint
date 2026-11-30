@@ -2,7 +2,10 @@
 
 import os
 from pathlib import Path
+import shutil
+import signal
 import subprocess
+import time
 
 import pytest
 
@@ -122,3 +125,30 @@ def test_wait_for_run_gives_up_at_its_limit(tmp_path: Path) -> None:
             other.kill()
 
     assert result.returncode == 1
+
+
+@pytest.mark.unit
+@pytest.mark.skipif(shutil.which("flock") is None, reason="needs flock")
+def test_the_run_lock_decides_where_the_pid_cannot(tmp_path: Path) -> None:
+    """A cloud hook may not see bootstrap's PID; the lock track_run holds is visible from any namespace."""
+    holder = subprocess.Popen(
+        ["bash", "-c", f'source "{LIBRARY}"; track_run setup; sleep 30'],
+        cwd=tmp_path,
+        env={**os.environ, "HOME": str(tmp_path)},
+        start_new_session=True,
+    )
+    try:
+        lock = tmp_path / ".local" / "setup.lock"
+        deadline = time.monotonic() + 10
+        while not (lock.exists() and _bash(tmp_path, "run_state setup").stdout == "running"):
+            assert time.monotonic() < deadline, "the run never reported running"
+            time.sleep(0.05)
+        (tmp_path / ".local" / "setup.pid").write_text("999999999\n", encoding="utf-8")
+
+        assert _bash(tmp_path, "run_state setup").stdout == "running"
+    finally:
+        # The lock is inherited, so the run counts as alive until every process it started is gone.
+        os.killpg(holder.pid, signal.SIGKILL)
+        holder.wait()
+
+    assert _bash(tmp_path, "run_state setup").stdout == "failed"

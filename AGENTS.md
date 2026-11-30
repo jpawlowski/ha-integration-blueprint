@@ -265,8 +265,8 @@ its plugin:
   it to the list later, and a local one only in its first moments.
 - **On someone's own machine** it installs the pinned tools when mise is present and only reports a checkout that still
   needs `script/setup/bootstrap`. Run that yourself when the report comes — never install mise there unasked.
-- **A cloud environment that asks for an install script** — Codex cloud writes one from this repository — uses
-  `script/setup/toolchain --install-mise && script/setup/bootstrap`. Nothing else needs configuring.
+- **In Codex cloud**, whose environment asks for a setup script, the script is `script/setup/codex-cloud`. Nothing
+  else needs configuring.
 
 ## Home Assistant test instance
 
