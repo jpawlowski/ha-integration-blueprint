@@ -320,3 +320,16 @@ def test_a_hacs_entry_without_a_repository_is_a_conflict(tmp_path: Path) -> None
     result = _domain_check(tmp_path, "nameless", "someone/fork")
     assert result.returncode != 0
     assert "(no repository named)" in result.stdout + result.stderr
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("namespace", "valid"),
+    [("SampleDevice", True), ("Contest", True), ("TestInit", False), ("Testo", False), ("Test", False)],
+)
+def test_a_namespace_pytest_would_collect_is_rejected(tmp_path: Path, namespace: str, *, valid: bool) -> None:
+    """Pytest collects every class named Test*, so a prefix starting with Test breaks the integration's test run."""
+    result = _initialize_function(tmp_path, "2026.10.0", "validate_namespace", namespace)
+
+    assert (result.returncode == 0) is valid, result.stdout + result.stderr
+    assert ("must not start with 'Test'" in result.stdout + result.stderr) is not valid

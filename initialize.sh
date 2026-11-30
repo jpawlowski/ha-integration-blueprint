@@ -558,6 +558,12 @@ validate_namespace() {
         return 1
     fi
 
+    if [[ "$namespace" == Test* ]]; then
+        print_error "Namespace must not start with 'Test': pytest collects every class named Test*, so the tests would"
+        print_error "try to collect the integration's own classes and stop. Choose another prefix."
+        return 1
+    fi
+
     # Warn about common reserved words
     local uppercase_namespace=${namespace^^}
     if [[ "$uppercase_namespace" =~ ^(HOME|ASSISTANT|HASS|INTEGRATION|COMPONENT|ENTITY|SENSOR|BINARY|SWITCH)$ ]]; then
@@ -1532,6 +1538,10 @@ main() {
         # Validate or generate namespace
         if [[ -z "$PARAM_NAMESPACE" ]]; then
             namespace=$(generate_namespace_from_title "$title")
+            if ! validate_namespace "$namespace"; then
+                print_error "The namespace generated from the title is not usable; pass one with --namespace"
+                exit 1
+            fi
             print_success "Namespace: $namespace (auto-generated from title)"
         else
             if ! validate_namespace "$PARAM_NAMESPACE"; then
@@ -1657,10 +1667,15 @@ main() {
         echo ""
 
         local suggested_namespace=$(generate_namespace_from_title "$title")
-        print_success "Suggested namespace: $suggested_namespace"
+        local suggestion_usable=true
+        if validate_namespace "$suggested_namespace"; then
+            print_success "Suggested namespace: $suggested_namespace"
+        else
+            suggestion_usable=false
+        fi
         echo ""
 
-        if ask_yes_no "Use suggested namespace '$suggested_namespace'?" "y"; then
+        if $suggestion_usable && ask_yes_no "Use suggested namespace '$suggested_namespace'?" "y"; then
             namespace="$suggested_namespace"
         else
             while true; do
