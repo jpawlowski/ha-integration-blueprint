@@ -135,6 +135,7 @@ def test_the_committed_rules_files_follow_the_topics_and_the_pin() -> None:
         assert re.fullmatch(rf"{re.escape(source['ref'])}(\.\d+\.\d+)?", marker[1]), marker[1]
 
 
+@pytest.mark.skipif(not (ROOT / "initialize.sh").exists(), reason="initialize.sh only exists before initialization")
 def test_initialize_leaves_every_rules_file_alone() -> None:
     """initialize.sh would rewrite the marker's repository name and break its digest, so it skips every topic's file."""
     script = (ROOT / "initialize.sh").read_text(encoding="utf-8")

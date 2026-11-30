@@ -49,6 +49,7 @@ UNCONDITIONAL_INSTRUCTIONS = {"blueprint.commit-message.instructions.md"}
 SKILLS_CATALOGUE = SKILLS_DIR / "README.md"
 AGENTS_CATALOGUE = Path("AGENTS.md")
 SYNC_IGNORE = Path(".templatesyncignore")
+SHIPPED_PREFIXES = ("blueprint-", "ha-")
 HACI_PIN_SOURCE = Path(".claude/settings.json")
 HACI_MARKETPLACE = "ha-custom-integration-skills"
 HACI_MARKER = re.compile(r"^<!-- haci-vendor: (\S+) \S+ sha256:([0-9a-f]{16}) .*-->\n", re.MULTILINE)
@@ -383,15 +384,23 @@ def check_catalogue(skill_dirs: list[Path]) -> list[Report]:
     Matching is by link target rather than by table row on purpose: the same skill appears
     as a routing-table row in AGENTS.md, as a "Use when" row in the README, and as prose in
     both, and all three forms are legitimate.
+
+    In an initialised repository the README is replaced by every template sync, so a skill of
+    the project's own — any prefix the blueprint does not ship — may be linked from AGENTS.md,
+    which the project owns, instead.
     """
     expected = {d.name for d in skill_dirs}
+    own_elsewhere: set[str] = set()
+    if not Path("initialize.sh").is_file() and AGENTS_CATALOGUE.is_file():
+        own = {name for name in expected if not name.startswith(SHIPPED_PREFIXES)}
+        own_elsewhere = own & linked_skills(AGENTS_CATALOGUE)
     reports: list[Report] = []
     for path in _required_catalogue_files():
         report = Report(skill=str(path))
         if not path.is_file():
             report.error("catalogue file is missing")
         else:
-            for name in sorted(expected - linked_skills(path)):
+            for name in sorted(expected - linked_skills(path) - own_elsewhere):
                 report.error(f"{name} is not linked from this catalogue — an unlisted skill is never discovered")
         reports.append(report)
     return reports
