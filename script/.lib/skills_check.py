@@ -422,11 +422,12 @@ def check_project_instructions_routed() -> list[Report]:
 
 def check_vendored_rules() -> list[Report]:
     """
-    Verify that every haci.* instructions file was copied at the marketplace tag .claude/settings.json pins.
+    Verify that every haci.* instructions file was copied at the tag .claude/settings.json pins, or a release of it.
 
-    Renovate moves the pin without running script/haci-vendor, so without this the rules would silently stay at the
-    old tag. The marker also carries a digest of the text below it, which catches a hand edit and a copy taken from
-    a local checkout instead of the tag. Both stay offline; only script/haci-vendor --check fetches the tag to compare.
+    For a major tag such as v1, any of its releases passes. Renovate moves the pin without running script/haci-vendor,
+    so without this the rules would silently stay at the old tag. The marker also carries a digest of the text below
+    it, which catches a hand edit and a copy taken from a local checkout instead of the tag. Both stay offline; only
+    script/haci-vendor --check fetches the tag to compare.
     """
     reports: list[Report] = []
     vendored = sorted(INSTRUCTIONS_DIR.glob("haci.*.instructions.md"))
@@ -446,7 +447,7 @@ def check_vendored_rules() -> list[Report]:
             report.error(f"{HACI_PIN_SOURCE} pins no {HACI_MARKETPLACE} tag — remove the file or pin the marketplace")
         elif match is None:
             report.error("no haci-vendor marker — the file is written by script/haci-vendor, not by hand")
-        elif match.group(1) != pinned:
+        elif match.group(1) != pinned and not re.fullmatch(rf"{re.escape(pinned)}\.\d+\.\d+", match.group(1)):
             report.error(f"copied from {match.group(1)}, but {pinned} is pinned — run script/haci-vendor")
         elif hashlib.sha256(text[match.end() :].lstrip("\n").encode("utf-8")).hexdigest()[:16] != match.group(2):
             report.error("the text below the marker was edited — run script/haci-vendor instead of editing it")
