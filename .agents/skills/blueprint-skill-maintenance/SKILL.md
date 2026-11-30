@@ -116,7 +116,8 @@ Adding or renaming a skill means touching these:
 There is no generator. In this blueprint, `script/skills-check` verifies both directions: every skill directory is
 linked from both files, and every skill link in them resolves. In an initialized repository, `AGENTS.md` is owned by
 that repository and excluded from template sync, so the checker requires new synchronized skills only in the skills
-README; it still verifies that every existing link in `AGENTS.md` resolves. It cannot check that the "Use when" text
+README, and takes a project's own skill — a prefix the blueprint does not ship — from either catalogue, since every sync
+replaces the README; it still verifies that every existing link in `AGENTS.md` resolves. It cannot check that the "Use when" text
 is any good.
 
 No other file carries a catalogue, and none should. Codex, Copilot and OpenCode read `AGENTS.md` natively, and

@@ -6,7 +6,7 @@ once it is done. Run the check from the repository root.
 
 ## `project-skills-in-agents` — 2026-11-30
 
-**Check:** `script/skills-check >/dev/null 2>&1`
+**Check:** `! for d in .agents/skills/*/; do n=$(basename "$d"); case $n in blueprint-* | ha-*) ;; *) grep -q "skills/$n/SKILL.md" AGENTS.md || echo "$n" ;; esac; done | grep -q .`
 
 Every template sync replaces `.agents/skills/README.md`, so a row for a skill of your own that you added there is gone
 after each sync, and `script/skills-check` reports it as unlisted. In an initialised repository it now accepts a skill
@@ -17,13 +17,14 @@ whose prefix the blueprint does not ship from `AGENTS.md` instead:
 
 ## `user-docs-mapping` — 2026-11-30
 
-**Check:** `test -f docs/user/GETTING_STARTED.md || grep -q 'docs-installation-instructions' AGENTS.md`
+**Check:** `grep -q 'docs-installation-instructions' AGENTS.md`
 
 `blueprint.markdown` maps the Quality Scale `docs-*` rules to `README.md` and `docs/user/`. A repository whose user
 documentation lives elsewhere — its own documentation site, an imported layout — now names its own pages instead:
 
 1. Where `docs/user/` does not hold the user documentation, add to `AGENTS.md` which of your pages meets which
    `docs-*` rule, in the shape of the table in `.agents/instructions/blueprint.markdown.instructions.md`.
+2. Where it does, the blueprint's table applies as it is: add `user-docs-mapping` to `skipped`.
 
 ## `haci-major-pin` — 2026-11-30
 
