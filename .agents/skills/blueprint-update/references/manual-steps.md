@@ -6,7 +6,7 @@ once it is done. Run the check from the repository root.
 
 ## `blueprint-ha-floor` — 2026-12-06
 
-**Check:** `python3 -c 'import json, sys; sys.exit(tuple(map(int, json.load(open("hacs.json"))["homeassistant"].split(".")[:2])) < (2026, 11))' || grep -qsE '^HA_BLUEPRINT_FLOOR_ACCEPTED *= *"2026\.11"' .config/mise/conf.d/project.toml`
+**Check:** `python3 -c 'import json, pathlib, sys, tomllib; p = pathlib.Path(".config/mise/conf.d/project.toml"); env = tomllib.loads(p.read_text()).get("env", {}) if p.exists() else {}; sys.exit(tuple(map(int, json.load(open("hacs.json"))["homeassistant"].split(".")[:2])) < (2026, 11) and not (isinstance(env, dict) and env.get("HA_BLUEPRINT_FLOOR_ACCEPTED") == "2026.11"))'`
 
 `script/ha-version-sync` now checks `hacs.json` against the oldest Home Assistant the synced scripts and agent guidance
 support, 2026.11. What needs it: the `pytest-homeassistant` fixtures, which start at 2026.11, and the synced skills and

@@ -162,6 +162,32 @@ def test_the_accepted_floor_lets_a_lower_minimum_pass(repo: Path, pypi: str) -> 
 
 
 @pytest.mark.unit
+@pytest.mark.parametrize(
+    ("project", "ok"),
+    [
+        (f"[env]\nHA_BLUEPRINT_FLOOR_ACCEPTED = '{FLOOR}'\n", True),
+        (f'[tools]\nHA_BLUEPRINT_FLOOR_ACCEPTED = "{FLOOR}"\n', False),
+        ('env = "x"\n', False),
+    ],
+)
+def test_the_acceptance_is_read_as_toml(repo: Path, pypi: str, project: str, *, ok: bool) -> None:
+    """Any TOML spelling under [env] counts, the key elsewhere does not, and a malformed env table fails cleanly."""
+    _run(repo, pypi, FLOOR_PIN, BELOW_FLOOR, None)
+    (repo / ".config" / "mise" / "conf.d" / "project.toml").write_text(project, encoding="utf-8")
+    result = subprocess.run(
+        [str(repo / "script" / "ha-version-sync")],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        check=False,
+        env={**os.environ, "HA_VERSION_SYNC_PYPI_URL": pypi},
+    )
+
+    assert (result.returncode == 0) is ok, result.stderr
+    assert "Traceback" not in result.stderr
+
+
+@pytest.mark.unit
 def test_a_minimum_on_the_floor_needs_no_acceptance(repo: Path, pypi: str) -> None:
     """The floor itself is supported."""
     result = _run(repo, pypi, FLOOR_PIN, f"{FLOOR}.0", None)
