@@ -7,6 +7,9 @@
 # and that HA_VERSION in .devcontainer/.env (when explicitly set) is on the minimum's
 # train. The minimum is the project's own; a newer test pin is what template sync
 # brings, and the minimum environment installs the fixtures of the minimum instead.
+# Also checks that the minimum is not below BLUEPRINT_FLOOR, the oldest Home Assistant
+# the synced tooling and agent guidance support, unless HA_BLUEPRINT_FLOOR_ACCEPTED in
+# .config/mise/conf.d/project.toml names exactly that floor.
 # Also checks that the Python version mise.toml pins satisfies the requires-python of
 # pyproject.toml and of the Home Assistant release that pin pulls in.
 # Also ensures CI workflows do not hardcode HA_VERSION pins, which could drift from
@@ -35,8 +38,11 @@ import json
 import os
 import re
 import sys
+import tomllib
 import urllib.request
 from pathlib import Path
+
+BLUEPRINT_FLOOR = "2026.11"
 
 
 def fail(msg: str) -> None:
@@ -163,10 +169,27 @@ if env_ha is not None and release_train(env_ha) != hacs_train:
         f".devcontainer/.env HA_VERSION={env_ha} is not on the {hacs_train} train of hacs.json, "
         "which the minimum environment follows: set it to that train, or to latest or beta."
     )
+project_file = Path(".config/mise/conf.d/project.toml")
+accepted = ""
+if project_file.exists():
+    try:
+        project_env = tomllib.loads(project_file.read_text(encoding="utf-8")).get("env", {})
+    except tomllib.TOMLDecodeError as err:
+        fail(f"{project_file} is not valid TOML: {err}")
+    value = project_env.get("HA_BLUEPRINT_FLOOR_ACCEPTED") if isinstance(project_env, dict) else None
+    accepted = value if isinstance(value, str) else ""
+if version_tuple(hacs_train) < version_tuple(BLUEPRINT_FLOOR) and accepted != BLUEPRINT_FLOOR:
+    problems.append(
+        f"hacs.json names Home Assistant {hacs_ha}, older than {BLUEPRINT_FLOOR}, the oldest version the blueprint's "
+        f"synced scripts and agent guidance support. Raise the minimum to {BLUEPRINT_FLOOR}.0 or newer, or stay below "
+        f'it knowingly with HA_BLUEPRINT_FLOOR_ACCEPTED = "{BLUEPRINT_FLOOR}" under [env] in '
+        f"{project_file}. What needs the floor: the newest entry about it in "
+        ".agents/skills/blueprint-update/references/manual-steps.md (blueprint-ha-floor and later)."
+    )
 if problems:
     lines = "\n".join(f"  {name}: {ver} (train {t})" for name, (ver, t) in sources.items())
     print(
-        f"HA version sync FAILED — release train mismatch:\n{lines}\n\n" + "\n".join(problems),
+        f"HA version sync FAILED:\n{lines}\n\n" + "\n".join(problems),
         file=sys.stderr,
     )
     raise SystemExit(1)
