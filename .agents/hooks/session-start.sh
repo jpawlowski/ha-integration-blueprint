@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # .agents/hooks/session-start.sh: Prepare the toolchain and the development environment for an agent session
 #

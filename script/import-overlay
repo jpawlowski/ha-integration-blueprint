@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # script/import-overlay: Bring the blueprint into an existing integration repository as one overlay commit
 #
