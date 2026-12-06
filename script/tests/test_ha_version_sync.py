@@ -13,11 +13,11 @@ import pytest
 
 SCRIPT_DIR = Path(__file__).parents[1]
 FLOOR_MATCH = re.search(
-    r'^BLUEPRINT_FLOOR = "(\d{4})\.(\d+)"$', (SCRIPT_DIR / "ha-version-sync").read_text(), re.MULTILINE
+    r'^BLUEPRINT_FLOOR = "((\d{4})\.\d+)"$', (SCRIPT_DIR / "ha-version-sync").read_text(), re.MULTILINE
 )
 assert FLOOR_MATCH is not None
-FLOOR = f"{FLOOR_MATCH[1]}.{FLOOR_MATCH[2]}"
-BELOW_FLOOR = f"{int(FLOOR_MATCH[1]) - 1}.12.0"
+FLOOR = FLOOR_MATCH[1]
+BELOW_FLOOR = f"{int(FLOOR_MATCH[2]) - 1}.12.0"
 RELEASES = {
     ("homeassistant", "2026.11.9"): {"requires_python": ">=3.14.2"},
     ("homeassistant", "2026.10.4"): {"requires_python": ">=3.14.2"},

@@ -41,6 +41,8 @@ import sys
 import urllib.request
 from pathlib import Path
 
+BLUEPRINT_FLOOR = "2026.11"
+
 
 def fail(msg: str) -> None:
     print(f"ERROR: {msg}", file=sys.stderr)
@@ -75,9 +77,6 @@ def ha_requires_python(version: str) -> str | None:
         pass
     info = pypi_info("homeassistant", version)
     return None if info is None else info.get("requires_python") or ""
-
-
-BLUEPRINT_FLOOR = "2026.11"
 
 
 def release_train(version: str) -> str:
@@ -170,16 +169,19 @@ if env_ha is not None and release_train(env_ha) != hacs_train:
         "which the minimum environment follows: set it to that train, or to latest or beta."
     )
 project_file = Path(".config/mise/conf.d/project.toml")
-am = project_file.exists() and re.search(
-    r'^HA_BLUEPRINT_FLOOR_ACCEPTED\s*=\s*"([^"]*)"', project_file.read_text(encoding="utf-8"), re.MULTILINE
-)
-accepted = am.group(1).strip() if am else ""
+accepted = ""
+if project_file.exists() and (
+    am := re.search(
+        r'^HA_BLUEPRINT_FLOOR_ACCEPTED\s*=\s*"([^"]*)"', project_file.read_text(encoding="utf-8"), re.MULTILINE
+    )
+):
+    accepted = am.group(1).strip()
 if version_tuple(hacs_train) < version_tuple(BLUEPRINT_FLOOR) and accepted != BLUEPRINT_FLOOR:
     problems.append(
         f"hacs.json names Home Assistant {hacs_ha}, older than {BLUEPRINT_FLOOR}, the oldest version the blueprint's "
         f"synced scripts and agent guidance support. Raise the minimum to {BLUEPRINT_FLOOR}.0 or newer, or stay below "
         f'it knowingly with HA_BLUEPRINT_FLOOR_ACCEPTED = "{BLUEPRINT_FLOOR}" under [env] in '
-        ".config/mise/conf.d/project.toml. What needs the floor: "
+        f"{project_file}. What needs the floor: "
         ".agents/skills/blueprint-update/references/manual-steps.md."
     )
 if problems:
