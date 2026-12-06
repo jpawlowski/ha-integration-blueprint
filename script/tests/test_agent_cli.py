@@ -34,6 +34,9 @@ def _bin(tmp_path: Path, *names: str) -> Path:
     jq = shutil.which("jq")
     assert jq is not None
     (folder / "jq").symlink_to(jq)
+    bash = shutil.which("bash")
+    assert bash is not None
+    (folder / "bash").symlink_to(bash)
     for name in names:
         stub = folder / name
         stub.write_text(STUB, encoding="utf-8")

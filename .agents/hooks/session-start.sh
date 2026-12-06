@@ -60,6 +60,12 @@ if [[ ! -x script/setup/bootstrap ]]; then
     exit 0
 fi
 
+if ((BASH_VERSINFO[0] < 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] < 4))); then
+    echo "The scripts under script/ need bash 4.4 or newer, and the bash on PATH is $BASH_VERSION;" \
+        "on macOS, brew install bash and put /opt/homebrew/bin before /bin in PATH."
+    exit 0
+fi
+
 # shellcheck source=script/.lib/output.sh
 source script/.lib/output.sh
 
