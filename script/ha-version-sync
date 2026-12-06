@@ -80,6 +80,10 @@ def release_train(version: str) -> str:
     return f"{parts[0]}.{parts[1]}" if len(parts) >= 2 else version  # noqa: SIM210
 
 
+def version_tuple(version: str) -> tuple[int, ...]:
+    return tuple(int(part) for part in re.findall(r"\d+", version)[:3])
+
+
 def assert_no_hardcoded_ha_version(path: str) -> None:
     """Fail when a workflow file contains a hardcoded numeric HA_VERSION assignment."""
     text = Path(path).read_text(encoding="utf-8")
@@ -151,13 +155,8 @@ sources["hacs.json homeassistant"] = (hacs_ha, hacs_train)
 if env_ha is not None:
     sources[".devcontainer/.env HA_VERSION"] = (env_ha, release_train(env_ha))
 
-
-def train_tuple(train: str) -> tuple[int, ...]:
-    return tuple(int(part) for part in re.findall(r"\d+", train)[:2])
-
-
 problems: list[str] = []
-if pytest_ha is not None and train_tuple(release_train(pytest_ha)) < train_tuple(hacs_train):
+if pytest_ha is not None and version_tuple(release_train(pytest_ha)) < version_tuple(hacs_train):
     problems.append(f"{pin} is older than the minimum in hacs.json: raise the pin to the {hacs_train} train or newer.")
 if env_ha is not None and release_train(env_ha) != hacs_train:
     problems.append(
@@ -173,10 +172,6 @@ if problems:
     raise SystemExit(1)
 
 # ── Python from mise.toml ────────────────────────────────────────────────────
-def version_tuple(version: str) -> tuple[int, ...]:
-    return tuple(int(part) for part in re.findall(r"\d+", version)[:3])
-
-
 mise_file = Path("mise.toml")
 mise_python = None
 if mise_file.exists():
