@@ -226,7 +226,7 @@ _agent_run() {
         ;;
     codex)
         answer="$work/answer.md"
-        if [[ $mode == review ]] && "$AGENT_BIN" sandbox -- true 2>&1 | grep -qE "$_AGENT_CODEX_NO_SANDBOX"; then
+        if [[ $mode == review ]] && grep -qE "$_AGENT_CODEX_NO_SANDBOX" <<<"$("$AGENT_BIN" sandbox -- true 2>&1)"; then
             _agent_codex_no_sandbox
             rm -rf "$work"
             return 1
