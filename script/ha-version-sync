@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # script/ha-version-sync: Validate HA release-train consistency across all version sources
 #

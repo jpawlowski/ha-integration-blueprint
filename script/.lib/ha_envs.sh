@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # ha_envs.sh: Home Assistant environments side by side (script/ha-env, bootstrap); source after output.sh.
 # What they do: docs/development/CUSTOMIZATION.md, "Testing against a newer Home Assistant".
 

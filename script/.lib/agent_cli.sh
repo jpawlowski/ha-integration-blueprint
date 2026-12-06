@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Coding agent CLI library
 # shellcheck disable=SC2034  # AGENT_NAME and AGENT_BIN are used by sourcing scripts
 #

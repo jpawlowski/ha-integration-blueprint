@@ -17,6 +17,12 @@
 set -e
 set -o pipefail
 
+if ((BASH_VERSINFO[0] < 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] < 4))); then
+    printf 'initialize.sh needs bash 4.4 or newer; %s is %s.\n' "$BASH" "$BASH_VERSION" >&2
+    printf 'On macOS: brew install bash, and make sure /opt/homebrew/bin comes before /bin in PATH.\n' >&2
+    exit 1
+fi
+
 # Configuration from parameters
 DRY_RUN=false
 UNATTENDED=false
