@@ -583,7 +583,7 @@ validate_namespace() {
 
 # Generate namespace suggestion from title
 generate_namespace_from_title() {
-    local title="$1"
+    local title="${1//\'/}"
     local namespace=""
 
     for word in ${title//[^a-zA-Z0-9]/ }; do
