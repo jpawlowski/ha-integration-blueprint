@@ -8,9 +8,9 @@ updates:
       day: "monday"
     commit-message:
       prefix: "chore(deps)"
+    # The devcontainers ecosystem takes no semver-* cooldown, only default-days
     cooldown:
-      semver-patch-days: 3
-      semver-minor-days: 7
+      default-days: 7
     groups:
       # Bundle all minor/patch feature updates into a single PR; major updates stay separate
       devcontainer-features:
