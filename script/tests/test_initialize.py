@@ -243,6 +243,16 @@ def test_invalid_categories_are_rejected(tmp_path: Path, given: str, problem: st
 
 
 @pytest.mark.unit
+def test_the_namespace_suggestion_drops_filler_words(tmp_path: Path) -> None:
+    """Filler words go whatever their case, also on a Mac, whose sed has no word boundaries."""
+    result = _initialize_function(
+        tmp_path, "2026.11.0", "generate_namespace_from_title", "The Tibber Integration for Prices"
+    )
+
+    assert result.stdout == "TibberPrices"
+
+
+@pytest.mark.unit
 def test_categories_are_written_in_hassfest_key_order(tmp_path: Path) -> None:
     """Commas or spaces both work, the primary category stays first, and the manifest keys stay sorted."""
     checked = _initialize_function(tmp_path, "2026.11.0", "category_tool", "check", "energy.ev_charging, climate")

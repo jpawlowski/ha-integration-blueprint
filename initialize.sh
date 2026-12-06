@@ -586,13 +586,13 @@ generate_namespace_from_title() {
     local title="$1"
     local namespace=""
 
-    # Remove common words
-    title=$(echo "$title" | sed -E 's/\b(the|a|an|for|and|or|integration|component)\b//gi')
-
     # Split by spaces and capitalize each word
     for word in $title; do
         # Remove non-alphanumeric characters
         word=$(echo "$word" | sed 's/[^a-zA-Z0-9]//g')
+        case ${word,,} in
+            the | a | an | for | and | or | integration | component) continue ;;
+        esac
         # Capitalize first letter
         if [[ -n "$word" ]]; then
             namespace+="${word^}"
@@ -798,7 +798,7 @@ check_domain_availability() {
             fi
             if [[ -n "$hacs_owners" ]]; then
                 print_error "Domain '$domain' is already used by a HACS integration!"
-                echo "   Listed for: $(paste -sd ' ' <<<"$hacs_owners")"
+                echo "   Listed for: $(paste -sd ' ' - <<<"$hacs_owners")"
                 echo "   Look it up in Home Assistant: Settings > Marketplace (2026.11+) or the HACS panel"
                 found_conflicts=true
             elif [[ -n "$listed_for" ]]; then
