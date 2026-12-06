@@ -90,9 +90,8 @@ updates:
           - minor
           - patch
 
-  # A documentation site a project builds under docs/, which the blueprint itself ships as Markdown only. The glob
-  # is what serves both: a literal "/docs/user" would leave the blueprint with an npm job and no manifest. One
-  # segment, so it cannot descend into node_modules, and several sites side by side are covered as they are added.
+  # Every documentation site a project builds under docs/, where the blueprint itself ships Markdown only. The glob
+  # serves both and stays one segment deep: a literal path would leave an npm job here with no manifest to read.
   - package-ecosystem: "npm"
     directories:
       - "/docs/*"
@@ -105,7 +104,7 @@ updates:
       semver-patch-days: 3
       semver-minor-days: 7
     groups:
-      # Bundle all minor/patch updates of the docs site into a single PR; major updates stay separate
+      # Bundle all minor/patch updates of a docs site into a single PR; major updates stay separate
       docs-site:
         applies-to: version-updates
         update-types:
