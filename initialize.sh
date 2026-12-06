@@ -1066,6 +1066,7 @@ replace_in_files() {
         "./.github/copilot/settings.json"
         "./.codex/config.toml"
         "./opencode.json"
+        "./.github/renovate.json"
         "./.agents/instructions/haci.config-flow.instructions.md"
         "./.agents/instructions/haci.coordinator.instructions.md"
         "./.agents/instructions/haci.diagnostics.instructions.md"

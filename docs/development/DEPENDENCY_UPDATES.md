@@ -45,9 +45,10 @@ notes against the code that uses the library before merging.
 
 Python follows Home Assistant, never the newest release: Renovate raises it by patch releases only, and
 `script/ha-version-sync` fails when the pin no longer satisfies Home Assistant's own `requires-python`. A new Home
-Assistant release train — `pytest-homeassistant` for a newer version — means raising the minimum in
-`hacs.json` as well; `script/ha-version-sync` fails until you do, and the HA stability check closes a pull request that
-would pin a Home Assistant beta.
+Assistant release train — `pytest-homeassistant` for a newer version — leaves the minimum in `hacs.json` where it is:
+the minimum environment installs the plugin release of the minimum, and `script/ha-version-sync` only fails when the pin
+falls below it. Raising the minimum is your decision. The HA stability check closes a pull request that would pin a
+Home Assistant beta.
 
 ## Template sync never lowers a version
 

@@ -95,12 +95,35 @@ def test_matching_trains_pass(repo: Path, pypi: str, pin: str, minimum: str, rep
 
 @pytest.mark.unit
 @pytest.mark.parametrize("pin", ["pytest-homeassistant==2026.11.9", "pytest-homeassistant-custom-component==0.13.375"])
-def test_a_train_mismatch_fails(repo: Path, pypi: str, pin: str) -> None:
-    """A pin on another train than hacs.json fails, whichever package it names."""
+def test_a_pin_older_than_the_minimum_fails(repo: Path, pypi: str, pin: str) -> None:
+    """Fixtures older than the minimum in hacs.json fail, whichever package they come from."""
     result = _run(repo, pypi, pin, "2026.12.0")
 
     assert result.returncode == 1
-    assert "release train mismatch" in result.stderr
+    assert "older than the minimum in hacs.json" in result.stderr
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("minimum", ["2026.10.0", "2025.12.0"])
+def test_a_pin_newer_than_the_minimum_passes(repo: Path, pypi: str, minimum: str) -> None:
+    """A project keeps its own minimum when template sync raises the test pin, across a year boundary too."""
+    result = _run(repo, pypi, "pytest-homeassistant==2026.11.9", minimum)
+
+    assert result.returncode == 0, result.stderr
+    assert f"hacs.json homeassistant: {minimum}" in result.stdout
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(("env_version", "ok"), [("2026.10", True), ("latest", True), ("2026.11.9", False)])
+def test_ha_version_in_the_env_file_follows_the_minimum(repo: Path, pypi: str, env_version: str, *, ok: bool) -> None:
+    """A numeric HA_VERSION has to be on the train of hacs.json, which the minimum environment installs."""
+    (repo / ".devcontainer").mkdir()
+    (repo / ".devcontainer" / ".env").write_text(f"HA_VERSION={env_version}\n", encoding="utf-8")
+    result = _run(repo, pypi, "pytest-homeassistant==2026.11.9", "2026.10.0")
+
+    assert (result.returncode == 0) is ok, result.stderr
+    if not ok:
+        assert "not on the 2026.10 train of hacs.json" in result.stderr
 
 
 @pytest.mark.unit
