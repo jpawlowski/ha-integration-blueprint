@@ -2,9 +2,11 @@
 
 # script/ha-version-sync: Validate HA release-train consistency across all version sources
 #
-# Checks that pytest-homeassistant (requirements_test.txt),
-# the homeassistant minimum in hacs.json, and HA_VERSION in .devcontainer/.env
-# (when explicitly set) all target the same Home Assistant release train (YYYY.M).
+# Checks that the Home Assistant release train (YYYY.M) of pytest-homeassistant
+# (requirements_test.txt) is not older than the homeassistant minimum in hacs.json,
+# and that HA_VERSION in .devcontainer/.env (when explicitly set) is on the minimum's
+# train. The minimum is the project's own; a newer test pin is what template sync
+# brings, and the minimum environment installs the fixtures of the minimum instead.
 # Also checks that the Python version mise.toml pins satisfies the requires-python of
 # pyproject.toml and of the Home Assistant release that pin pulls in.
 # Also ensures CI workflows do not hardcode HA_VERSION pins, which could drift from
@@ -149,13 +151,23 @@ sources["hacs.json homeassistant"] = (hacs_ha, hacs_train)
 if env_ha is not None:
     sources[".devcontainer/.env HA_VERSION"] = (env_ha, release_train(env_ha))
 
-unique_trains = {t for _, t in sources.values()}
-if len(unique_trains) > 1:
+
+def train_tuple(train: str) -> tuple[int, ...]:
+    return tuple(int(part) for part in re.findall(r"\d+", train)[:2])
+
+
+problems: list[str] = []
+if pytest_ha is not None and train_tuple(release_train(pytest_ha)) < train_tuple(hacs_train):
+    problems.append(f"{pin} is older than the minimum in hacs.json: raise the pin to the {hacs_train} train or newer.")
+if env_ha is not None and release_train(env_ha) != hacs_train:
+    problems.append(
+        f".devcontainer/.env HA_VERSION={env_ha} is not on the {hacs_train} train of hacs.json, "
+        "which the minimum environment follows: set it to that train, or to latest or beta."
+    )
+if problems:
     lines = "\n".join(f"  {name}: {ver} (train {t})" for name, (ver, t) in sources.items())
     print(
-        f"HA version sync FAILED — release train mismatch:\n{lines}\n\n"
-        "Update hacs.json, requirements_test.txt, and .devcontainer/.env together. "
-        "If CI workflows were edited, avoid hardcoded HA_VERSION values there.",
+        f"HA version sync FAILED — release train mismatch:\n{lines}\n\n" + "\n".join(problems),
         file=sys.stderr,
     )
     raise SystemExit(1)
