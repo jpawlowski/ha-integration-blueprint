@@ -12,6 +12,12 @@ import sys
 import pytest
 
 SCRIPT_DIR = Path(__file__).parents[1]
+FLOOR_MATCH = re.search(
+    r'^BLUEPRINT_FLOOR = "(\d{4})\.(\d+)"$', (SCRIPT_DIR / "ha-version-sync").read_text(), re.MULTILINE
+)
+assert FLOOR_MATCH is not None
+FLOOR = f"{FLOOR_MATCH[1]}.{FLOOR_MATCH[2]}"
+BELOW_FLOOR = f"{int(FLOOR_MATCH[1]) - 1}.12.0"
 RELEASES = {
     ("homeassistant", "2026.11.9"): {"requires_python": ">=3.14.2"},
     ("homeassistant", "2026.10.4"): {"requires_python": ">=3.14.2"},
@@ -53,8 +59,15 @@ def repo(tmp_path: Path) -> Path:
     return root
 
 
-def _run(repo: Path, pypi: str, pin: str, minimum: str) -> subprocess.CompletedProcess[str]:
-    """Run the script with this test pin and hacs.json minimum."""
+def _run(
+    repo: Path, pypi: str, pin: str, minimum: str, accepted: str | None = FLOOR
+) -> subprocess.CompletedProcess[str]:
+    """Run the script with this test pin and hacs.json minimum, below the blueprint's floor accepted by default."""
+    project = repo / ".config" / "mise" / "conf.d" / "project.toml"
+    project.parent.mkdir(parents=True, exist_ok=True)
+    project.write_text(
+        "" if accepted is None else f'[env]\nHA_BLUEPRINT_FLOOR_ACCEPTED = "{accepted}"\n', encoding="utf-8"
+    )
     (repo / "requirements_test.txt").write_text(f"{pin}\n", encoding="utf-8")
     (repo / "hacs.json").write_text(json.dumps({"homeassistant": minimum}), encoding="utf-8")
     return subprocess.run(
@@ -124,6 +137,33 @@ def test_ha_version_in_the_env_file_follows_the_minimum(repo: Path, pypi: str, e
     assert (result.returncode == 0) is ok, result.stderr
     if not ok:
         assert "not on the 2026.10 train of hacs.json" in result.stderr
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("accepted", [None, "", "2020.1"])
+def test_a_minimum_below_the_blueprint_floor_fails(repo: Path, pypi: str, accepted: str | None) -> None:
+    """Below the floor fails unless the project accepted exactly this floor, so a raised floor asks again."""
+    result = _run(repo, pypi, "pytest-homeassistant==2026.11.9", BELOW_FLOOR, accepted)
+
+    assert result.returncode == 1
+    assert f"older than {FLOOR}" in result.stderr
+    assert f'HA_BLUEPRINT_FLOOR_ACCEPTED = "{FLOOR}"' in result.stderr
+
+
+@pytest.mark.unit
+def test_the_accepted_floor_lets_a_lower_minimum_pass(repo: Path, pypi: str) -> None:
+    """A project that accepted the current floor keeps its older minimum."""
+    result = _run(repo, pypi, "pytest-homeassistant==2026.11.9", BELOW_FLOOR, FLOOR)
+
+    assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.unit
+def test_a_minimum_on_the_floor_needs_no_acceptance(repo: Path, pypi: str) -> None:
+    """The floor itself is supported."""
+    result = _run(repo, pypi, "pytest-homeassistant==2026.11.9", f"{FLOOR}.0", None)
+
+    assert f"older than {FLOOR}," not in result.stderr
 
 
 @pytest.mark.unit

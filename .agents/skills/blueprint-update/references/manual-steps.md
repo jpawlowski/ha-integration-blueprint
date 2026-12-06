@@ -4,6 +4,20 @@ What an integration repository has to do by hand because template sync cannot do
 for the `skipped` list in `.agents/blueprint-update.json`, the date it entered the blueprint, and a check that passes
 once it is done. Run the check from the repository root.
 
+## `blueprint-ha-floor` — 2026-12-06
+
+**Check:** `script/ha-version-sync >/dev/null 2>&1`
+
+`script/ha-version-sync` now checks `hacs.json` against the oldest Home Assistant the synced scripts and agent guidance
+support, 2026.11, the release `pytest-homeassistant` and the synced rules start at. A project already on 2026.11 or
+newer has nothing to do. Below it:
+
+1. Raise `homeassistant` in `hacs.json` to `2026.11.0` or newer — the `pytest-homeassistant` step below says what
+   else that takes.
+2. Or, to stay below it knowingly, set `HA_BLUEPRINT_FLOOR_ACCEPTED = "2026.11"` under `[env]` in
+   `.config/mise/conf.d/project.toml`, which template sync never touches. It names this floor only, so when the
+   blueprint raises it, the check fails again.
+
 ## `project-skills-in-agents` — 2026-11-30
 
 **Check:** `! for d in .agents/skills/*/; do n=$(basename "$d"); case $n in blueprint-* | ha-*) ;; *) grep -q "skills/$n/SKILL.md" AGENTS.md || echo "$n" ;; esac; done | grep -q .`

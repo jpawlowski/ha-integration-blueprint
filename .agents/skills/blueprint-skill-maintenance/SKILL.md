@@ -155,6 +155,16 @@ enough when the change is easy to miss or needs a decision; the entry is what pu
 `script/blueprint-update` watches its files through `WATCHED` in `script/.lib/blueprint_update.py` — extend that list
 when the blueprint starts maintaining another excluded file.
 
+## When the blueprint needs a newer Home Assistant
+
+`BLUEPRINT_FLOOR` in `script/ha-version-sync` is the oldest Home Assistant the synced scripts, skills and instructions
+still work with. Raise it only when a synced change stops working on the current floor — an API that a rule now
+requires, a test fixture an older release lacks — never just because Home Assistant released; Renovate moves the
+blueprint's own minimum. Raise it in that change, with an entry in
+[`blueprint-update/references/manual-steps.md`](../blueprint-update/references/manual-steps.md) whose check is
+`script/ha-version-sync` and which names what needs the new floor. A project below it then gets a failing sync pull
+request that says why, and either raises its minimum or accepts the new floor.
+
 ## After a Home Assistant version bump
 
 `script/ha-version-sync` changes the pinned version; several skills make version-specific claims that may now be
