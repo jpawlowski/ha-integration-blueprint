@@ -820,7 +820,7 @@ check_domain_availability() {
         if [[ -n "$repos" ]]; then
             # This is a weak check - just searches for domain string in repo list
             # It might give false positives but better than nothing
-            if echo "$repos" | grep -qi "$domain"; then
+            if grep -qi "$domain" <<<"$repos"; then
                 print_warning "Domain string found in HACS repository list (might be false positive)"
                 echo "   Manual verification recommended: search for it in Settings > Marketplace or the HACS panel"
             else
@@ -1176,7 +1176,7 @@ replace_in_files() {
     # Replace in each file
     for file in "${files_found[@]}"; do
         # Safety check: Skip binary files (with only ~90 files, this is now fast enough)
-        if ! file "$file" 2>/dev/null | grep -qE "text|JSON|ASCII|Unicode|UTF-8|script|empty"; then
+        if ! grep -qE "text|JSON|ASCII|Unicode|UTF-8|script|empty" <<<"$(file "$file" 2>/dev/null)"; then
             continue
         fi
 
