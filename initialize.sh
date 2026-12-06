@@ -1176,7 +1176,7 @@ replace_in_files() {
     # Replace in each file
     for file in "${files_found[@]}"; do
         # Safety check: Skip binary files (with only ~90 files, this is now fast enough)
-        if ! grep -qE "text|JSON|ASCII|Unicode|UTF-8|script|empty" <<<"$(file "$file" 2>/dev/null)"; then
+        if ! [[ $(file "$file" 2>/dev/null) =~ text|JSON|ASCII|Unicode|UTF-8|script|empty ]]; then
             continue
         fi
 
