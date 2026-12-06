@@ -57,11 +57,9 @@ repos:
         files: ^\.github/workflows/.*\.ya?ml$
         pass_filenames: true
 
-      # Keep HA release train in sync across all three version sources:
-      #   requirements_test.txt (pytest-homeassistant pin)
-      #   hacs.json (homeassistant minimum)
-      #   .devcontainer/.env (HA_VERSION override, if set)
-      # and the Python version mise.toml pins against HA's requires-python
+      # The pytest-homeassistant pin not below the hacs.json minimum, a numeric
+      # .devcontainer/.env HA_VERSION on its train, and mise.toml's Python
+      # against HA's requires-python
       - id: ha-version-sync
         name: Home Assistant release train sync
         entry: ./script/ha-version-sync

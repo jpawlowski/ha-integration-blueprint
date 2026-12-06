@@ -112,7 +112,7 @@ ha_envs_install() {
         uv pip install --requirement requirements_dev.txt || exit 1
 
         log_header "Installing test dependencies"
-        # requirements_test.txt pins the plugin release of the minimum version; another version needs its own.
+        # The pin in requirements_test.txt fits one release, often newer than the minimum; another needs its own.
         if [[ -n $pinned && $pinned != "$version" ]]; then
             printf 'pytest-homeassistant==%s\n' "$version" >"$tmp/override.txt" || exit 1
             if ! uv pip install --requirement requirements_test.txt --override "$tmp/override.txt"; then

@@ -183,6 +183,12 @@
       "addLabels": ["home-assistant"]
     },
     {
+      "description": "The minimum waits until the test environment of the same release can follow it, so the group never raises it alone.",
+      "matchManagers": ["custom.regex"],
+      "matchDepNames": ["homeassistant"],
+      "minimumReleaseAge": "7 days"
+    },
+    {
       "description": "A project decides its own minimum Home Assistant version; script/ha-version-sync only keeps the test pin from falling below it.",
       "matchRepositories": ["!jpawlowski/ha-integration-blueprint"],
       "matchManagers": ["custom.regex"],

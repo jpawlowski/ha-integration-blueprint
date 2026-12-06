@@ -325,11 +325,11 @@ Environment(s)` and `Pin Home Assistant Version (custom Environment)` tasks and 
 
 ## `pytest-homeassistant` — 2026-11-21
 
-**Check:** `! grep -rq pytest_homeassistant_custom_component tests/ && script/ha-version-sync >/dev/null 2>&1`
+**Check:** `! grep -rq pytest_homeassistant_custom_component tests/ && script/ha-version-sync >/dev/null 2>&1 && python3 -c 'import json, sys; sys.exit(tuple(map(int, json.load(open("hacs.json"))["homeassistant"].split(".")[:2])) < (2026, 11))'`
 
 The sync replaces `pytest-homeassistant-custom-component` in `requirements_test.txt` with Home Assistant's own
 `pytest-homeassistant`, which starts at 2026.11. `tests/` and `hacs.json` are not synced, so until this is done
-`script/test` fails on the imports and `script/ha-version-sync` on the release train:
+`script/test` fails on the imports and `script/setup/bootstrap` finds no plugin release for your minimum:
 
 1. Raise `homeassistant` in `hacs.json` to `2026.11.0`. Users on an older Home Assistant get no further updates, so
    name the new minimum in your changelog; it is not a breaking change on its own
