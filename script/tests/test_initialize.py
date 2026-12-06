@@ -250,6 +250,7 @@ def test_invalid_categories_are_rejected(tmp_path: Path, given: str, problem: st
         ("Tibber-Integration", "Tibber"),
         ("smart_home (beta)", "SmartHomeBeta"),
         ("Bob's Energy", "BobsEnergy"),
+        ("Bob’s Energy", "BobsEnergy"),
         ("The Integration", "MyIntegration"),
     ],
 )
