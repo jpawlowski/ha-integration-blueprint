@@ -90,7 +90,7 @@ def identity(read: Reader, paths: list[str], ref: str | None) -> dict[str, str]:
             break
     if "domain" in found:
         where = [ref] if ref else []
-        # git grep -E uses the platform's POSIX regex, which on macOS has no \w or \b; re filters the hits instead.
+        # A fixed string, because git grep -E uses the platform's POSIX regex, which on macOS has no \w or \b.
         hits = git(
             "grep",
             "-h",

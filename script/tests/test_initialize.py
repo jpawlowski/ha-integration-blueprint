@@ -243,13 +243,20 @@ def test_invalid_categories_are_rejected(tmp_path: Path, given: str, problem: st
 
 
 @pytest.mark.unit
-def test_the_namespace_suggestion_drops_filler_words(tmp_path: Path) -> None:
-    """Filler words go whatever their case, also on a Mac, whose sed has no word boundaries."""
-    result = _initialize_function(
-        tmp_path, "2026.11.0", "generate_namespace_from_title", "The Tibber Integration for Prices"
-    )
+@pytest.mark.parametrize(
+    ("title", "namespace"),
+    [
+        ("The Tibber Integration for Prices", "TibberPrices"),
+        ("Tibber-Integration", "Tibber"),
+        ("smart_home (beta)", "SmartHomeBeta"),
+        ("The Integration", "MyIntegration"),
+    ],
+)
+def test_the_namespace_suggestion_drops_filler_words(tmp_path: Path, title: str, namespace: str) -> None:
+    """Filler words go whatever their case or punctuation, also on a Mac, whose sed has no word boundaries."""
+    result = _initialize_function(tmp_path, "2026.11.0", "generate_namespace_from_title", title)
 
-    assert result.stdout == "TibberPrices"
+    assert result.stdout == namespace
 
 
 @pytest.mark.unit
