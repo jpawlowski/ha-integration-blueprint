@@ -6,11 +6,12 @@ once it is done. Run the check from the repository root.
 
 ## `blueprint-ha-floor` — 2026-12-06
 
-**Check:** `script/ha-version-sync >/dev/null 2>&1`
+**Check:** `python3 -c 'import json, sys; sys.exit(tuple(map(int, json.load(open("hacs.json"))["homeassistant"].split(".")[:2])) < (2026, 11))' || grep -qsE '^HA_BLUEPRINT_FLOOR_ACCEPTED *= *"2026\.11"' .config/mise/conf.d/project.toml`
 
 `script/ha-version-sync` now checks `hacs.json` against the oldest Home Assistant the synced scripts and agent guidance
-support, 2026.11, the release `pytest-homeassistant` and the synced rules start at. A project already on 2026.11 or
-newer has nothing to do. Below it:
+support, 2026.11. What needs it: the `pytest-homeassistant` fixtures, which start at 2026.11, and the synced skills and
+instructions, which describe the 2026.11 APIs — `async_setup_entry` and its siblings returning nothing, the `native_`
+temperature names. A project already on 2026.11 or newer has nothing to do. Below it:
 
 1. Raise `homeassistant` in `hacs.json` to `2026.11.0` or newer — the `pytest-homeassistant` step below says what
    else that takes.
@@ -357,7 +358,8 @@ The sync replaces `pytest-homeassistant-custom-component` in `requirements_test.
 6. Run `script/setup/bootstrap`, which rebuilds the virtual environment for the new Home Assistant version, then
    `script/test`.
 
-To stay below 2026.11 instead, record this step as skipped and keep the old pin as
+To stay below 2026.11 instead, record this step as skipped, accept the floor as the `blueprint-ha-floor` step above
+says, and keep the old pin as
 [`CUSTOMIZATION.md`](../../../../docs/development/CUSTOMIZATION.md#staying-on-an-older-home-assistant-version)
 describes — including the 2026.11 APIs from the synced skills that such a repository must not adopt.
 

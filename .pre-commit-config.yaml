@@ -57,14 +57,14 @@ repos:
         files: ^\.github/workflows/.*\.ya?ml$
         pass_filenames: true
 
-      # The pytest-homeassistant pin not below the hacs.json minimum, a numeric
-      # .devcontainer/.env HA_VERSION on its train, and mise.toml's Python
-      # against HA's requires-python
+      # The pytest-homeassistant pin not below the hacs.json minimum, the minimum
+      # not below the blueprint's floor, a numeric .devcontainer/.env HA_VERSION
+      # on its train, and mise.toml's Python against HA's requires-python
       - id: ha-version-sync
         name: Home Assistant release train sync
         entry: ./script/ha-version-sync
         language: system
-        files: ^(hacs\.json|requirements_test\.txt|\.devcontainer/\.env|mise\.toml|pyproject\.toml)$
+        files: ^(hacs\.json|requirements_test\.txt|\.devcontainer/\.env|\.config/mise/conf\.d/project\.toml|mise\.toml|pyproject\.toml)$
         pass_filenames: false
 
       # Secrets in the staged changes, with the rules in .betterleaks.toml

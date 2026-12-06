@@ -38,6 +38,7 @@ import json
 import os
 import re
 import sys
+import tomllib
 import urllib.request
 from pathlib import Path
 
@@ -170,19 +171,19 @@ if env_ha is not None and release_train(env_ha) != hacs_train:
     )
 project_file = Path(".config/mise/conf.d/project.toml")
 accepted = ""
-if project_file.exists() and (
-    am := re.search(
-        r'^HA_BLUEPRINT_FLOOR_ACCEPTED\s*=\s*"([^"]*)"', project_file.read_text(encoding="utf-8"), re.MULTILINE
-    )
-):
-    accepted = am.group(1).strip()
+if project_file.exists():
+    try:
+        project_env = tomllib.loads(project_file.read_text(encoding="utf-8")).get("env", {})
+    except tomllib.TOMLDecodeError as err:
+        fail(f"{project_file} is not valid TOML: {err}")
+    accepted = str(project_env.get("HA_BLUEPRINT_FLOOR_ACCEPTED", "")).strip()
 if version_tuple(hacs_train) < version_tuple(BLUEPRINT_FLOOR) and accepted != BLUEPRINT_FLOOR:
     problems.append(
         f"hacs.json names Home Assistant {hacs_ha}, older than {BLUEPRINT_FLOOR}, the oldest version the blueprint's "
         f"synced scripts and agent guidance support. Raise the minimum to {BLUEPRINT_FLOOR}.0 or newer, or stay below "
         f'it knowingly with HA_BLUEPRINT_FLOOR_ACCEPTED = "{BLUEPRINT_FLOOR}" under [env] in '
-        f"{project_file}. What needs the floor: "
-        ".agents/skills/blueprint-update/references/manual-steps.md."
+        f"{project_file}. What needs the floor: the newest entry about it in "
+        ".agents/skills/blueprint-update/references/manual-steps.md (blueprint-ha-floor and later)."
     )
 if problems:
     lines = "\n".join(f"  {name}: {ver} (train {t})" for name, (ver, t) in sources.items())

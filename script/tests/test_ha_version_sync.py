@@ -17,8 +17,11 @@ FLOOR_MATCH = re.search(
 )
 assert FLOOR_MATCH is not None
 FLOOR = FLOOR_MATCH[1]
-BELOW_FLOOR = f"{int(FLOOR_MATCH[2]) - 1}.12.0"
+_year, _month = (int(part) for part in FLOOR.split("."))
+BELOW_FLOOR = f"{_year}.{_month - 1}.0" if _month > 1 else f"{_year - 1}.12.0"
+FLOOR_PIN = f"pytest-homeassistant=={FLOOR}.9"
 RELEASES = {
+    ("homeassistant", f"{FLOOR}.9"): {"requires_python": ">=3.14.2"},
     ("homeassistant", "2026.11.9"): {"requires_python": ">=3.14.2"},
     ("homeassistant", "2026.10.4"): {"requires_python": ">=3.14.2"},
     ("pytest-homeassistant-custom-component", "0.13.375"): {"requires_dist": ["homeassistant==2026.10.4"]},
@@ -143,7 +146,7 @@ def test_ha_version_in_the_env_file_follows_the_minimum(repo: Path, pypi: str, e
 @pytest.mark.parametrize("accepted", [None, "", "2020.1"])
 def test_a_minimum_below_the_blueprint_floor_fails(repo: Path, pypi: str, accepted: str | None) -> None:
     """Below the floor fails unless the project accepted exactly this floor, so a raised floor asks again."""
-    result = _run(repo, pypi, "pytest-homeassistant==2026.11.9", BELOW_FLOOR, accepted)
+    result = _run(repo, pypi, FLOOR_PIN, BELOW_FLOOR, accepted)
 
     assert result.returncode == 1
     assert f"older than {FLOOR}" in result.stderr
@@ -153,7 +156,7 @@ def test_a_minimum_below_the_blueprint_floor_fails(repo: Path, pypi: str, accept
 @pytest.mark.unit
 def test_the_accepted_floor_lets_a_lower_minimum_pass(repo: Path, pypi: str) -> None:
     """A project that accepted the current floor keeps its older minimum."""
-    result = _run(repo, pypi, "pytest-homeassistant==2026.11.9", BELOW_FLOOR, FLOOR)
+    result = _run(repo, pypi, FLOOR_PIN, BELOW_FLOOR, FLOOR)
 
     assert result.returncode == 0, result.stderr
 
@@ -161,9 +164,9 @@ def test_the_accepted_floor_lets_a_lower_minimum_pass(repo: Path, pypi: str) -> 
 @pytest.mark.unit
 def test_a_minimum_on_the_floor_needs_no_acceptance(repo: Path, pypi: str) -> None:
     """The floor itself is supported."""
-    result = _run(repo, pypi, "pytest-homeassistant==2026.11.9", f"{FLOOR}.0", None)
+    result = _run(repo, pypi, FLOOR_PIN, f"{FLOOR}.0", None)
 
-    assert f"older than {FLOOR}," not in result.stderr
+    assert result.returncode == 0, result.stderr
 
 
 @pytest.mark.unit
