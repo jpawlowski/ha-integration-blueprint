@@ -177,7 +177,7 @@ if project_file.exists():
     except tomllib.TOMLDecodeError as err:
         fail(f"{project_file} is not valid TOML: {err}")
     value = project_env.get("HA_BLUEPRINT_FLOOR_ACCEPTED") if isinstance(project_env, dict) else None
-    accepted = value.strip() if isinstance(value, str) else ""
+    accepted = value if isinstance(value, str) else ""
 if version_tuple(hacs_train) < version_tuple(BLUEPRINT_FLOOR) and accepted != BLUEPRINT_FLOOR:
     problems.append(
         f"hacs.json names Home Assistant {hacs_ha}, older than {BLUEPRINT_FLOOR}, the oldest version the blueprint's "
