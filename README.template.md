@@ -55,7 +55,7 @@ Uncomment and customize these badges if you want to use them:
 
 ### Step 1: Install the Integration
 
-**Prerequisites:** Home Assistant 2026.11 or newer, which has the Marketplace built in (**Settings** → **Marketplace**).
+**Prerequisites:** Home Assistant 2026.12 or newer, which has the Marketplace built in (**Settings** → **Marketplace**).
 
 In the Marketplace, open this repository and select **Download**. It loads right away, without a restart.
 
