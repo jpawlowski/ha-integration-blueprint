@@ -141,8 +141,10 @@ Every agent runs [`session-start.sh`](../../.agents/hooks/session-start.sh) when
 without the dev container. Only one step runs in front of the session: in a Claude Code cloud session, which starts
 on a fresh machine each time, it installs the agent plugins (seconds, at most two minutes), because the session reads
 its skills once; then it runs `script/setup/bootstrap` in the background, which installs mise from its GitHub release
-(checksum-verified). Everywhere else it checks the tools [`mise.toml`](../../mise.toml) pins in the background, updates
-plugins whose pin moved, and reports a checkout that still needs `script/setup/bootstrap`. Both scripts record their state, with the PID, in
+(checksum-verified). Everywhere else a checkout without a venv — each new worktree an agent opens on your machine —
+runs `script/setup/bootstrap` in the background for that checkout alone, never the main checkout of a worktree: each
+worktree resolves its own `.venv` and keeps its own active Home Assistant environment. A checkout that is set up gets
+the tools [`mise.toml`](../../mise.toml) pins checked in the background and plugins whose pin moved updated. Both scripts record their state, with the PID, in
 `.local/<script>.status`, so a run in progress is waited for and a dead one is not mistaken for it. Every later command
 of the session applies `mise env` — the pinned tools and the Home Assistant venv; OpenCode has no session-start event,
 so its plugin runs the script when it loads and applies `mise env` to every shell. Codex cloud builds its environment from the repository; `AGENTS.md` names the setup script it should
