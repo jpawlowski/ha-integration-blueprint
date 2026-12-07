@@ -198,9 +198,16 @@ Then customize the API client in [`api/client.py`](custom_components/ha_integrat
 
 Creating a custom integration from scratch means figuring out config flows, coordinators, entity platforms, error handling, and modern Python patterns. This blueprint gives you a working foundation so you can focus on your specific device or service.
 
+A coding agent can read the Home Assistant developer documentation by itself — it is published for exactly that. So why a template? Because the Marketplace checks whether an integration is _installable_, not whether it is any good, and the Integration Quality Scale defines no tier for custom integrations at all. Nobody grades them. What this repository adds to a capable agent is not knowledge but constraints: a decided architecture, gates that exit non-zero, rules that load the moment a file is opened, and deprecation facts checked against the installed Home Assistant rather than against a blog post.
+
+The other half is the environment those constraints need. One pinned toolchain for the dev container, CI, your machine and an agent's cloud session; every gate a single command that sets itself up; a running Home Assistant the agent reads with `script/ha` instead of asking you to look in the UI; several Home Assistant versions side by side. That is the work somebody does once per project, and an agent asked to do it from scratch does it differently every time.
+
+Together they move the skill this needs from "can write a Home Assistant integration" to "can read a diff and run the gates" — which is a long way down, and still not nothing: the diff is yours to review before anybody else installs it. The longer argument, with its sources and with the cases where this template is the wrong answer, is in [Why this blueprint](docs/blueprint/WHY.md).
+
 **What makes this blueprint different:**
 
 - ✅ **Core-aligned development**: Follows Home Assistant Core patterns and tooling conventions
+- ✅ **Quality Scale as a yardstick**: The scale defines no tier for custom integrations, so this blueprint holds a project to Silver or Gold anyway — type hints, async I/O, actions registered in `async_setup()`, redacted diagnostics, device info — and `script/architecture-check` plus the `haci-quality-review` skill check what a tool can check — see [Why this blueprint](docs/blueprint/WHY.md)
 - ✅ **Future-proof**: Compatible with Home Assistant 2026.12+ (including latest breaking changes)
 - ✅ **Modern Python**: Built for Python 3.14+ with `asyncio.timeout` (no deprecated `async_timeout`)
 - ✅ **Fast tooling**: Uses [uv](https://github.com/astral-sh/uv) for lightning-fast dependency management, and [mise](https://mise.jdx.dev) pins Python and every command-line tool to one version for the dev container, CI and your own machine
@@ -216,7 +223,7 @@ Creating a custom integration from scratch means figuring out config flows, coor
 - ✅ **Sparing with CI minutes**: Draft pull requests run nothing, fork pull requests wait for your approval, and a merge does not repeat checks the pull request already passed
 - ✅ **Release ready**: Automated release workflow (Release Please) + AI-assisted release notes via `script/release-notes` — see [Release Guide](docs/development/RELEASE.md)
 
-By having a common structure, it's easier for developers to help each other and for users to understand integrations. This blueprint stays close to how Home Assistant Core itself is developed, making it easier to contribute to Core later or migrate your integration.
+By having a common structure, it's easier for developers to help each other and for users to understand integrations. This blueprint stays close to how Home Assistant Core itself is developed — which since December 2026 is a matter of quality rather than a migration path: Core no longer accepts new integrations, so an integration published through the Marketplace is the destination rather than a waiting room.
 
 **Credits:** This blueprint is inspired by and builds upon [ludeeus/integration_blueprint](https://github.com/ludeeus/integration_blueprint). Thank you ludeeus for creating the original foundation!
 
