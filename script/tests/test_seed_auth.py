@@ -44,6 +44,22 @@ def test_a_fresh_config_gets_an_owner_a_password_and_a_token(tmp_path: Path) -> 
 
 
 @pytest.mark.unit
+@pytest.mark.parametrize(
+    ("tz", "time_zone", "country"),
+    [("Europe/Berlin", "Europe/Berlin", "DE"), (":America/New_York", "America/New_York", "US"), ("UTC", "UTC", None)],
+)
+def test_the_location_step_follows_the_host_time_zone(
+    tmp_path: Path, tz: str, time_zone: str, country: str | None
+) -> None:
+    """A fresh instance raises no "country not configured" repair when the machine's time zone names a country."""
+    result = _seed(tmp_path, TZ=tz)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    core = _store(tmp_path, "core.config")
+    assert (core["time_zone"], core["country"]) == (time_zone, country)
+
+
+@pytest.mark.unit
 def test_an_existing_user_is_never_joined_by_a_dev_account(tmp_path: Path) -> None:
     """A config directory someone onboarded keeps its accounts; only the token is minted for its owner."""
     assert _seed(tmp_path, HA_DEV_USER="alice").returncode == 0
