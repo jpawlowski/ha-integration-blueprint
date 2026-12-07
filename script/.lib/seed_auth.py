@@ -21,8 +21,9 @@ calls (`HassAuthProvider.async_add_auth`, `AuthManager.async_create_user`,
 `config/.storage/dev_password`, and marks the onboarding steps done. The
 onboarding's location step is filled from the machine this runs on: its time
 zone (`TZ`, else `/etc/localtime`, else UTC) and the country tzdata assigns that
-zone, so Home Assistant raises no "country not configured" repair. A config
-directory that already has any user is never given another one.
+zone. Only a zone with a country spares the "country not configured" repair; a
+UTC host, as the dev container is by default, still gets it. A config directory
+that already has any user is never given another one.
 
 Called by `script/setup/seed-auth`, which maps the exit codes below onto the
 project's logging helpers.
