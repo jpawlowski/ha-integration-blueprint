@@ -27,12 +27,14 @@ This blueprint is designed to work with **Home Assistant 2026.12+** and includes
 
 ## Getting Started - Creating Your Integration
 
-Ready to create your own Home Assistant integration? **First, create your own repository from this template**, then choose one of two development options:
+Ready to create your own Home Assistant integration? **First, create your own repository from this template**, then pick how you want to work:
 
-- **Option 1: GitHub Codespaces** ☁️ - Develop in the cloud (browser-based, zero install, recommended for beginners)
-- **Option 2: Local DevContainer** 💻 - Develop on your machine (requires Docker + VS Code)
+- **Option 1: An AI coding agent** 🤖 - Describe your device and let the agent do the setup, the scaffolding and the checks (recommended; this repository is built for it)
+- **Option 2: GitHub Codespaces** ☁️ - Develop in the cloud, in your browser, nothing installed locally
+- **Option 3: Local DevContainer** 💻 - Develop on your machine (requires Docker + VS Code)
+- **Option 4: Without a dev container** 🧑‍💻 - Your own Python and tools, no Docker
 
-Both options use the same DevContainer setup, so your code and workflow are identical!
+Options 2 and 3 use the same DevContainer setup, so your code and workflow are identical. Option 1 works in any of them, and in an agent's own cloud session.
 
 ### Step 0: Create Your Repository First! 🎯
 
@@ -74,9 +76,47 @@ Verify: custom_components/<domain>/ exists, manifest.json correct, README.md upd
 The agent reads `AGENTS.md` for guidance and runs `./script/check` for validation.
 Its pull request is a draft: review the diff and accurately document automated and real-device testing before merging.
 
-**Manual initialization?** Continue with Option 1 or Option 2 below.
+**Prefer to drive it yourself?** Continue with Option 2 or Option 3 below.
 
-### Option 1: GitHub Codespaces (Recommended for Beginners) ☁️
+### Option 1: An AI Coding Agent (Recommended) 🤖
+
+Tell an agent what your device or service does and let it carry out the initialisation, write the integration and run
+the checks. This is the path the repository is built around: `AGENTS.md` holds the rules, the agent skills hold the
+procedures, and the `script/*` gates fail when something is wrong — so the agent has something to check its own work
+against instead of only its own judgement.
+
+**Claude Code is the best supported**, for a mechanical reason rather than a preference: the per-file rule files under
+`.agents/instructions/` load **by themselves** the moment an agent reads a file they govern — in Claude Code through
+their `paths` key, in GitHub Copilot and VS Code through `applyTo`. Codex and OpenCode have no file-triggered
+mechanism, so there the matching rules file has to be opened by hand. Claude Code is also the one that runs a cloud
+session which sets itself up through the session-start hook, and whose plugin source is pinned to a moving major tag.
+
+All four are configured here — Claude Code, GitHub Copilot (VS Code and CLI), Codex CLI and OpenCode — and which file
+configures what is in the [agent configuration matrix](docs/development/AI_AGENTS.md#agent-configuration-matrix-vendor-supported).
+
+1. **Open your new repository with your agent.** Claude Code runs in the browser at
+   [claude.ai/code](https://claude.ai/code), in its desktop app and as a CLI; the others through their own entry
+   points. No Docker, no local checkout and no VS Code are needed for the cloud sessions.
+2. **Let the setup finish.** The session-start hook installs the agent plugins, then mise and the project bootstrap in
+   the background. It is ready when `.local/bootstrap.status` reads `done`; `.local/bootstrap.log` shows the progress
+   and, on `failed`, the reason. Your agent knows to wait for this.
+3. **Say what you are building** — the device or service, how it is reached, what you want to see in Home Assistant.
+   The agent runs `./initialize.sh` unattended with your values and continues with the scaffolding skill. It will ask
+   about the parts only you can answer, in plain language rather than Home Assistant's vocabulary.
+4. **Review the diff.** Its pull request is a draft; `script/lint`, `script/type-check`, `script/hassfest` and
+   `script/test` run locally and again in CI, and the pull request records what was and was not verified.
+
+A cloud session has no browser for Home Assistant's own interface, which matters less than it sounds: `script/ha`
+reads the running test instance directly — did the config entry load, what do the entities show, the diagnostics, the
+log, and walking a config flow step by step — so you are never asked to look something up in the UI and read it back.
+
+> [!NOTE]
+> This lowers what you need to know; it does not remove it. The gates catch what a tool can catch, and the diff is
+> still yours to read before anybody else installs the result. See
+> [Why this blueprint](docs/blueprint/WHY.md) for where that line runs, and
+> [`AI_POLICY.md`](AI_POLICY.md) for what the project expects you to state about review and testing.
+
+### Option 2: GitHub Codespaces ☁️
 
 Develop directly in your browser without installing anything locally!
 
@@ -98,7 +138,7 @@ Develop directly in your browser without installing anything locally!
 > [!TIP]
 > Codespaces gives you **60 hours/month free** for personal accounts. When you start Home Assistant (`script/develop`), port 8123 forwards automatically. The setup script removes itself after initialization. See the [Codespaces Development Guide](docs/development/CODESPACES.md) for more details.
 
-### Option 2: Local Development with VS Code
+### Option 3: Local Development with VS Code
 
 If you prefer working on your local machine (requires Docker + VS Code):
 
@@ -171,7 +211,7 @@ You'll need these installed locally:
 > [!NOTE]
 > Both Codespaces and local DevContainer provide the exact same experience. After the container is ready, run `./initialize.sh` to customize your integration. The only difference is where the container runs (GitHub's cloud vs. your machine).
 
-### Option 3: Without a Dev Container 🧑‍💻
+### Option 4: Without a Dev Container 🧑‍💻
 
 Claude Code, Codex, OpenCode or GitHub Copilot can work on the repository directly — on your machine or in their
 cloud environments. When a session starts, the agent's hook prepares the checkout: in a Claude Code cloud session it
