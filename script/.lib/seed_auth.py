@@ -41,7 +41,6 @@ import secrets
 import sys
 import tempfile
 from typing import TYPE_CHECKING
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from ha_cli.instance import CONFIG_DIR, LOCK_FILE
 
@@ -56,6 +55,7 @@ from homeassistant.const import __version__ as HA_VERSION
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr, entity_registry as er, issue_registry as ir
 from homeassistant.helpers.storage import Store
+from homeassistant.util import dt as dt_util
 
 if TYPE_CHECKING:
     from collections.abc import Generator
@@ -172,26 +172,20 @@ def host_time_zone() -> str:
     localtime = Path("/etc/localtime")
     if localtime.is_symlink():
         candidates.append(str(localtime.readlink()).rpartition("zoneinfo/")[2])
-    for name in filter(None, candidates):
-        try:
-            ZoneInfo(name)
-        except ZoneInfoNotFoundError, ValueError:
-            continue
-        return name
-    return "UTC"
+    return next((name for name in candidates if name and dt_util.get_time_zone(name)), "UTC")
 
 
 def country_of(time_zone: str) -> str | None:
     """Return the ISO 3166 country tzdata's zone.tab assigns to time_zone, if any."""
     try:
-        table = files("tzdata.zoneinfo").joinpath("zone.tab").read_text(encoding="utf-8")
-    except ModuleNotFoundError, OSError:
+        try:
+            table = files("tzdata.zoneinfo").joinpath("zone.tab").read_text(encoding="utf-8")
+        except ModuleNotFoundError:
+            table = Path("/usr/share/zoneinfo/zone.tab").read_text(encoding="utf-8")
+    except OSError:
         return None
-    for line in table.splitlines():
-        fields = line.split("\t")
-        if not line.startswith("#") and len(fields) > 2 and fields[2] == time_zone:
-            return fields[0]
-    return None
+    rows = (line.split("\t") for line in table.splitlines() if not line.startswith("#"))
+    return next((row[0] for row in rows if row[2] == time_zone), None)
 
 
 async def create_owner(hass: HomeAssistant, username: str) -> User:
