@@ -3,6 +3,6 @@
   "zip_release": true,
   "filename": "ha_integration_domain.zip",
   "hide_default_branch": true,
-  "homeassistant": "2026.11.0",
+  "homeassistant": "2026.12.0",
   "hacs": "2.0.5"
 }

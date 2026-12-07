@@ -4,7 +4,7 @@ This guide will help you install and set up the Integration Blueprint custom int
 
 ## Prerequisites
 
-- Home Assistant 2026.11.0 or newer
+- Home Assistant 2026.12.0 or newer
 - Network connectivity to [external service/device]
 
 ## Installation

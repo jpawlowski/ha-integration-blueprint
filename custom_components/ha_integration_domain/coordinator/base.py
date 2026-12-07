@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Any
 
 from custom_components.ha_integration_domain.api import (
     IntegrationBlueprintApiClientAuthenticationError,
+    IntegrationBlueprintApiClientCommunicationError,
     IntegrationBlueprintApiClientError,
     IntegrationBlueprintApiClientRateLimitError,
 )
@@ -15,7 +16,7 @@ from custom_components.ha_integration_domain.const import (
     LOGGER,
 )
 from homeassistant.exceptions import ConfigEntryAuthFailed
-from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed, UpdateFailedUnreachable
 
 if TYPE_CHECKING:
     from custom_components.ha_integration_domain.data import IntegrationBlueprintConfigEntry
@@ -50,6 +51,8 @@ class IntegrationBlueprintDataUpdateCoordinator(DataUpdateCoordinator[dict[str, 
 
         Raises:
             ConfigEntryAuthFailed: If the credentials were rejected; triggers reauth.
+            UpdateFailedUnreachable: If nothing answered, which Home Assistant logs as information rather than an
+                error.
             UpdateFailed: If the fetch failed for any other reason; after a rate limit, it carries the wait the API
                 asked for.
 
@@ -66,6 +69,11 @@ class IntegrationBlueprintDataUpdateCoordinator(DataUpdateCoordinator[dict[str, 
                 translation_domain=DOMAIN,
                 translation_key="update_failed",
                 retry_after=self._bounded_retry_after(exception.retry_after),
+            ) from exception
+        except IntegrationBlueprintApiClientCommunicationError as exception:
+            raise UpdateFailedUnreachable(
+                translation_domain=DOMAIN,
+                translation_key="update_failed",
             ) from exception
         except IntegrationBlueprintApiClientError as exception:
             raise UpdateFailed(
