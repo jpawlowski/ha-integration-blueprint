@@ -92,14 +92,35 @@ def test_missing_cwd_does_not_block(tmp_path: Path, system_path: str) -> None:
 
 
 @pytest.mark.unit
-def test_local_session_reports_missing_environment(repository: Path, tmp_path: Path, system_path: str) -> None:
-    """On a local machine the hook tells the agent to bootstrap instead of doing it unasked."""
+def test_local_session_bootstraps_a_checkout_without_venv(repository: Path, tmp_path: Path, system_path: str) -> None:
+    """A new worktree on a local machine sets itself up in the background, and the agent is told to say so."""
+    _stub(repository, "toolchain", "touch .local/toolchain-ran")
     env_file = tmp_path / "claude-env"
     result = _run(repository, tmp_path, system_path, CLAUDE_ENV_FILE=str(env_file))
     assert result.returncode == 0
-    assert "Run script/setup/bootstrap" in result.stdout
-    assert not (repository / ".local" / "ha-venv").exists()
+    assert "being set up in the background" in result.stdout
+    assert "Tell the developer" in result.stdout
     assert "mise env -s bash" in env_file.read_text(encoding="utf-8")
+    _wait_for(_reads(repository / ".local" / "bootstrap.status", "done"))
+    assert (repository / ".local" / "ha-venv" / "bin" / "activate").exists()
+    assert not (repository / ".local" / "toolchain-ran").exists()
+
+    again = _run(repository, tmp_path, system_path)
+    assert again.stdout == ""
+
+
+@pytest.mark.unit
+def test_local_failed_bootstrap_is_reported_not_retried(repository: Path, tmp_path: Path, system_path: str) -> None:
+    """A bootstrap that failed would fail again every session; the agent gets the log instead."""
+    _stub(repository, "bootstrap", "touch .local/bootstrap-ran")
+    _status(repository, "bootstrap", "failed")
+
+    result = _run(repository, tmp_path, system_path)
+
+    assert "script/setup/bootstrap failed" in result.stdout
+    assert ".local/bootstrap.log" in result.stdout
+    time.sleep(0.5)
+    assert not (repository / ".local" / "bootstrap-ran").exists()
 
 
 @pytest.mark.unit
@@ -169,19 +190,20 @@ def test_running_bootstrap_is_not_started_twice(repository: Path, tmp_path: Path
         finally:
             bootstrap.kill()
     assert "already running" in result.stdout
-    assert "Run script/setup/bootstrap" not in result.stdout
+    assert "being set up in the background" not in result.stdout
 
 
 @pytest.mark.unit
 def test_dead_run_does_not_count_as_running(repository: Path, tmp_path: Path, system_path: str) -> None:
-    """A status left at running by a process that is gone does not hide a missing environment."""
+    """A status left at running by a process that is gone is a failed run, not one to wait for."""
     with subprocess.Popen(["true"]) as finished:
         finished.wait()
     _status(repository, "bootstrap", "running", finished.pid)
 
     result = _run(repository, tmp_path, system_path)
 
-    assert "Run script/setup/bootstrap" in result.stdout
+    assert "script/setup/bootstrap failed" in result.stdout
+    assert "already running" not in result.stdout
 
 
 @pytest.mark.unit

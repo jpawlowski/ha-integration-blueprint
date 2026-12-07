@@ -265,8 +265,10 @@ its plugin:
   (`false` under `enabledPlugins` in `.claude/settings.local.json`), work their own way. Otherwise, in Claude Code, read
   its `SKILL.md` under `~/.claude/plugins/marketplaces/*/plugins/*/skills/` and follow it — a cloud session never adds
   it to the list later, and a local one only in its first moments.
-- **On someone's own machine** it installs the pinned tools when mise is present and only reports a checkout that still
-  needs `script/setup/bootstrap`. Run that yourself when the report comes — never install mise there unasked.
+- **On someone's own machine** a checkout without a venv — every new worktree an agent opens — runs
+  `script/setup/bootstrap` in the background for that checkout alone; tell the developer it runs, and wait for
+  `.local/bootstrap.status` to read `done` as in the cloud. A checkout already set up only gets the pinned tools
+  checked. A failed bootstrap is reported, not retried — fix it and run it again. Never install mise there unasked.
 - **In Codex cloud**, whose environment asks for a setup script, the script is `script/setup/codex-cloud`. Nothing
   else needs configuring.
 

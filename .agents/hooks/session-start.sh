@@ -12,9 +12,10 @@
 #   - In a cloud session (CLAUDE_CODE_REMOTE=true), which starts on a fresh machine every time, it first installs the
 #     agent plugins, in the foreground because a plugin installed later reaches no session on that machine, then runs
 #     script/setup/bootstrap — mise, the pinned tools, Home Assistant and the test dependencies.
-#   - Anywhere else — the dev container included, where VS Code runs it for every new agent session — it runs
-#     script/setup/toolchain, which installs mise only where the environment belongs to the project, and tells the
-#     agent when the checkout still needs script/setup/bootstrap, without running that unasked. When the agent
+#   - Anywhere else — the dev container included, where VS Code runs it for every new agent session — a checkout
+#     without a venv that no bootstrap is running or has failed in, such as each new worktree an agent opens, runs
+#     script/setup/bootstrap for this checkout alone, never the main checkout of a worktree. Otherwise it runs
+#     script/setup/toolchain, which installs mise only where the environment belongs to the project. When the agent
 #     plugins this checkout installed fell behind the pin, it brings them up to date in the background, and it says
 #     when the haci rules files are older than the release the pinned major tag points at.
 #
@@ -135,6 +136,21 @@ if [[ ${CLAUDE_CODE_REMOTE:-} == "true" ]]; then
     exit 0
 fi
 
+if [[ -x script/haci-vendor ]] && rules="$(python3 script/.lib/haci_vendor.py --behind 2>/dev/null)"; then
+    echo "The ${rules#the }. The haci Rules Update workflow opens a pull request for them each week;" \
+        "script/haci-vendor copies them now, when a task depends on the newer rules."
+fi
+
+# Bootstrap runs the toolchain and installs the agent plugins itself. A failed run is reported below, not retried.
+if [[ $have_venv -eq 0 && $bootstrap != "running" && $bootstrap != "failed" ]]; then
+    in_background bootstrap
+    echo "This checkout has no development environment yet, so it is being set up in the background (mise's pinned" \
+        "tools, Home Assistant and its test dependencies; several minutes). Tell the developer that this setup runs." \
+        ".local/bootstrap.status reads running, done or failed, and .local/bootstrap.log has the progress. Wait for" \
+        "done before running script/test, script/lint, script/type-check or script/develop."
+    exit 0
+fi
+
 toolchain="$(run_state toolchain)"
 if [[ $toolchain == "failed" ]]; then
     echo "The last run of script/setup/toolchain failed; .local/toolchain.log says why."
@@ -151,10 +167,6 @@ if [[ $bootstrap != "running" && "$(run_state agent-plugins)" != "running" && -x
         "script/setup/agent-plugins is updating them in the background (.local/agent-plugins.log). Skills of the" \
         "pinned release load from the next session on."
 fi
-if [[ -x script/haci-vendor ]] && rules="$(python3 script/.lib/haci_vendor.py --behind 2>/dev/null)"; then
-    echo "The ${rules#the }. The haci Rules Update workflow opens a pull request for them each week;" \
-        "script/haci-vendor copies them now, when a task depends on the newer rules."
-fi
 
 if [[ $have_venv -eq 0 ]]; then
     if [[ $bootstrap == "running" ]]; then
@@ -162,8 +174,9 @@ if [[ $have_venv -eq 0 ]]; then
             "for .local/bootstrap.status to read done instead of starting it again before running script/test," \
             "script/lint, script/type-check or script/develop."
     else
-        echo "This checkout has no development environment yet. Run script/setup/bootstrap (several minutes) before" \
-            "script/test, script/lint, script/type-check or script/develop."
+        echo "The last run of script/setup/bootstrap failed and this checkout has no development environment yet;" \
+            ".local/bootstrap.log says why. Fix it and run script/setup/bootstrap again before script/test," \
+            "script/lint, script/type-check or script/develop."
     fi
 elif [[ $bootstrap == "failed" ]]; then
     echo "The last run of script/setup/bootstrap failed; .local/bootstrap.log says why."
