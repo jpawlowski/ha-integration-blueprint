@@ -28,6 +28,23 @@
 
 set -euo pipefail
 
+bash_too_old() {
+    ((BASH_VERSINFO[0] < 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] < 4)))
+}
+
+# The agents start this hook as `bash <file>`, which on a Mac with /bin ahead of Homebrew in PATH is bash 3.2. Re-exec
+# before stdin is read, so the payload passes through untouched; the guard and the candidate's own check cannot loop.
+if bash_too_old && [[ -z ${SESSION_START_BASH_REEXEC:-} ]]; then
+    for candidate in /opt/homebrew/bin/bash /usr/local/bin/bash; do
+        [[ -x $candidate ]] || continue
+        # shellcheck disable=SC2016 # the candidate expands this itself, to report its own version
+        "$candidate" -c 'exit $((BASH_VERSINFO[0] < 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] < 4)))' ||
+            continue
+        # shellcheck disable=SC2093 # replacing this shell is the point; nothing after it should run
+        SESSION_START_BASH_REEXEC=1 exec "$candidate" "$0" "$@"
+    done
+fi
+
 manual=0
 dir=""
 if [[ -t 0 ]]; then
@@ -61,9 +78,9 @@ if [[ ! -x script/setup/bootstrap ]]; then
     exit 0
 fi
 
-if ((BASH_VERSINFO[0] < 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] < 4))); then
-    echo "The scripts under script/ need bash 4.4 or newer, and the bash on PATH is $BASH_VERSION;" \
-        "on macOS, brew install bash and put /opt/homebrew/bin before /bin in PATH."
+if bash_too_old; then
+    echo "The scripts under script/ need bash 4.4 or newer, the bash running this hook is $BASH_VERSION, and" \
+        "/opt/homebrew/bin/bash and /usr/local/bin/bash hold no newer one; on macOS, brew install bash."
     exit 0
 fi
 
@@ -71,6 +88,9 @@ fi
 source script/.lib/output.sh
 
 if [[ -n ${CLAUDE_ENV_FILE:-} ]]; then
+    # A worktree under <main checkout>/.claude/worktrees/ sits below the main checkout, whose mise.toml and possibly
+    # dangling .venv mise reads as well. The ceiling is exclusive, so this checkout's own config is the last one.
+    printf 'export MISE_CEILING_PATHS=%q\n' "$(dirname "$top")" >>"$CLAUDE_ENV_FILE"
     # shellcheck disable=SC2016 # expands when the agent reads the file, before each command
     echo 'PATH="$HOME/.local/bin:$PATH"; eval "$(MISE_HIDE_UPDATE_WARNING=1 mise env -s bash 2>/dev/null)"' \
         >>"$CLAUDE_ENV_FILE"

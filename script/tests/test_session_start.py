@@ -13,6 +13,7 @@ import pytest
 
 ROOT = Path(__file__).parents[2]
 HOOK = ROOT / ".agents" / "hooks" / "session-start.sh"
+CURRENT_BASH_CANDIDATES = ("/opt/homebrew/bin/bash", "/usr/local/bin/bash")
 SETUP_STUB = "#!/usr/bin/env bash\nset -euo pipefail\nsource script/.lib/output.sh\ntrack_run {name}\n{body}\n"
 
 
@@ -56,11 +57,13 @@ def _environment(home: Path, path: str, **env: str) -> dict[str, str]:
     return {"HOME": str(home), "PATH": path, "MISE_DATA_DIR": str(home / "mise"), "LANG": "C.UTF-8", **env}
 
 
-def _run(cwd: Path | None, home: Path, path: str, **env: str) -> subprocess.CompletedProcess[str]:
+def _run(
+    cwd: Path | None, home: Path, path: str, *, shell: str = "bash", **env: str
+) -> subprocess.CompletedProcess[str]:
     """Run the hook with a SessionStart payload and an environment free of the dev container's markers."""
     payload = json.dumps({"hook_event_name": "SessionStart", **({"cwd": str(cwd)} if cwd else {})})
     return subprocess.run(
-        ["bash", str(HOOK)],
+        [shell, str(HOOK)],
         input=payload,
         capture_output=True,
         text=True,
@@ -68,6 +71,29 @@ def _run(cwd: Path | None, home: Path, path: str, **env: str) -> subprocess.Comp
         check=False,
         timeout=30,
     )
+
+
+def _bash_version(binary: str) -> tuple[int, int]:
+    """The major and minor version of a bash binary, or (0, 0) when it cannot be run."""
+    try:
+        result = subprocess.run(
+            [binary, "-c", 'printf "%s %s" "${BASH_VERSINFO[0]}" "${BASH_VERSINFO[1]}"'],
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=10,
+        )
+    except OSError, subprocess.SubprocessError:
+        return (0, 0)
+    major, _, minor = result.stdout.partition(" ")
+    return (int(major), int(minor))
+
+
+def _require_old_bash() -> str:
+    """The path to a bash too old for the scripts, skipping the test where every bash is current."""
+    if _bash_version("/bin/bash") >= (4, 4):
+        pytest.skip("/bin/bash here is 4.4 or newer, so there is nothing to re-execute away from")
+    return "/bin/bash"
 
 
 def _with_uv(home: Path, path: str) -> str:
@@ -453,3 +479,58 @@ def test_a_failed_setup_the_snapshot_carried_is_retried(repository: Path, tmp_pa
 
     assert "background run of script/setup/bootstrap failed" not in result.stdout
     assert "brought up to date in the background" in result.stdout
+
+
+@pytest.mark.unit
+def test_an_old_bash_re_executes_and_still_prepares_the_session(
+    repository: Path, tmp_path: Path, system_path: str
+) -> None:
+    """The agents start the hook as `bash <file>`; under macOS's bash 3.2 it finds a current one and carries on."""
+    old = _require_old_bash()
+    if not any(_bash_version(candidate) >= (4, 4) for candidate in CURRENT_BASH_CANDIDATES):
+        pytest.skip("no current bash at the paths the hook searches")
+    env_file = tmp_path / "claude-env"
+
+    result = _run(repository, tmp_path, _with_uv(tmp_path, system_path), shell=old, CLAUDE_ENV_FILE=str(env_file))
+
+    assert result.returncode == 0
+    assert "bash 4.4 or newer" not in result.stdout
+    assert "being set up in the background" in result.stdout
+    assert "mise env -s bash" in env_file.read_text(encoding="utf-8")
+    _wait_for(_reads(repository / ".local" / "bootstrap.status", "done"))
+
+
+@pytest.mark.unit
+def test_an_old_bash_with_no_current_one_reports_it_once_and_exits_zero(
+    repository: Path, tmp_path: Path, system_path: str
+) -> None:
+    """With the guard already set the hook does not re-execute again: it says so and lets the session start."""
+    old = _require_old_bash()
+
+    result = _run(repository, tmp_path, system_path, shell=old, SESSION_START_BASH_REEXEC="1")
+
+    assert result.returncode == 0
+    assert result.stdout.count("bash 4.4 or newer") == 1
+
+
+@pytest.mark.unit
+def test_the_session_environment_keeps_mise_inside_this_checkout(
+    repository: Path, tmp_path: Path, system_path: str
+) -> None:
+    """A worktree nested under its main checkout must not pick up that checkout's mise config or its venv."""
+    env_file = tmp_path / "claude-env"
+
+    _run(repository, tmp_path, _with_uv(tmp_path, system_path), CLAUDE_ENV_FILE=str(env_file))
+
+    written = env_file.read_text(encoding="utf-8")
+    assert written.index("MISE_CEILING_PATHS") < written.index("mise env -s bash")
+    sourced = subprocess.run(
+        ["bash", "-c", 'source "$1"; printf "%s" "$MISE_CEILING_PATHS"', "--", str(env_file)],
+        capture_output=True,
+        text=True,
+        env=_environment(tmp_path, system_path),
+        check=True,
+        timeout=30,
+    )
+    assert sourced.stdout == str(repository.parent)
+    _wait_for(_reads(repository / ".local" / "bootstrap.status", "done"))
