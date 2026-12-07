@@ -64,6 +64,7 @@ The one difference to keep in mind: ha-custom-integration-skills releases from `
 ## Contents
 
 - [`decisions/`](decisions/README.md) — architectural decisions about the blueprint itself, one record each
+- [`WHY.md`](WHY.md) — the case for the template over a capable agent and the Home Assistant documentation
 - [`MIGRATION.md`](MIGRATION.md) — adopting the blueprint in an existing custom integration
 - [`TRANSFORMATION_PROMPT.md`](TRANSFORMATION_PROMPT.md) — prompting a coding agent to run the transformation
 
