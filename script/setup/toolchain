@@ -7,8 +7,9 @@
 # given: the release named by min_version, from GitHub, checked against the release's SHASUMS256.txt, into
 # ~/.local/bin. mise refuses to run at all below its min_version, so an outdated one has to be raised before any tool
 # can be installed. On your own machine a missing or outdated mise is only reported and the scripts fall back to
-# whatever tools are on PATH; install it the way you prefer (https://mise.jdx.dev/getting-started.html) or pass the
-# flag. Safe to run repeatedly; with everything installed it only checks.
+# whatever tools are on PATH; install or upgrade it the way you prefer
+# (https://mise.jdx.dev/getting-started.html) or pass the flag. Safe to run repeatedly; with everything installed it
+# only checks.
 #
 # Usage:
 #   ./script/setup/toolchain [--install-mise]
@@ -107,12 +108,15 @@ install_mise_binary() {
     log_success "mise installed to ~/.local/bin/mise"
 }
 
+inherited_path="$PATH"
 export PATH="$HOME/.local/bin:$PATH"
 
 required_mise="$(mise_min_version)"
 installed_mise=""
 if command -v mise >/dev/null 2>&1; then
-    installed_mise="$(mise --version 2>/dev/null | awk '{print $1}')"
+    # A mise that cannot run exits non-zero, which pipefail would turn into the death of this script; empty instead
+    # sends it down the install path below, which is the way out of that state.
+    installed_mise="$(mise --version 2>/dev/null | awk '{print $1}' || true)"
 fi
 
 if [[ -z $installed_mise ]]; then
@@ -125,11 +129,23 @@ if [[ -z $installed_mise ]]; then
 elif [[ -n $required_mise ]] && version_below "$installed_mise" "$required_mise"; then
     if [[ $install_mise -eq 0 ]]; then
         log_warning "mise $installed_mise is older than the $required_mise mise.toml requires — using the tools already on PATH instead"
-        log_info "Update mise (${BOLD}mise self-update${NC}) or run: ${BOLD}script/setup/toolchain --install-mise${NC}"
+        # Without a version, self-update skips releases younger than its minimum release age, so it cannot reach a
+        # pin raised today; with a package-manager install, mise documents against it entirely.
+        log_info "Upgrade $(command -v mise) with its package manager, else: ${BOLD}mise self-update $required_mise${NC}"
+        log_info "Or let this script install the pinned release: ${BOLD}script/setup/toolchain --install-mise${NC}"
         exit 0
     fi
     log_info "mise $installed_mise is older than the $required_mise mise.toml requires"
     install_mise_binary
+    # What the callers get is decided by the PATH they inherit, not by the one extended above. Nothing resolving
+    # there is the good case: use_mise_env then takes its ~/.local/bin/mise fallback.
+    resolved_mise="$(
+        PATH="$inherited_path"
+        command -v mise || true
+    )"
+    if [[ -n $resolved_mise && $resolved_mise != "$HOME/.local/bin/mise" ]]; then
+        log_warning "$resolved_mise is still the mise your shell and the other scripts resolve — upgrade or remove it there, or they keep using $installed_mise"
+    fi
 fi
 
 # This script runs only because the repository was opened on purpose, which is what mise's trust prompt asks.
