@@ -42,7 +42,7 @@ When a session starts, `.agents/hooks/session-start.sh` prepares the checkout â€
 background and reports in `.local/<script>.status` and `.local/<script>.log`.
 
 - **On your machine** a checkout without a venv, such as each new worktree an agent opens, runs
-  `script/setup/bootstrap` in the background, and the agent tells you it runs. Each worktree gets its own Home
+  `script/setup/bootstrap` in the background when mise or uv is installed, and the agent tells you it runs. Each worktree gets its own Home
   Assistant venv, so its first session costs disk space and a few minutes. A checkout that is set up gets its pinned
   tools checked and its agent plugins updated in the background after a pull that moved their pin or a new release
   under their major tag. A failed bootstrap is reported, not retried. It never installs mise there.

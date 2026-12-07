@@ -70,6 +70,15 @@ def _run(cwd: Path | None, home: Path, path: str, **env: str) -> subprocess.Comp
     )
 
 
+def _with_uv(home: Path, path: str) -> str:
+    """PATH with a uv stub, the least bootstrap needs on a developer's machine."""
+    folder = home / "uv-bin"
+    folder.mkdir(exist_ok=True)
+    (folder / "uv").write_text("#!/usr/bin/env bash\n", encoding="utf-8")
+    (folder / "uv").chmod(0o755)
+    return f"{folder}:{path}"
+
+
 def _make_venv(repo: Path) -> None:
     (repo / ".local" / "ha-venv" / "bin").mkdir(parents=True)
     (repo / ".local" / "ha-venv" / "bin" / "activate").touch()
@@ -96,7 +105,7 @@ def test_local_session_bootstraps_a_checkout_without_venv(repository: Path, tmp_
     """A new worktree on a local machine sets itself up in the background, and the agent is told to say so."""
     _stub(repository, "toolchain", "touch .local/toolchain-ran")
     env_file = tmp_path / "claude-env"
-    result = _run(repository, tmp_path, system_path, CLAUDE_ENV_FILE=str(env_file))
+    result = _run(repository, tmp_path, _with_uv(tmp_path, system_path), CLAUDE_ENV_FILE=str(env_file))
     assert result.returncode == 0
     assert "being set up in the background" in result.stdout
     assert "Tell the developer" in result.stdout
@@ -110,17 +119,29 @@ def test_local_session_bootstraps_a_checkout_without_venv(repository: Path, tmp_
 
 
 @pytest.mark.unit
+def test_local_session_without_mise_or_uv_does_not_start_a_doomed_bootstrap(
+    repository: Path, tmp_path: Path, system_path: str
+) -> None:
+    """Bootstrap needs mise or uv, and the hook installs mise on a developer's machine only when asked."""
+    if shutil.which("mise", path=system_path) or shutil.which("uv", path=system_path):
+        pytest.skip("mise or uv is installed system-wide here")
+    result = _run(repository, tmp_path, system_path)
+
+    assert "neither mise nor uv is installed" in result.stdout
+    assert not (repository / ".local" / "bootstrap.status").exists()
+
+
+@pytest.mark.unit
 def test_local_failed_bootstrap_is_reported_not_retried(repository: Path, tmp_path: Path, system_path: str) -> None:
     """A bootstrap that failed would fail again every session; the agent gets the log instead."""
-    _stub(repository, "bootstrap", "touch .local/bootstrap-ran")
     _status(repository, "bootstrap", "failed")
+    log = repository / ".local" / "bootstrap.log"
+    log.write_text("the reason\n", encoding="utf-8")
 
     result = _run(repository, tmp_path, system_path)
 
     assert "script/setup/bootstrap failed" in result.stdout
-    assert ".local/bootstrap.log" in result.stdout
-    time.sleep(0.5)
-    assert not (repository / ".local" / "bootstrap-ran").exists()
+    assert log.read_text(encoding="utf-8") == "the reason\n"
 
 
 @pytest.mark.unit
@@ -227,6 +248,29 @@ def test_run_by_hand_does_not_wait_for_input(repository: Path, tmp_path: Path, s
         os.close(controller)
     assert result.returncode == 0
     assert "ready" in result.stderr
+
+
+@pytest.mark.unit
+def test_run_by_hand_bootstraps_without_addressing_an_agent(repository: Path, tmp_path: Path, system_path: str) -> None:
+    """A developer who runs the hook in a checkout without venv gets the setup, not an instruction meant for an agent."""
+    controller, terminal = pty.openpty()
+    try:
+        result = subprocess.run(
+            ["bash", str(HOOK)],
+            stdin=terminal,
+            cwd=repository,
+            capture_output=True,
+            text=True,
+            env=_environment(tmp_path, _with_uv(tmp_path, system_path)),
+            timeout=10,
+            check=False,
+        )
+    finally:
+        os.close(terminal)
+        os.close(controller)
+    assert "being set up in the background" in result.stdout
+    assert "Tell the developer" not in result.stdout
+    _wait_for(_reads(repository / ".local" / "bootstrap.status", "done"))
 
 
 @pytest.mark.unit

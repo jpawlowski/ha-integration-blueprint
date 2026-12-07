@@ -85,6 +85,16 @@ in_background() {
     "${launcher[@]}" "script/setup/$1" >".local/$1.log" 2>&1 </dev/null &
 }
 
+bootstrap_started() {
+    echo "$* .local/bootstrap.status reads running, done or failed, and .local/bootstrap.log has the progress. Wait" \
+        "for done before running script/test, script/lint, script/type-check or script/develop."
+}
+
+bootstrap_failed() {
+    echo "$* of script/setup/bootstrap failed; .local/bootstrap.log says why. Fix it and run script/setup/bootstrap" \
+        "again before running script/test, script/lint, script/type-check or script/develop."
+}
+
 bootstrap="$(run_state bootstrap)"
 have_venv=0
 if resolve_venv_path >/dev/null 2>&1; then
@@ -114,8 +124,7 @@ if [[ ${CLAUDE_CODE_REMOTE:-} == "true" ]]; then
     fi
     # A failure the snapshot carried is retried: the setup script reports it and leaves the rest to the sessions.
     if [[ $bootstrap == "failed" ]] && ! _written_before_boot .local/bootstrap.status; then
-        echo "The background run of script/setup/bootstrap failed; .local/bootstrap.log says why. Fix it and run" \
-            "script/setup/bootstrap again before script/test, script/lint, script/type-check or script/develop."
+        bootstrap_failed "The background run"
         exit 0
     fi
     # The plugins are in already, so bootstrap only checks them.
@@ -124,30 +133,31 @@ if [[ ${CLAUDE_CODE_REMOTE:-} == "true" ]]; then
         in_background bootstrap
     )
     if [[ $have_venv -eq 1 ]]; then
-        echo "The development environment from this cloud environment's snapshot is being brought up to date in the" \
-            "background; .local/bootstrap.status reads running, done or failed. Wait for done before running" \
-            "script/test, script/lint, script/type-check or script/develop."
+        bootstrap_started "The development environment from this cloud environment's snapshot is being brought up to" \
+            "date in the background."
     else
-        echo "The development environment is being set up in the background (mise, the pinned tools, Home Assistant" \
-            "and its test dependencies; several minutes). .local/bootstrap.status reads running, done or failed," \
-            "and .local/bootstrap.log has the progress. Wait for done before running script/test, script/lint," \
-            "script/type-check or script/develop."
+        bootstrap_started "The development environment is being set up in the background (mise, the pinned tools," \
+            "Home Assistant and its test dependencies; several minutes)."
     fi
     exit 0
 fi
 
-if [[ -x script/haci-vendor ]] && rules="$(python3 script/.lib/haci_vendor.py --behind 2>/dev/null)"; then
-    echo "The ${rules#the }. The haci Rules Update workflow opens a pull request for them each week;" \
-        "script/haci-vendor copies them now, when a task depends on the newer rules."
-fi
-
 # Bootstrap runs the toolchain and installs the agent plugins itself. A failed run is reported below, not retried.
+# Without mise or uv it can only fail, since the toolchain installs mise here only when asked to.
 if [[ $have_venv -eq 0 && $bootstrap != "running" && $bootstrap != "failed" ]]; then
+    if ! command -v mise >/dev/null 2>&1 && ! command -v uv >/dev/null 2>&1 && [[ ! -x $HOME/.local/bin/mise ]]; then
+        echo "This checkout has no development environment yet, and neither mise nor uv is installed. Ask the" \
+            "developer to install mise (https://mise.jdx.dev/getting-started.html), then run script/setup/bootstrap" \
+            "(several minutes) before script/test, script/lint, script/type-check or script/develop."
+        exit 0
+    fi
     in_background bootstrap
-    echo "This checkout has no development environment yet, so it is being set up in the background (mise's pinned" \
-        "tools, Home Assistant and its test dependencies; several minutes). Tell the developer that this setup runs." \
-        ".local/bootstrap.status reads running, done or failed, and .local/bootstrap.log has the progress. Wait for" \
-        "done before running script/test, script/lint, script/type-check or script/develop."
+    tell=""
+    if [[ $manual -eq 0 ]]; then
+        tell="Tell the developer that this setup runs."
+    fi
+    bootstrap_started "This checkout has no development environment yet, so it is being set up in the background" \
+        "(mise's pinned tools, Home Assistant and its test dependencies; several minutes).${tell:+ $tell}"
     exit 0
 fi
 
@@ -167,19 +177,17 @@ if [[ $bootstrap != "running" && "$(run_state agent-plugins)" != "running" && -x
         "script/setup/agent-plugins is updating them in the background (.local/agent-plugins.log). Skills of the" \
         "pinned release load from the next session on."
 fi
+if [[ -x script/haci-vendor ]] && rules="$(python3 script/.lib/haci_vendor.py --behind 2>/dev/null)"; then
+    echo "The ${rules#the }. The haci Rules Update workflow opens a pull request for them each week;" \
+        "script/haci-vendor copies them now, when a task depends on the newer rules."
+fi
 
-if [[ $have_venv -eq 0 ]]; then
-    if [[ $bootstrap == "running" ]]; then
-        echo "script/setup/bootstrap is already running (in the dev container: its own setup after creation). Wait" \
-            "for .local/bootstrap.status to read done instead of starting it again before running script/test," \
-            "script/lint, script/type-check or script/develop."
-    else
-        echo "The last run of script/setup/bootstrap failed and this checkout has no development environment yet;" \
-            ".local/bootstrap.log says why. Fix it and run script/setup/bootstrap again before script/test," \
-            "script/lint, script/type-check or script/develop."
-    fi
+if [[ $have_venv -eq 0 && $bootstrap == "running" ]]; then
+    echo "script/setup/bootstrap is already running (in the dev container: its own setup after creation). Wait" \
+        "for .local/bootstrap.status to read done instead of starting it again before running script/test," \
+        "script/lint, script/type-check or script/develop."
 elif [[ $bootstrap == "failed" ]]; then
-    echo "The last run of script/setup/bootstrap failed; .local/bootstrap.log says why."
+    bootstrap_failed "The last run"
 else
     note "the development environment is ready; nothing to report"
 fi
