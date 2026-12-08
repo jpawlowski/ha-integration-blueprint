@@ -6,7 +6,7 @@ once it is done. Run the check from the repository root.
 
 ## `marketplace-only` — 2026-12-07
 
-**Check:** `! grep -qs '^HA_INSTALL_HACS=' .devcontainer/.env && ! grep -q '"hacs":' hacs.json && ! grep -qsE 'hacsbadge|### Via HACS' README.md docs/user/GETTING_STARTED.md && ! grep -q 'publishing-through-hacs-here' AGENTS.md`
+**Check:** `! grep -qs '^HA_INSTALL_HACS=' .devcontainer/.env && ! grep -q '"hacs":' hacs.json && ! grep -qsE 'hacsbadge|hacs_repository|### Via HACS' README.md docs/user/GETTING_STARTED.md && ! grep -q 'publishing-through-hacs-here' AGENTS.md`
 
 From Home Assistant 2026.11 the Marketplace is built in, so the blueprint no longer serves HACS before it. The sync
 removes the HACS install from `script/setup/setup`; these files are yours. A repository that stays below 2026.11
