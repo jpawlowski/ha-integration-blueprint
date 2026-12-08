@@ -4,7 +4,6 @@
 [![GitHub Activity][commits-shield]][commits]
 [![License][license-shield]](LICENSE)
 
-[![hacs][hacsbadge]][hacs]
 ![Project Maintenance][maintenance-shield]
 
 <!--
@@ -65,7 +64,7 @@ Click the button below to open this repository in the Marketplace:
 
 [![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=jpawlowski&repository=ha-integration-blueprint&category=integration)
 
-On a Home Assistant version before 2026.11, if this integration still supports it, install [HACS](https://hacs.xyz/) (Home Assistant Community Store) first, add this repository there as a custom repository, download it, and restart Home Assistant.
+An installation made through HACS earlier carries over to the Marketplace on its own.
 
 > [!NOTE]
 > The My Home Assistant redirect will first take you to a landing page. Click the button there to open your Home Assistant instance.
@@ -439,8 +438,6 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 [commits-shield]: https://img.shields.io/github/commit-activity/y/jpawlowski/ha-integration-blueprint.svg?style=for-the-badge
 [commits]: https://github.com/jpawlowski/ha-integration-blueprint/commits/main
-[hacs]: https://www.hacs.xyz/docs/marketplace/
-[hacsbadge]: https://img.shields.io/badge/HACS-Custom-orange.svg?style=for-the-badge
 [license-shield]: https://img.shields.io/github/license/jpawlowski/ha-integration-blueprint.svg?style=for-the-badge
 [maintenance-shield]: https://img.shields.io/badge/maintainer-%40jpawlowski-blue.svg?style=for-the-badge
 [releases-shield]: https://img.shields.io/github/release/jpawlowski/ha-integration-blueprint.svg?style=for-the-badge

@@ -257,7 +257,6 @@ Two layers, both sourced by the lifecycle scripts:
 | ----------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `HA_VERSION`            | `minimum` | `latest` or `beta`: the environment bootstrap builds and activates instead; one particular release only by hand, `script/ha-env add custom <version>`                      |
 | `HA_ENVS`               | `minimum` | environments bootstrap installs, e.g. `minimum latest beta` — [testing a newer release](../../../docs/development/CUSTOMIZATION.md#testing-against-a-newer-home-assistant) |
-| `HA_INSTALL_HACS`       | `1`       | `0` skips the HACS install; ignored from 2026.11, which has the Marketplace built in                                                                                       |
 | `APT_UPDATE`            | `0`       | `1` runs `apt-get update && upgrade` during setup                                                                                                                          |
 | `INSTALL_AGENT_PLUGINS` | `1`       | `0` stops bootstrap installing the agent plugins the repository enables; the check that the agents' settings agree still runs                                              |
 

@@ -156,6 +156,9 @@ HA_BLUEPRINT_FLOOR_ACCEPTED = "2026.11"
 
 The value has to name the current floor, so when the blueprint raises it again, the check fails again and asks.
 
+Below 2026.11 there is no built-in Marketplace, and `script/setup/setup` installs no HACS into the development
+instance. Where you need it there, install it from `script/hooks/setup/setup.post.sh`.
+
 Moving up later needs the minimum in `hacs.json` and the plugin pin raised together. Since Home Assistant 2026.9, schemas use `probatio` instead of `voluptuous`. Existing `import voluptuous as vol` code keeps working at runtime because Home Assistant aliases it, and only the type checker complains. Switching to `import probatio` is optional, and it is only needed for probatio-only features such as dataclass schemas.
 
 ### Opting out of template sync entirely
@@ -226,7 +229,6 @@ Values in `.env.local` always win over `.env`. Both files use standard shell var
 
 ```bash
 HA_VERSION=beta
-HA_INSTALL_HACS=1
 APT_UPDATE=0
 ```
 
@@ -239,7 +241,6 @@ such as `HA_VERSION` and `HA_ENVS`, take effect with the next `script/setup/boot
 | ----------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `HA_VERSION`      | `minimum` | `latest` or `beta`: the environment bootstrap builds and activates instead of `minimum`. One particular release is pinned by hand: `script/ha-env add custom`.      |
 | `HA_ENVS`         | `minimum` | Home Assistant environments bootstrap installs, e.g. `minimum latest beta` — see [Testing against a newer Home Assistant](#testing-against-a-newer-home-assistant). |
-| `HA_INSTALL_HACS` | `1`       | Set to `0` to skip HACS installation (speeds up first-time setup). Ignored from Home Assistant 2026.11, which ships HACS as the built-in Marketplace.               |
 | `APT_UPDATE`      | `0`       | Set to `1` to run `apt-get update && apt-get upgrade` during setup.                                                                                                 |
 | `BOOTSTRAP_HOOKS` | unset     | Set to `1` to install the git hooks from a linked worktree too. Without it bootstrap skips them there, because every checkout of the repository shares them.        |
 
