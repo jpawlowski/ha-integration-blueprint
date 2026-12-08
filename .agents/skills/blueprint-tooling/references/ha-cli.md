@@ -25,13 +25,13 @@ every start, so there is nothing to set up and nothing to paste.
 
 ## Global options
 
-| Option / variable  | Default               | Effect                                                      |
-| ------------------ | --------------------- | ----------------------------------------------------------- |
-| `--json`           | off                   | raw JSON instead of a table — pipe it into `jq`             |
-| `--all`            | off                   | widen a listing from this integration to the whole instance |
-| `--timeout N`      | `10`                  | request timeout in seconds                                  |
-| `--url` / `HA_URL` | see below             | target another instance                                     |
-| `HA_TOKEN`         | the seeded token file | authenticate as someone else                                |
+| Option / variable  | Default                              | Effect                                                      |
+| ------------------ | ------------------------------------ | ----------------------------------------------------------- |
+| `--json`           | off                                  | raw JSON instead of a table — pipe it into `jq`             |
+| `--all`            | off                                  | widen a listing from this integration to the whole instance |
+| `--timeout N`      | `10`                                 | request timeout in seconds                                  |
+| `--url` / `HA_URL` | see below                            | target another instance                                     |
+| `HA_TOKEN`         | the seeded token file, loopback only | authenticate as someone else                                |
 
 Without `--url` or `HA_URL`, the instance is `127.0.0.1` on the port `script/develop` recorded in
 `.local/ha-develop.json`, else on 8123.
@@ -210,3 +210,7 @@ HA_URL=http://192.168.1.10:8123 HA_TOKEN=<token> script/ha entries --all
 
 Useful for reproducing against a real installation. Everything is scoped by `--domain` rather than by the local
 checkout, so `--domain <other>` inspects another integration entirely.
+
+The seeded development token is sent only to `127.0.0.1`, `localhost` and `::1`. Any other host needs `HA_TOKEN`,
+including this machine's LAN address and a Codespaces forwarded `*.app.github.dev` URL; without it the command exits
+`3`. Inside the dev container or a Codespace, the default URL already reaches the instance.

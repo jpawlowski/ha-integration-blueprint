@@ -256,15 +256,15 @@ For feature versions (Python, Node.js) or Python runtime flags (`PYTHONASYNCIODE
 Scripts under `script/` are also outside this scope — they read the **process** environment and never source these
 files. Variables that steer them belong in a hook script (see [Hook Scripts](#hook-scripts)):
 
-| Variable            | Default                | Description                                                                                                     |
-| ------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `HA_DEV_TOKEN`      | `1`                    | Set to `0` so `script/develop` does not mint the access token `script/ha` uses.                                 |
-| `HA_DEV_TOKEN_DAYS` | `30`                   | Lifetime of that token in days. It is rotated automatically once fewer than 7 days remain.                      |
-| `HA_DEV_USER`       | `dev`                  | The owner account created on a config directory with no user yet, so the token can be minted. `0` turns it off. |
-| `HA_PORT`           | `8123`, else next free | Exactly this HTTP port; the start fails when it is taken.                                                       |
-| `HA_DEBUGPY_PORT`   | `5678`, else next free | The same for debugpy.                                                                                           |
-| `HA_URL`            | the recorded port      | Which instance `script/ha` talks to.                                                                            |
-| `HA_TOKEN`          | the seeded token file  | Authenticate `script/ha` as someone else, e.g. against a real installation.                                     |
+| Variable            | Default                              | Description                                                                                                     |
+| ------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| `HA_DEV_TOKEN`      | `1`                                  | Set to `0` so `script/develop` does not mint the access token `script/ha` uses.                                 |
+| `HA_DEV_TOKEN_DAYS` | `30`                                 | Lifetime of that token in days. It is rotated automatically once fewer than 7 days remain.                      |
+| `HA_DEV_USER`       | `dev`                                | The owner account created on a config directory with no user yet, so the token can be minted. `0` turns it off. |
+| `HA_PORT`           | `8123`, else next free               | Exactly this HTTP port; the start fails when it is taken.                                                       |
+| `HA_DEBUGPY_PORT`   | `5678`, else next free               | The same for debugpy.                                                                                           |
+| `HA_URL`            | the recorded port                    | Which instance `script/ha` talks to.                                                                            |
+| `HA_TOKEN`          | the seeded token file, loopback only | Authenticate `script/ha` as someone else, e.g. against a real installation.                                     |
 
 ```bash
 # script/hooks/develop.pre.sh
