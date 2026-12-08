@@ -167,7 +167,8 @@ the snapshot up to date after a pull.
 ### Previewing Home Assistant
 
 [`.claude/launch.json`](../../.claude/launch.json) tells the Claude desktop app how to start Home Assistant
-(`script/develop`, port 8123) for its browser pane, so Claude can look at the UI it is changing. That is a desktop
+(`script/develop`, port 8123) for its browser pane, so Claude can look at the UI it is changing. It sets `HA_PORT`,
+so the pane never shows another checkout's instance: while port 8123 is taken, that start fails. That is a desktop
 feature: a Claude Code cloud session documents no preview of a server running in its machine, and Codex, OpenCode
 and Copilot have no counterpart. There, `script/ha` is how an agent inspects the running instance.
 

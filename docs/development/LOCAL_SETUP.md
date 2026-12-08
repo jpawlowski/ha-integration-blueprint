@@ -11,7 +11,7 @@ works as long as their versions happen to fit.
 
 ```bash
 script/setup/bootstrap   # mise's tools, a venv with Home Assistant and the test dependencies, the git hooks
-script/develop           # Home Assistant at http://localhost:8123
+script/develop           # Home Assistant at http://localhost:8123, or on the next free port
 ```
 
 `bootstrap` takes several minutes the first time; running it again only updates what changed. The venv lives in
@@ -34,6 +34,24 @@ scripts apply it themselves.
 | System libraries some Home Assistant wheels build against (`libturbojpeg`, `ffmpeg`, …) | Your package manager, when an install asks for one                                                                           |
 | The agent CLIs (Claude Code, Codex, OpenCode, Copilot)                                  | Install the ones you use                                                                                                     |
 | Managed agent settings in `/etc` (`bypassPermissions` for Claude Code)                  | The committed `.claude/settings.json` and `opencode.json` protect the same paths, with the agent asking before other actions |
+
+### Several instances on one host
+
+Each checkout — every worktree, and a dev container next to them — can run its own Home Assistant at the same time,
+with its own `config/`. `script/develop` stops only the instance of its own checkout.
+
+- **HTTP:** 8123 when nothing answers there, otherwise the next free port from 8124 on. The start banner names it,
+  `.local/ha-develop.json` records it, and `script/ha` reads it from there. `HA_PORT=8200 script/develop` asks for
+  exactly one port and fails when it is taken.
+- **debugpy:** 5678 or the next free one, `HA_DEBUGPY_PORT` for exactly one. VS Code's attach configuration stays on 5678. This needs `port: !env_var HA_DEBUGPY_PORT 5678` under `debugpy:` in `config/configuration.yaml`; the template
+  sync does not touch `config/`, so an existing repository adds it by hand.
+- **The dev container** keeps 8123, the port it forwards, and fails when something inside it holds that one.
+- **A port you set** under Settings > System > Network is used as it is, and a taken one ends the start. A port set to
+  8123 there counts as the default.
+
+Home Assistant reads its port only from `config/.storage/http`, so `script/develop` writes it there before the start
+and notes in `config/.storage/dev_http_port` what it wrote. Two starts in the same few seconds can still choose the
+same port; the second then fails to bind it.
 
 ## With a coding agent
 

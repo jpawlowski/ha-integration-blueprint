@@ -131,6 +131,27 @@ ha_venv_preferred_path() {
     fi
 }
 
+# Print the address a browser opens for Home Assistant on port $1. Never an IP address.
+ha_ui_url() {
+    if [[ -n ${CODESPACES:-} && -n ${CODESPACE_NAME:-} && -n ${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-} ]]; then
+        printf 'https://%s-%s.%s' "$CODESPACE_NAME" "$1" "$GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN"
+    else
+        printf 'http://localhost:%s' "$1"
+    fi
+}
+
+# Print what to check when that address does not answer for port $1, or nothing on a local machine.
+ha_ui_hint() {
+    if [[ -n ${CODESPACES:-} ]]; then
+        printf 'If it does not answer, open port %s from the Ports view' "$1"
+    elif [[ -n ${SSH_CONNECTION:-} ]]; then
+        printf 'Over SSH this needs port %s forwarded, by SSH or by VS Code' "$1"
+    elif [[ -n ${REMOTE_CONTAINERS:-} ]]; then
+        # The container does not learn which host port VS Code forwards to it.
+        printf 'If it does not answer, the Ports view shows where port %s is forwarded to' "$1"
+    fi
+}
+
 # Print the active Home Assistant environment (script/ha-env), or nothing for a venv without environments.
 ha_current_slot() {
     local venv_path link

@@ -17,6 +17,7 @@ import fcntl
 import json
 import os
 from pathlib import Path
+from typing import Any
 
 # script/ha exports the config directory of the active Home Assistant environment.
 CONFIG_DIR = Path(os.environ.get("HA_CONFIG_DIR", "config"))
@@ -72,8 +73,8 @@ def run_state() -> RunState:
     return RunState(running=True, pid=info.get("pid"), started=started)
 
 
-def develop_run() -> dict[str, str]:
-    """Return what script/develop recorded about the instance it last started: environment, version, who."""
+def develop_run() -> dict[str, Any]:
+    """Return what script/develop recorded about the instance it last started: environment, version, ports, who."""
     try:
         return json.loads(DEVELOP_RUN.read_text(encoding="utf-8"))
     except OSError, ValueError:

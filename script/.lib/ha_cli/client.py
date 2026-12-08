@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Any, Self
 
 import aiohttp
 
-from .instance import CONFIG_DIR
+from .instance import CONFIG_DIR, develop_run
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -24,7 +24,7 @@ EXIT_UNREACHABLE = 2
 EXIT_AUTH = 3
 
 TOKEN_FILE = CONFIG_DIR / ".storage" / "dev_access_token"
-DEFAULT_URL = "http://127.0.0.1:8123"
+DEFAULT_PORT = 8123
 
 _UNREACHABLE_HINT = "Home Assistant is not reachable at {url} — start it with ./script/develop"
 _NO_TOKEN_HINT = (
@@ -44,6 +44,14 @@ class HaError(Exception):
         super().__init__(message)
         self.code = code
         self.status = status
+
+
+def default_url() -> str:
+    """Return HA_URL, else the instance on the port script/develop recorded, else on 8123."""
+    if url := os.environ.get("HA_URL"):
+        return url
+    port = develop_run().get("port")
+    return f"http://127.0.0.1:{port if isinstance(port, int) else DEFAULT_PORT}"
 
 
 def read_token() -> str:

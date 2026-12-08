@@ -63,7 +63,7 @@ concisely by design, so this only matters for `script/test`, the one command her
 ### Other scripts
 
 ```bash
-script/develop           # take over Home Assistant on :8123, debugpy on :5678 (see below)
+script/develop           # take over this checkout's Home Assistant, on :8123 or the next free port (see below)
 script/ha                # query and control the running instance (see below)
 script/ha-env            # Home Assistant environments: list, add/remove latest, beta or a pinned custom, use one, refresh
 script/setup/seed-auth   # mint the token script/ha uses — run by script/develop
@@ -266,12 +266,14 @@ Changes require **Dev Containers: Rebuild Container**. These files are not visib
 Scripts under `script/` read the **process** environment and do not source these files. Variables that steer them are
 therefore set in a hook — `script/hooks/develop.pre.sh` for anything `script/develop` runs:
 
-| Variable            | Default                 | Effect                                              |
-| ------------------- | ----------------------- | --------------------------------------------------- |
-| `HA_DEV_TOKEN`      | `1`                     | `0` skips minting the `script/ha` token entirely    |
-| `HA_DEV_TOKEN_DAYS` | `30`                    | token lifetime; it rotates once under 7 days remain |
-| `HA_URL`            | `http://127.0.0.1:8123` | which instance `script/ha` talks to                 |
-| `HA_TOKEN`          | the seeded token file   | authenticate `script/ha` as someone else            |
+| Variable            | Default                | Effect                                              |
+| ------------------- | ---------------------- | --------------------------------------------------- |
+| `HA_DEV_TOKEN`      | `1`                    | `0` skips minting the `script/ha` token entirely    |
+| `HA_DEV_TOKEN_DAYS` | `30`                   | token lifetime; it rotates once under 7 days remain |
+| `HA_PORT`           | `8123`, else next free | exactly this HTTP port, or the start fails          |
+| `HA_DEBUGPY_PORT`   | `5678`, else next free | the same for debugpy                                |
+| `HA_URL`            | the recorded port      | which instance `script/ha` talks to                 |
+| `HA_TOKEN`          | the seeded token file  | authenticate `script/ha` as someone else            |
 
 ## Template sync
 
