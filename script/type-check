@@ -20,11 +20,11 @@ cd "$SCRIPT_DIR/.."
 source "$SCRIPT_DIR/.lib/output.sh"
 # shellcheck source=script/.lib/integration.sh
 source "$SCRIPT_DIR/.lib/integration.sh"
-# shellcheck source=script/.lib/ha_version.sh
-source "$SCRIPT_DIR/.lib/ha_version.sh"
+# shellcheck source=script/.lib/ha_envs.sh
+source "$SCRIPT_DIR/.lib/ha_envs.sh"
 
 activate_venv
-require_ha_minimum
+ha_envs_require_minimum
 
 run_hook "type-check" "pre"
 

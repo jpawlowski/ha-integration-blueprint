@@ -781,11 +781,11 @@ def test_a_venv_root_that_is_a_directory_is_left_alone(workdir: Path) -> None:
 
 
 def _require_minimum(workdir: Path, slot: str, installed: str, minimum: str) -> subprocess.CompletedProcess[str]:
-    """Run require_ha_minimum with installed in the active slot and minimum in hacs.json."""
+    """Run ha_envs_require_minimum with installed in the active slot and minimum in hacs.json."""
     stubs = {f"STUB_{slot.upper()}": installed}
     assert _bash(workdir, f"ha_envs_refresh {slot}; ha_envs_use {slot}", **stubs).returncode == 0
     (workdir / "hacs.json").write_text(f'{{"homeassistant": "{minimum}"}}\n', encoding="utf-8")
-    return _bash(workdir, "require_ha_minimum; echo passed")
+    return _bash(workdir, "activate_venv; ha_envs_require_minimum; echo passed")
 
 
 @pytest.mark.unit
@@ -837,10 +837,10 @@ def test_a_venv_without_a_recorded_version_passes(workdir: Path) -> None:
     (_root(workdir) / "bin").mkdir(parents=True)
     (_root(workdir) / "bin" / "activate").touch()
 
-    result = _bash(workdir, "require_ha_minimum; echo passed")
+    result = _bash(workdir, "activate_venv; ha_envs_require_minimum; echo passed")
 
     assert result.returncode == 0, result.stderr
-    assert result.stdout == "passed\n"
+    assert result.stdout.endswith("passed\n")
 
 
 @pytest.mark.unit
