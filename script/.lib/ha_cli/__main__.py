@@ -26,6 +26,17 @@ EPILOG = (
 )
 
 
+def _adder(subparsers):
+    """Return a function that registers one command on a group of subcommands."""
+
+    def add(name: str, handler, help_text: str) -> argparse.ArgumentParser:
+        child = subparsers.add_parser(name, help=help_text, description=help_text)
+        child.set_defaults(func=handler)
+        return child
+
+    return add
+
+
 def build_parser(domain: str) -> argparse.ArgumentParser:
     """Build the full command tree."""
     parser = argparse.ArgumentParser(
@@ -40,10 +51,7 @@ def build_parser(domain: str) -> argparse.ArgumentParser:
     parser.add_argument("--domain", default=domain, help="integration domain to scope to")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    def add(name: str, handler, help_text: str) -> argparse.ArgumentParser:
-        child = sub.add_parser(name, help=help_text, description=help_text)
-        child.set_defaults(func=handler)
-        return child
+    add = _adder(sub)
 
     add("status", commands.cmd_status, "Show whether Home Assistant is up and what it runs")
 
@@ -82,10 +90,7 @@ def build_parser(domain: str) -> argparse.ArgumentParser:
     subentries = sub.add_parser("subentries", help="List and delete config subentries")
     subentries_sub = subentries.add_subparsers(dest="subentries_command", required=True)
 
-    def add_subentries(name: str, handler, help_text: str) -> argparse.ArgumentParser:
-        child = subentries_sub.add_parser(name, help=help_text, description=help_text)
-        child.set_defaults(func=handler)
-        return child
+    add_subentries = _adder(subentries_sub)
 
     subentry_list = add_subentries("list", entries.cmd_subentries_list, "List the subentries of a config entry")
     subentry_list.add_argument("entry_id", nargs="?", help="defaults to this integration's only entry")
@@ -136,10 +141,7 @@ def build_parser(domain: str) -> argparse.ArgumentParser:
     flow = sub.add_parser("flow", help="Drive config, options, reconfigure, and subentry flows")
     flow_sub = flow.add_subparsers(dest="flow_command", required=True)
 
-    def add_flow(name: str, handler, help_text: str) -> argparse.ArgumentParser:
-        child = flow_sub.add_parser(name, help=help_text, description=help_text)
-        child.set_defaults(func=handler)
-        return child
+    add_flow = _adder(flow_sub)
 
     flow_handlers = add_flow("handlers", flows.cmd_flow_handlers, "List integrations that offer a config flow")
     flow_handlers.add_argument("--all", action="store_true", help="every handler in the instance")

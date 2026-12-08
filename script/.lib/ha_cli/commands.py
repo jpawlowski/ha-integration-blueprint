@@ -22,18 +22,30 @@ if TYPE_CHECKING:
 
 META_FILE = CONFIG_DIR / ".storage" / "dev_access_token.json"
 
+ENTRY = "/api/config/config_entries/entry"
 LOG_LEVELS = ("debug", "info", "warning", "error", "critical")
+
+
+def report_change(args: argparse.Namespace, result: dict[str, Any], done: str) -> int:
+    """Print the outcome of a change, including that a restart is still owed."""
+    if args.json:
+        emit_json(result)
+    elif result.get("require_restart"):
+        print(f"{done}, but Home Assistant needs a restart to finish")
+    else:
+        print(done)
+    return 0
 
 
 async def our_entries(client: HaClient, domain: str) -> list[dict[str, Any]]:
     """Return the config entries belonging to this integration."""
-    return await client.rest("GET", "/api/config/config_entries/entry", params={"domain": domain})
+    return await client.rest("GET", ENTRY, params={"domain": domain})
 
 
 async def resolve_entry(client: HaClient, domain: str, entry_id: str | None) -> dict[str, Any]:
     """Return one config entry, defaulting to this integration's only one."""
     if entry_id:
-        entries = await client.rest("GET", "/api/config/config_entries/entry")
+        entries = await client.rest("GET", ENTRY)
         for entry in entries:
             if entry["entry_id"] == entry_id:
                 return entry
@@ -195,11 +207,7 @@ async def cmd_devices(client: HaClient, args: argparse.Namespace) -> int:
 
 async def cmd_entries(client: HaClient, args: argparse.Namespace) -> int:
     """Show config entry state — the first thing to check on a setup failure."""
-    entries = (
-        await client.rest("GET", "/api/config/config_entries/entry")
-        if args.all
-        else await our_entries(client, args.domain)
-    )
+    entries = await client.rest("GET", ENTRY) if args.all else await our_entries(client, args.domain)
     if args.json:
         emit_json(entries)
         return 0
@@ -214,15 +222,8 @@ async def cmd_entries(client: HaClient, args: argparse.Namespace) -> int:
 async def cmd_reload(client: HaClient, args: argparse.Namespace) -> int:
     """Reload a config entry — cheaper than restarting the whole instance."""
     entry = await resolve_entry(client, args.domain, args.entry_id)
-    result = await client.rest("POST", f"/api/config/config_entries/entry/{entry['entry_id']}/reload")
-    if args.json:
-        emit_json(result)
-        return 0
-    if result.get("require_restart"):
-        print(f"reloaded {entry['title']}, but Home Assistant needs a restart to finish")
-    else:
-        print(f"reloaded {entry['title']}")
-    return 0
+    result = await client.rest("POST", f"{ENTRY}/{entry['entry_id']}/reload")
+    return report_change(args, result, f"reloaded {entry['title']}")
 
 
 async def cmd_diagnostics(client: HaClient, args: argparse.Namespace) -> int:

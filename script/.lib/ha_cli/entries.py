@@ -10,7 +10,7 @@ import os
 from typing import TYPE_CHECKING, Any
 
 from .client import HaError
-from .commands import resolve_entry
+from .commands import ENTRY, report_change, resolve_entry
 from .instance import CONFIG_DIR
 from .output import emit_json, emit_table
 
@@ -18,8 +18,6 @@ if TYPE_CHECKING:
     import argparse
 
     from .client import HaClient
-
-ENTRY = "/api/config/config_entries/entry"
 
 
 async def resolve_own_entry(client: HaClient, domain: str, entry_id: str | None) -> dict[str, Any]:
@@ -62,17 +60,6 @@ async def resolve_subentry(client: HaClient, entry: dict[str, Any], subentry_id:
         if subentry["subentry_id"] == subentry_id:
             return subentry
     raise HaError(f"{entry['title']} has no subentry with id {subentry_id}")
-
-
-def report_change(args: argparse.Namespace, result: dict[str, Any], done: str) -> int:
-    """Print the outcome of a change, including that a restart is still owed."""
-    if args.json:
-        emit_json(result)
-    elif result.get("require_restart"):
-        print(f"{done}, but Home Assistant needs a restart to finish")
-    else:
-        print(done)
-    return 0
 
 
 async def cmd_delete(client: HaClient, args: argparse.Namespace) -> int:
@@ -122,4 +109,4 @@ async def cmd_subentries_delete(client: HaClient, args: argparse.Namespace) -> i
     label = f"subentry {subentry['title']} ({subentry['subentry_id']})"
     await require_deletable(client, args, label)
     await client.ws("config_entries/subentries/delete", entry_id=entry["entry_id"], subentry_id=subentry["subentry_id"])
-    return report_change(args, {"require_restart": False}, f"deleted {label}")
+    return report_change(args, {"deleted": args.subentry_id}, f"deleted {label}")
