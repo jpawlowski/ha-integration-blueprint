@@ -32,12 +32,11 @@ _agent_path() {
 
 # _agent_bin NAME: print the absolute path of one CLI, or nothing when it is not installed.
 _agent_bin() {
-    local path
+    # The developer's own install in the caller's checkout, never in the export under review.
     if [[ "$1" == copilot && -x "$PWD/node_modules/.bin/copilot" ]]; then
         echo "$PWD/node_modules/.bin/copilot"
     else
-        path="$(_agent_path)"
-        PATH="$path" type -P "$1" || true
+        PATH="$(_agent_path)" type -P "$1" || true
     fi
 }
 
@@ -144,7 +143,7 @@ agent_resolve() {
         fi
         bin="$(_agent_bin "$AGENT_CLI")"
         if [[ -z "$bin" ]]; then
-            echo "AGENT_CLI=$AGENT_CLI, but $AGENT_CLI is not installed" >&2
+            echo "AGENT_CLI=$AGENT_CLI, but $AGENT_CLI is not installed (relative PATH entries do not count)" >&2
             return 1
         fi
         if [[ -z "$any" ]]; then
@@ -216,10 +215,10 @@ agent_resolve() {
 # project's settings or MCP servers, which would widen that. The caller writes the diff into a file in DIR, and
 # makes DIR no git checkout, so no session-start hook acts there. The directory each mode cds into also goes on
 # MISE_IGNORED_CONFIG_PATHS, since a CLI installed as a mise shim loads its working directory's configs first.
+# The CLI inherits PATH from _agent_path, so its own lookups (`#!/usr/bin/env node`) find nothing there either.
 #
 # The answer is collected before any of it is printed, and an answer with nothing but whitespace in it fails instead:
 # a CLI that starts and says nothing leaves a report that reads exactly like a review that found nothing.
-# The CLI inherits PATH from _agent_path, so its own lookups (`#!/usr/bin/env node`) find nothing there either.
 _AGENT_CODEX_NO_SANDBOX='bwrap: .*(namespace|Operation not permitted)'
 _agent_codex_no_sandbox() {
     echo "Codex cannot start its read-only sandbox here (bubblewrap needs unprivileged user namespaces), so it could review nothing — pick another AGENT_CLI" >&2
