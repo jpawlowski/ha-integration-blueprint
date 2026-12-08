@@ -5,7 +5,7 @@
 [![AI Agent Ready](https://img.shields.io/badge/AI%20Agent-Ready-purple.svg)](#ai-agent-support)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-A modern blueprint for creating Home Assistant custom integrations, based on [ludeeus/integration_blueprint](https://github.com/ludeeus/integration_blueprint) but closely aligned with **Home Assistant Core development practices**.
+A modern blueprint for creating Home Assistant custom integrations, closely aligned with **Home Assistant Core development practices**.
 
 This blueprint is designed to work with **Home Assistant 2026.12+** and includes all the patterns and tooling you need to build a professional integration without reinventing the wheel.
 
@@ -236,18 +236,15 @@ Then customize the API client in [`api/client.py`](custom_components/ha_integrat
 
 ### Why use this blueprint?
 
-Creating a custom integration from scratch means figuring out config flows, coordinators, entity platforms, error handling, and modern Python patterns. This blueprint gives you a working foundation so you can focus on your specific device or service.
+A coding agent can read the Home Assistant developer documentation by itself, but documentation is not a constraint,
+and nobody grades a custom integration. This blueprint supplies the rest: a decided architecture, gates that exit
+non-zero, and a pinned environment they run in. The full argument, with its sources and the cases where this template
+is the wrong answer, is in [Why this blueprint](docs/blueprint/WHY.md).
 
-A coding agent can read the Home Assistant developer documentation by itself — it is published for exactly that. So why a template? Because the Marketplace checks whether an integration is _installable_, not whether it is any good, and the Integration Quality Scale defines no tier for custom integrations at all. Nobody grades them. What this repository adds to a capable agent is not knowledge but constraints: a decided architecture, gates that exit non-zero, rules that load the moment a file is opened, and deprecation facts checked against the installed Home Assistant rather than against a blog post.
-
-The other half is the environment those constraints need. One pinned toolchain for the dev container, CI, your machine and an agent's cloud session; every gate a single command that sets itself up; a running Home Assistant the agent reads with `script/ha` instead of asking you to look in the UI; several Home Assistant versions side by side. That is the work somebody does once per project, and an agent asked to do it from scratch does it differently every time.
-
-Together they move the skill this needs from "can write a Home Assistant integration" to "can read a diff and run the gates" — which is a long way down, and still not nothing: the diff is yours to review before anybody else installs it. The longer argument, with its sources and with the cases where this template is the wrong answer, is in [Why this blueprint](docs/blueprint/WHY.md).
-
-**What makes this blueprint different:**
+**What you get:**
 
 - ✅ **Core-aligned development**: Follows Home Assistant Core patterns and tooling conventions
-- ✅ **Quality Scale as a yardstick**: The scale defines no tier for custom integrations, so this blueprint holds a project to Silver or Gold anyway — type hints, async I/O, actions registered in `async_setup()`, redacted diagnostics, device info — and `script/architecture-check` plus the `haci-quality-review` skill check what a tool can check — see [Why this blueprint](docs/blueprint/WHY.md)
+- ✅ **Quality Scale as a yardstick**: The scale defines no tier for custom integrations, so this blueprint holds a project to Silver or Gold anyway — type hints, async I/O, actions registered in `async_setup()`, redacted diagnostics, device info — and `script/architecture-check` plus the `haci-quality-review` skill check what a tool can check
 - ✅ **Future-proof**: Compatible with Home Assistant 2026.12+ (including latest breaking changes)
 - ✅ **Modern Python**: Built for Python 3.14+ with `asyncio.timeout` (no deprecated `async_timeout`)
 - ✅ **Fast tooling**: Uses [uv](https://github.com/astral-sh/uv) for lightning-fast dependency management, and [mise](https://mise.jdx.dev) pins Python and every command-line tool to one version for the dev container, CI and your own machine
@@ -264,8 +261,6 @@ Together they move the skill this needs from "can write a Home Assistant integra
 - ✅ **Release ready**: Automated release workflow (Release Please) + AI-assisted release notes via `script/release-notes` — see [Release Guide](docs/development/RELEASE.md)
 
 By having a common structure, it's easier for developers to help each other and for users to understand integrations. This blueprint stays close to how Home Assistant Core itself is developed — which since December 2026 is a matter of quality rather than a migration path: Core no longer accepts new integrations, so an integration published through the Marketplace is the destination rather than a waiting room.
-
-**Credits:** This blueprint is inspired by and builds upon [ludeeus/integration_blueprint](https://github.com/ludeeus/integration_blueprint). Thank you ludeeus for creating the original foundation!
 
 ### What's included?
 
@@ -936,51 +931,26 @@ Both tools are integrated into pre-commit hooks and the dev container.
 
 ---
 
-## Comparison & Next Steps
-
-### Differences from ludeeus/integration_blueprint
-
-While this blueprint is inspired by the original, it includes significant enhancements:
-
-| Feature                     | This Blueprint                                                                           | Original Blueprint             |
-| --------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------ |
-| **Home Assistant version**  | 2026.12+ (Python 3.14 native)                                                            | 2026.3.x                       |
-| **Timeout handling**        | `asyncio.timeout` (modern)                                                               | `async_timeout` (deprecated)   |
-| **Package manager**         | uv (fast)                                                                                | pip (standard)                 |
-| **Container rebuild speed** | Named Docker volumes keep venv + uv cache alive across rebuilds — near-instant re-attach | Fresh install on every rebuild |
-| **Development scripts**     | Comprehensive Scripts to Rule Them All                                                   | Basic scripts                  |
-| **Test infrastructure**     | Preconfigured `pytest-homeassistant`                                                     | Manual test setup needed       |
-| **Home Assistant versions** | Minimum, latest, beta or a pinned release side by side, switched with `script/ha-env`    | One version                    |
-| **Type checking**           | Pyright configured                                                                       | Not included                   |
-| **VS Code tasks**           | Pre-configured tasks for common operations                                               | Not included                   |
-| **Package architecture**    | Organized into packages for scalability                                                  | Single-file platforms          |
-| **AI agent support**        | Comprehensive instructions for GitHub Copilot, Claude, etc.                              | Not included                   |
-| **Blueprint updates**       | Weekly PRs keep your project in sync with upstream                                       | No update mechanism            |
-| **Release workflow**        | Release Please + AI-assisted `script/release-notes`                                      | Not included                   |
-
-Both blueprints share the same core concepts (config flow, coordinator, entity platforms), but this one is more closely aligned with how Home Assistant Core is developed today.
-
-### Next steps
+## Next Steps
 
 Once you have the blueprint working with your device or service:
 
-#### Testing & quality
+### Testing & quality
 
 - **Add tests**: Use `pytest-homeassistant` to test your config flow, coordinator, and entities
 - **Run type checking**: Ensure `script/type-check` passes without errors
 - **Test with real Home Assistant**: Install via the Marketplace or copy to your real HA instance
 
-#### Branding & distribution
+### Branding & distribution
 
 - **Replace the brand images**: Swap the placeholder `icon.png` / `icon@2x.png` in `custom_components/<domain>/brand/` for your own, and add `logo.png` if you have one — Home Assistant shows them, and the Marketplace catalog requires at least `icon.png` (see [docs](https://contributors.home-assistant.io/marketplace/guides/integrations/))
 - **Write documentation**: Update this README with your integration's specific features
 - **Create releases**: Use the included Release Please workflow and `script/release-notes` for AI-assisted changelogs — see [docs/development/RELEASE.md](docs/development/RELEASE.md)
 
-#### Share & Connect
+### Share & Connect
 
 - **Share your work**: Post on the [Home Assistant Forum](https://community.home-assistant.io/)
 - **Get into the Marketplace catalog**: Follow [Get into the catalog](https://contributors.home-assistant.io/marketplace/guides/catalog/) — a published release, a repository description and topics, brand images, and passing hassfest and HACS validation
-- **Contribute**: If your integration would benefit many users, consider [submitting it to Home Assistant Core](https://contributors.home-assistant.io/core/integrations/manifest/)
 
 ---
 
@@ -1015,7 +985,6 @@ Once you have the blueprint working with your device or service:
 
 - [Home Assistant Discord](https://discord.gg/home-assistant) - Chat with developers
 - [Home Assistant Forum](https://community.home-assistant.io/) - Discussion and support
-- [Original blueprint by ludeeus](https://github.com/ludeeus/integration_blueprint) - Where it all started
 
 ---
 
