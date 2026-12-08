@@ -1,5 +1,16 @@
 # Integration Blueprint
 
+<!-- blueprint-origin:start -->
+<a href="docs/blueprint/BUILT_ON.md">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/blueprint/assets/built-on-blueprint-dark.svg">
+    <img src="docs/blueprint/assets/built-on-blueprint-light.svg" alt="Built on HA Integration Blueprint" width="150" height="150" align="right">
+  </picture>
+</a>
+
+The first version of an integration is quick. This one is built to stay maintainable. [What that means](docs/blueprint/BUILT_ON.md)
+<!-- blueprint-origin:end -->
+
 <!-- ha-marketplace:exclude-start -->
 
 [![GitHub Release][releases-shield]][releases]
@@ -10,19 +21,6 @@
 [![Checks][checks-shield]][checks]
 
 <!-- ha-marketplace:exclude-end -->
-
-<!-- blueprint-origin:start -->
-<p>
-  <a href="docs/blueprint/BUILT_ON.md">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/blueprint/assets/built-on-blueprint-dark.svg">
-      <img src="docs/blueprint/assets/built-on-blueprint-light.svg" alt="Built on HA Integration Blueprint" width="140" height="140">
-    </picture>
-  </a>
-</p>
-
-The first version of an integration is quick. This one is built to stay maintainable. [What that means](docs/blueprint/BUILT_ON.md)
-<!-- blueprint-origin:end -->
 
 <!--
 Uncomment and customize these badges if you want to use them:

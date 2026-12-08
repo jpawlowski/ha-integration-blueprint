@@ -20,7 +20,7 @@ An integration built on this blueprint starts with those things in place:
 <p>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/built-on-blueprint-dark.svg">
-    <img src="assets/built-on-blueprint-light.svg" alt="Built on HA Integration Blueprint" width="140" height="140">
+    <img src="assets/built-on-blueprint-light.svg" alt="Built on HA Integration Blueprint" width="150" height="150">
   </picture>
 </p>
 
