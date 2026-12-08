@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import socket
 import subprocess
+import sys
 from types import ModuleType
 
 import pytest
@@ -56,6 +57,43 @@ def _data(config: Path) -> dict:
 def test_a_loopback_listener_makes_a_port_taken(dev_ports: ModuleType, taken: socket.socket) -> None:
     """Binding 0.0.0.0 beside it succeeds on macOS, so the connection attempt has to find it."""
     assert not dev_ports.is_free(taken.getsockname()[1])
+
+
+@pytest.mark.unit
+def test_a_port_without_a_user_is_free(dev_ports: ModuleType) -> None:
+    """What the other cases are measured against."""
+    assert dev_ports.is_free(dev_ports.HTTP_PORT)
+
+
+@pytest.mark.unit
+def test_a_wildcard_socket_that_does_not_listen_takes_the_port(dev_ports: ModuleType) -> None:
+    """No connection finds it, and macOS lets 127.0.0.1 bind beside it: only the wildcard bind sees it."""
+    with socket.socket() as server:
+        server.bind(("0.0.0.0", 0))
+        assert not dev_ports.is_free(server.getsockname()[1])
+
+
+@pytest.mark.unit
+@pytest.mark.skipif(sys.platform != "linux", reason="needs a second loopback address that no connection probes")
+def test_a_listener_on_another_address_takes_the_port(dev_ports: ModuleType) -> None:
+    """On Linux it keeps the wildcard from being bound, as one on a network interface does."""
+    with socket.socket() as server:
+        server.bind(("127.0.0.2", 0))
+        server.listen()
+        assert not dev_ports.is_free(server.getsockname()[1])
+
+
+@pytest.mark.unit
+@pytest.mark.skipif(not socket.has_ipv6, reason="no IPv6")
+def test_an_ipv6_loopback_listener_makes_a_port_taken(dev_ports: ModuleType) -> None:
+    """Localhost may resolve to ::1, which the IPv4 bind does not see."""
+    with socket.socket(socket.AF_INET6) as server:
+        try:
+            server.bind(("::1", 0))
+        except OSError:
+            pytest.skip("::1 is not configured")
+        server.listen()
+        assert not dev_ports.is_free(server.getsockname()[1])
 
 
 @pytest.mark.unit
