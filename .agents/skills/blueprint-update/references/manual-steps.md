@@ -4,6 +4,14 @@ What an integration repository has to do by hand because template sync cannot do
 for the `skipped` list in `.agents/blueprint-update.json`, the date it entered the blueprint, and a check that passes
 once it is done. Run the check from the repository root.
 
+## `pr-title-body-edit` — 2026-12-08
+
+**Check:** `! grep -qs 'changes\.title' .github/workflows/pr-title.yml`
+
+Editing a pull request's description cancelled a running `PR title` check and skipped the new one, which counts as
+passed, so the title went unchecked. The fixed `pr-title.yml` reaches a repository through the sync only with
+`TEMPLATE_SYNC_TARGET_PAT`; without one, copy it from the blueprint.
+
 ## `readme-action-examples` — 2026-12-08
 
 **Check:** `! grep -qsE '^## Custom Services[[:space:]]*$|(^|[^a-z0-9_])service: [a-z0-9_]+\.(reload_data|example_action)([^a-z0-9_]|$)' README.md && { ! grep -qsE '[a-z0-9_]\.reload_data([^a-z0-9_]|$)' README.md || grep -qs '^reload_data:' custom_components/*/services.yaml; } && { ! grep -qsE '[a-z0-9_]\.example_action([^a-z0-9_]|$)' README.md || grep -qs '^example_action:' custom_components/*/services.yaml; }`
