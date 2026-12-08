@@ -102,8 +102,8 @@ Options:
   --author "NAME"            Author name for LICENSE (e.g., "John Doe")
   --category "IDS"          One to three manifest categories, primary first (e.g., "energy.ev_charging")
                             Optional; the list is in schemas/json/manifest_schema.json
-  --seals, --no-seals       Show or leave out the two README seals (docs/blueprint/BUILT_ON.md);
-                            asked interactively, left out unattended
+  --seals, --no-seals       Show or leave out the two seals in README.md and the release notes
+                            (docs/blueprint/BUILT_ON.md); asked interactively, left out unattended
   --force                   Skip confirmation prompts (required for unattended)
   --dry-run, --simulate     Test mode - no actual changes
   --help, -h                Show this help message
@@ -1401,6 +1401,41 @@ remove_blueprint_origin() {
     print_success "Left the seals out of README.md"
 }
 
+# Show the seals, small, under the notes of every release (.github/workflows/release-please.yml adds the file).
+# MUST run after all replace_in_files calls, like rewrite_blueprint_origin.
+add_release_notes_seals() {
+    local file=".github/release-notes/footer.md"
+
+    if [[ -f "$file" ]] && grep -qF "docs/blueprint/BUILT_ON.md" "$file"; then
+        return 0
+    fi
+
+    if $DRY_RUN; then
+        print_dryrun "Would add the seals to $file"
+        return 0
+    fi
+
+    mkdir -p "${file%/*}"
+    if [[ -s "$file" ]]; then
+        echo "" >> "$file"
+    fi
+    cat >> "$file" << 'FOOTER_SEALS_EOF'
+<a href="https://github.com/jpawlowski/ha-integration-blueprint/blob/main/docs/blueprint/BUILT_ON.md#built-to-last">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jpawlowski/ha-integration-blueprint/main/docs/blueprint/assets/built-to-last-dark.svg">
+    <img src="https://raw.githubusercontent.com/jpawlowski/ha-integration-blueprint/main/docs/blueprint/assets/built-to-last-light.svg" alt="Built to last, HA Blueprint" width="64" height="64">
+  </picture>
+</a>
+<a href="https://github.com/jpawlowski/ha-integration-blueprint/blob/main/docs/blueprint/BUILT_ON.md#cared-for">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jpawlowski/ha-integration-blueprint/main/docs/blueprint/assets/cared-for-dark.svg">
+    <img src="https://raw.githubusercontent.com/jpawlowski/ha-integration-blueprint/main/docs/blueprint/assets/cared-for-light.svg" alt="Cared for by a person" width="64" height="64">
+  </picture>
+</a>
+FOOTER_SEALS_EOF
+    print_success "Added the seals to the release notes footer"
+}
+
 # Replace the repository-role declaration in AGENTS.md with the initialized-repository text.
 #
 # MUST run after all replace_in_files calls: the replacement text links to the upstream
@@ -1811,8 +1846,8 @@ main() {
         # Step 7: README seals (optional)
         print_header "Step 7: README Seals (optional)"
         if [[ -z "$SEALS" ]]; then
-            echo "Your README can show two seals, \"Built to last\" and \"Cared for by a person\"."
-            echo "They come with one sentence: \"AI tools help build this. Deciding what goes in and keeping it working still takes a person's time.\""
+            echo "Your integration can show two seals, \"Built to last\" and \"Cared for by a person\": in the README"
+            echo "and, small, under every release's notes. In the README they come with one sentence: \"AI tools help build this. Deciding what goes in and keeping it working still takes a person's time.\""
             echo "Both link to a page in the blueprint repository that says what they mean:"
             echo "https://github.com/jpawlowski/ha-integration-blueprint/blob/main/docs/blueprint/BUILT_ON.md"
             echo ""
@@ -1898,6 +1933,7 @@ main() {
     rewrite_repo_role
     if $SEALS; then
         rewrite_blueprint_origin
+        add_release_notes_seals
     else
         remove_blueprint_origin
     fi

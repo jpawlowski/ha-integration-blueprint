@@ -1,7 +1,7 @@
 # The seals on a Blueprint integration
 
 An integration started from [HA Integration Blueprint](https://github.com/jpawlowski/ha-integration-blueprint) can show
-two seals in its README. Both are optional.
+two seals in its README and under its release notes. Both are optional.
 
 ## Built to last
 

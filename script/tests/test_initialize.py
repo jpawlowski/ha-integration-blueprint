@@ -328,6 +328,24 @@ def test_the_seals_keep_pointing_at_the_template(tmp_path: Path) -> None:
     assert "someone/ha-mine/actions/workflows/lint.yml" in text
 
 
+@pytest.mark.parametrize("own", ["", "Support: example\n"])
+def test_the_release_notes_footer_gets_the_seals_once(tmp_path: Path, own: str) -> None:
+    """The seals follow whatever the footer already says, and a second run adds nothing."""
+    footer = tmp_path / ".github" / "release-notes" / "footer.md"
+    if own:
+        footer.parent.mkdir(parents=True)
+        footer.write_text(own, encoding="utf-8")
+    result = _initialize_function(
+        tmp_path, "2026.11.0", "eval", "DRY_RUN=false; add_release_notes_seals; add_release_notes_seals"
+    )
+    assert result.returncode == 0, result.stderr
+    text = footer.read_text(encoding="utf-8")
+    assert text.startswith(own + "\n<a " if own else "<a ")
+    for name in ("built-to-last", "cared-for"):
+        assert text.count(f"BUILT_ON.md#{name}") == 1
+        assert text.count(f"/docs/blueprint/assets/{name}-light.svg") == 1
+
+
 def test_declined_seals_leave_no_trace_in_the_readme(tmp_path: Path) -> None:
     """Without the seals the title is followed by the badges, with a single blank line between them."""
     target = tmp_path / "README.md"
