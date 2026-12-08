@@ -30,8 +30,9 @@ The Marketplace shows `README.md` without what lies between `<!-- ha-marketplace
 `<!-- ha-marketplace:exclude-end -->`. Every start has its end (`tests/test_readme_markers.py`), and visible text never
 refers to excluded text. What goes where: `haci-marketplace`.
 
-Name and link only the Marketplace as the way to install: `my.home-assistant.io/redirect/marketplace_repository/`,
-never `hacs_repository`, and no text that switches the store name by Home Assistant version.
+With a minimum of 2026.11 or later in `hacs.json`, name and link only the Marketplace as the way to install:
+`my.home-assistant.io/redirect/marketplace_repository/`, never `hacs_repository`, and no text that switches the store
+name by Home Assistant version.
 
 ## Structure
 

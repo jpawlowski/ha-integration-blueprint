@@ -3,8 +3,8 @@
 # script/reset: Reset development environment to fresh state
 #
 # Removes all HA-generated files in the active Home Assistant environment's config directory (config/ for minimum,
-# .local/ha-config/<slot>/ for the others; script/ha-env) and re-runs complete setup (dependencies,
-# symlinks). configuration.yaml stays by default; --full also resets it from git. Asks for confirmation; --yes skips
+# .local/ha-config/<slot>/ for the others; script/ha-env) and re-runs complete setup (dependencies).
+# configuration.yaml stays by default; --full also resets it from git. Asks for confirmation; --yes skips
 # the question, and without a terminal to ask in the script stops instead of waiting.
 #
 # Usage:
