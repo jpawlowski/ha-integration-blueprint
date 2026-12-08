@@ -375,7 +375,7 @@ def test_the_seals_keep_pointing_at_the_template(tmp_path: Path) -> None:
     assert "someone/ha-mine/actions/workflows/lint.yml" in text
 
 
-@pytest.mark.parametrize("own", ["", "Support: example\n"])
+@pytest.mark.parametrize("own", ["", "Support: example\n", "Support: example"])
 def test_the_release_notes_footer_gets_the_seals_once(tmp_path: Path, own: str) -> None:
     """The seals follow whatever the footer already says, and a second run adds nothing."""
     footer = tmp_path / ".github" / "release-notes" / "footer.md"
@@ -387,7 +387,7 @@ def test_the_release_notes_footer_gets_the_seals_once(tmp_path: Path, own: str) 
     )
     assert result.returncode == 0, result.stderr
     text = footer.read_text(encoding="utf-8")
-    assert text.startswith(own + "\n<a " if own else "<a ")
+    assert text.startswith(own.rstrip("\n") + "\n\n<a " if own else "<a ")
     for name in ("built-to-last", "cared-for"):
         assert text.count(f"BUILT_ON.md#{name}") == 1
         assert text.count(f"/docs/blueprint/assets/{name}-light.svg") == 1

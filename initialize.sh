@@ -1415,6 +1415,8 @@ add_release_notes_seals() {
 
     mkdir -p "${file%/*}"
     if [[ -s "$file" ]]; then
+        # A blank line before the seals, also where the file lacks its final newline
+        [[ -z "$(tail -c 1 "$file")" ]] || echo "" >> "$file"
         echo "" >> "$file"
     fi
     {
