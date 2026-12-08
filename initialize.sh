@@ -1061,6 +1061,9 @@ replace_in_files() {
         "./.agents/skills/blueprint-import/references/git-strategy.md"
         "./.agents/skills/blueprint-update/references/manual-steps.md"
         "./docs/development/CUSTOMIZATION.md"
+        "./docs/development/REPOSITORY_SETUP.md"
+        "./script/setup/github"
+        "./script/tests/test_setup_github.py"
         "./script/tests/fixtures/release-please-pr-body.txt"
         "./.claude/settings.json"
         "./.github/copilot/settings.json"
@@ -1444,6 +1447,11 @@ show_statistics() {
         echo "  1. Review the changes: git diff"
         echo "  2. Commit your customized integration: git add . && git commit -m 'Initial customization'"
         echo "  3. Start developing your integration!"
+        echo ""
+        echo "Optional, once the repository is on GitHub: let people find it among other integrations built from"
+        echo "this blueprint. This applies the repository settings and adds a topic, which anyone can set themselves"
+        echo "and which says nothing about quality:"
+        echo "  script/setup/github --built-on-topic"
     fi
     echo ""
 }
