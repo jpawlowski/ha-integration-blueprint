@@ -219,6 +219,8 @@ _agent_run() {
     # A shim is a symlink to the mise binary, so it refuses a config at a path mise has never seen even with no mise
     # on PATH. Ignoring rather than trusting also leaves an `[env] _.source` of the code under review unrun.
     local -x MISE_IGNORED_CONFIG_PATHS="${MISE_IGNORED_CONFIG_PATHS:+$MISE_IGNORED_CONFIG_PATHS:}$dir"
+    # No ignore list covers the dotenv file mise's env_file setting loads, so a review switches the setting off.
+    [[ "$mode" == review ]] && local -x MISE_ENV_FILE=""
     set --
     if [[ -n "${AGENT_MODEL:-}" ]]; then
         set -- --model "$AGENT_MODEL"
