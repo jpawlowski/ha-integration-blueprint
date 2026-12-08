@@ -11,7 +11,8 @@ An integration built on this blueprint starts with those things in place:
 
 - checks that run before a change lands: lint, types, tests, an architecture check and hassfest
 - a release process that derives versions and the changelog from the commit history
-- recorded architecture decisions, so a later change knows why something is the way it is
+- a place and a procedure for recording architecture decisions, so a later change can find out why something is the way
+  it is
 - agent skills that carry current Home Assistant practice into the work
 
 ## How it appears in a README
@@ -34,3 +35,7 @@ project is built, not how well it is maintained today. The repository's releases
 
 Say so. Report problems with the details a maintainer needs to reproduce them. And if you can, support the maintainer:
 the part of the work that does not show is still work.
+
+## Building one yourself
+
+The template is at [jpawlowski/ha-integration-blueprint](https://github.com/jpawlowski/ha-integration-blueprint).
