@@ -275,8 +275,7 @@ its plugin:
 ## Home Assistant test instance
 
 ```bash
-./script/develop                                                  # start
-pkill -f "hass --config" || true && pkill -f "debugpy.*5678" || true && ./script/develop   # force restart
+./script/develop   # start, or restart: it stops this checkout's own instance first
 ```
 
 Restart after changing Python files, `manifest.json`, `services.yaml`, translations or the config flow. Logs are live
@@ -302,7 +301,7 @@ from one step to the next; `script/ha status` reports it along with `uptime`, wh
 not perform. Finding it in a different state than you left it is normal: adapt in one step, never go through `ps` or
 the process tree looking for an explanation.
 
-**`./script/develop` is a takeover, not "start if not running"** — it kills whatever is already bound to `config/`.
+**`./script/develop` is a takeover, not "start if not running"** — it kills this checkout's running instance.
 Check `script/ha status` first, announce a restart, and announce **beforehand** when you need the instance
 exclusively. The rest of the run-loop rules: [`blueprint-dev-instance`](.agents/skills/blueprint-dev-instance/SKILL.md); reading the
 log and triaging a failure: `haci-coordinator-debug` (plugin `haci-build`).
