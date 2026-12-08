@@ -21,10 +21,9 @@ An installation made through HACS earlier carries over to the Marketplace on its
 
 ### Manual Installation
 
-1. Download the latest release from the [releases page](https://github.com/jpawlowski/ha-integration-blueprint/releases)
-2. Extract the `ha_integration_domain` folder from the archive
-3. Copy it to `custom_components/ha_integration_domain/` in your Home Assistant configuration directory
-4. Restart Home Assistant
+1. Download `ha_integration_domain.zip` from the [latest release](https://github.com/jpawlowski/ha-integration-blueprint/releases)
+2. Unpack it into a new folder `custom_components/ha_integration_domain/` in your Home Assistant configuration directory; its files are at the root of the archive
+3. Restart Home Assistant
 
 ## Initial Setup
 

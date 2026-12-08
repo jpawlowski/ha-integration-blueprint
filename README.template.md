@@ -105,9 +105,8 @@ An installation made through HACS earlier carries over to the Marketplace on its
 If you prefer not to use the Marketplace:
 
 1. Download `ha_integration_domain.zip` from the [latest release][releases]
-2. Create the folder `custom_components/ha_integration_domain/` in your Home Assistant configuration directory
-3. Unpack the ZIP into that folder; its files are at the root of the archive
-4. Restart Home Assistant
+2. Unpack it into a new folder `custom_components/ha_integration_domain/` in your Home Assistant configuration directory; its files are at the root of the archive
+3. Restart Home Assistant
 
 </details>
 <!-- ha-marketplace:exclude-end -->
@@ -362,7 +361,7 @@ You have three options to set up a development environment — expand below for 
 <details>
 <summary><strong>Development Setup</strong></summary>
 
-Options 1 and 2 provide the same fully-configured dev container with Home Assistant, Python 3.14, Node.js LTS, and all necessary tools. Option 3 sets up the checkout without a container.
+Options 1 and 2 provide the same fully-configured dev container with Home Assistant, Python 3.14, Node.js LTS, and all necessary tools; they differ only in where it runs. Option 3 sets up the checkout without a container.
 
 ### Option 1: GitHub Codespaces (Recommended) ☁️
 
@@ -431,9 +430,6 @@ You'll need these installed locally:
    ```bash
    script/develop  # Home Assistant runs at http://localhost:8123
    ```
-
-> [!NOTE]
-> Both Codespaces and local DevContainer provide the exact same experience. The only difference is where the container runs (GitHub's cloud vs. your machine).
 
 ### Option 3: Without a Dev Container 🧑‍💻
 
