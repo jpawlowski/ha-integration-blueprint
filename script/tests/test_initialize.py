@@ -158,6 +158,21 @@ def test_excluded_paths_exist() -> None:
     assert not missing, f"exclude_paths in initialize.sh points at files that do not exist: {missing}"
 
 
+@pytest.mark.unit
+def test_the_built_on_topic_is_never_renamed() -> None:
+    """The topic contains the blueprint's repository name, which initialisation would replace with the integration's."""
+    excluded_names = {INITIALIZE.name, *_array("exclude_files")}
+    excluded_paths = {path.removeprefix("./") for path in _array("exclude_paths")}
+    pruned = _array("PRUNE_PATHS", PRUNE_BLUEPRINT)
+    renamed = sorted(
+        path
+        for path in _files_naming(re.compile("built-on-ha-integration-blueprint"))
+        if path not in excluded_paths and Path(path).name not in excluded_names and not _under(path, pruned)
+    )
+
+    assert not renamed, f"Add these to exclude_paths in initialize.sh: {renamed}"
+
+
 def _initialize_function(
     tmp_path: Path, minimum: str, *command: str, env: dict[str, str] | None = None
 ) -> subprocess.CompletedProcess[str]:
