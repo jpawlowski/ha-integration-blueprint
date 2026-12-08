@@ -2,16 +2,16 @@
 
 <!-- blueprint-origin:start -->
 <!-- Optional: move or delete this block as you like. -->
-<a href="docs/blueprint/BUILT_ON.md#built-to-last">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/blueprint/assets/built-to-last-dark.svg">
-    <img src="docs/blueprint/assets/built-to-last-light.svg" alt="Built to last, HA Blueprint" width="120" height="120" align="right">
-  </picture>
-</a>
 <a href="docs/blueprint/BUILT_ON.md#cared-for">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/blueprint/assets/cared-for-dark.svg">
     <img src="docs/blueprint/assets/cared-for-light.svg" alt="Cared for by a person" width="120" height="120" align="right">
+  </picture>
+</a>
+<a href="docs/blueprint/BUILT_ON.md#built-to-last">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/blueprint/assets/built-to-last-dark.svg">
+    <img src="docs/blueprint/assets/built-to-last-light.svg" alt="Built to last, HA Blueprint" width="120" height="120" align="right">
   </picture>
 </a>
 
