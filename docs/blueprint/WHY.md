@@ -73,8 +73,8 @@ structure per session, and two sessions invent two.
 description, a `device_trigger.py`, an unscoped `async_get_device()` — three things the docs mention somewhere and an
 agent forgets under pressure.
 
-**Rules that arrive at the moment of editing.** The files under `.agents/instructions/` load when an agent reads the
-file they govern, not when someone remembers to look them up. A rule nobody reads is worth nothing, and the reliable
+**Rules that arrive at the moment of editing.** The files under `.agents/instructions/` load when Claude Code or Copilot reads the file they govern, not when
+someone remembers to look them up; other agents are told to open them. A rule nobody reads is worth nothing, and the reliable
 moment to deliver one is the moment the file is opened.
 
 **Deprecation facts checked against the installed source, not against a blog post.** The docs follow Home Assistant's
@@ -110,7 +110,6 @@ repository, and it is the half a prompt cannot supply.
 - **A session that sets itself up unattended.** The session-start hook installs the agent plugins and runs the
   bootstrap in the background, and reports its progress in a file an agent can wait on. A cloud session or a fresh
   worktree is therefore productive without anybody configuring it.
-
 - **Rules on several levels.** The project's skills under `.agents/skills/` and the shared `haci-*` plugins sit beside the
   developer's own. A project adds its own tools and hooks in files the template sync leaves alone, and an improvement
   that helps every project can go back into the blueprint.
@@ -139,7 +138,7 @@ has:
 
 ## Review, release and shared work
 
-The blueprint puts these into the routine. The review passes come from the `haci-review` plugin, which is on by default.
+Review and release are part of the routine here. The review passes come from the `haci-review` plugin, which is on by default.
 
 - **A review by someone who did not write the change.** Before a push, the agent has its work read by a fresh agent with
   none of its reasoning, and on a risky change by an agent of another model family (`script/second-review`). The session
@@ -147,8 +146,8 @@ The blueprint puts these into the routine. The review passes come from the `haci
 - **A simplify pass** that looks for code to reuse or remove.
 - **Release management.** Conventional commits checked on the pull request title, a release pull request, a changelog
   and release notes generated from them, and the release archive built the same way each time.
-- **Other machines and other people.** macOS, Linux and, through WSL2, Windows, rulesets on `main` once
-  `script/setup/github` has run, and a template sync that carries blueprint improvements into the project instead of
+- **Other machines and other people.** The scripts run on macOS, Linux and, through WSL2, Windows. Rulesets protect
+  `main` once `script/setup/github` has run, and a template sync that carries blueprint improvements into the project instead of
   leaving each repository on the version it started from.
 
 ## What you still have to bring

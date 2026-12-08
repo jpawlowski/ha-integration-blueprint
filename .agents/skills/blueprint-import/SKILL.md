@@ -142,7 +142,7 @@ phase 2 checkpoint you may still need to fall back to.
 
 Old integrations accumulate APIs that Home Assistant has since deprecated or removed. Fix those now, while the file
 layout is still familiar and a diff is easy to read. `haci-modern-apis` carries the full table; the ones that show up in
-nearly every legacy integration, together with the patterns common in template-based integrations worth recognising, are
+nearly every legacy integration, together with the patterns common in template-based integrations, are
 in [`references/legacy-patterns.md`](references/legacy-patterns.md).
 
 This phase is strictly behaviour-preserving. Resist every improvement that changes what a user observes — note it for
