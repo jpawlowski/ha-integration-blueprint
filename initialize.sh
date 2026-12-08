@@ -1350,7 +1350,9 @@ rewrite_blueprint_origin() {
     replace_marked_block README.md "<!-- blueprint-origin:start -->" "<!-- blueprint-origin:end -->" \
         "Would restore the built-on seal in README.md" "Restored the built-on seal in README.md" << 'ORIGIN_BLOCK_EOF'
 <!-- blueprint-origin:start -->
-[![Built on HA Integration Blueprint](https://raw.githubusercontent.com/jpawlowski/ha-integration-blueprint/main/docs/blueprint/assets/built-on-blueprint.svg)](https://github.com/jpawlowski/ha-integration-blueprint)
+[![Built on HA Integration Blueprint](https://raw.githubusercontent.com/jpawlowski/ha-integration-blueprint/main/docs/blueprint/assets/built-on-blueprint.svg)](https://github.com/jpawlowski/ha-integration-blueprint/blob/main/docs/blueprint/BUILT_ON.md)
+
+The first version of an integration is quick. This one is built to stay maintainable. [What that means](https://github.com/jpawlowski/ha-integration-blueprint/blob/main/docs/blueprint/BUILT_ON.md)
 <!-- blueprint-origin:end -->
 ORIGIN_BLOCK_EOF
 }

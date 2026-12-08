@@ -316,7 +316,8 @@ def test_the_built_on_seal_keeps_pointing_at_the_template(tmp_path: Path) -> Non
     assert result.returncode == 0, result.stderr
     text = target.read_text(encoding="utf-8")
     seal = text.split("<!-- blueprint-origin:start -->")[1].split("<!-- blueprint-origin:end -->")[0]
-    assert "https://github.com/jpawlowski/ha-integration-blueprint)" in seal
+    assert "jpawlowski/ha-integration-blueprint/blob/main/docs/blueprint/BUILT_ON.md)" in seal
+    assert "What that means" in seal
     assert "built-on-blueprint.svg" in seal
     assert "[![Built on HA Integration Blueprint]" in seal
     assert "someone/ha-mine/actions/workflows/lint.yml" in text
