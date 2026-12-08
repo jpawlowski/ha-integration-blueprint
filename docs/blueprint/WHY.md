@@ -79,13 +79,9 @@ file they govern, not when someone remembers to look them up. A rule nobody read
 moment to deliver one is the moment the file is opened.
 
 **Deprecation facts checked against the installed source, not against a blog post.** The docs follow Home Assistant's
-development branch and can be ahead of the pinned version, so the installed source decides what the code may use —
-that is a rule here, with a procedure behind it.
-
-What that looks like in practice: in 2026.12.0b2, `homeassistant/helpers/typing.py` no longer had `UndefinedType` as a
-class at runtime. The released 2026.12.0 carries a `_UndefinedTypeMeta` whose `__instancecheck__` keeps
-`isinstance(x, UndefinedType)` working, and its `DeprecatedAlias` names 2027.12 as the removal. What a beta or a post
-about it says can be out of date by the release; the installed source is what the code runs against.
+development branch and can be ahead of the pinned version, and an announcement or a beta can still change before the
+release. The installed source is what the code runs against, so it decides what the code may use. That is a rule here,
+with a procedure behind it.
 
 **A price tag on decisions that are expensive to reverse.** The docs explain what a unique ID is. They do not say that
 choosing an IP address for one costs every user a registry migration later, that changing the shape of `entry.data`
