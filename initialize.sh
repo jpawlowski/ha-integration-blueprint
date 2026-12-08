@@ -1359,7 +1359,7 @@ rewrite_blueprint_origin() {
     replace_marked_block README.md "<!-- blueprint-origin:start -->" "<!-- blueprint-origin:end -->" \
         "Would restore the seals in README.md" "Restored the seals in README.md" << 'ORIGIN_BLOCK_EOF'
 <!-- blueprint-origin:start -->
-<!-- Optional: move or delete this block as you like. -->
+<!-- Optional: move or delete this block. The sentence is yours to change; the seals stay as they are. -->
 <a href="https://github.com/jpawlowski/ha-integration-blueprint/blob/main/docs/blueprint/BUILT_ON.md#cared-for">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jpawlowski/ha-integration-blueprint/main/docs/blueprint/assets/cared-for-dark.svg">

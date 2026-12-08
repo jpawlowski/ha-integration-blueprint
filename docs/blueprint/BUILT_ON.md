@@ -28,13 +28,15 @@ If this integration is useful to you:
 ## What the seals do not say
 
 They are not official Home Assistant or Open Home Foundation marks, and they are no quality guarantee. The maintainer
-chooses to show them, and nobody checks that claim. How well a project is maintained today shows in its releases and
+chooses to show them, and nobody checks that claim. They do not say that a person reviewed a change or tried it on a
+real device. How well a project is maintained today shows in its releases and
 issues.
 
 ## Using the seals
 
 They are meant for integrations built from the template. Show them unchanged, loaded from this repository and linked to
-this page, so a reader can find out what they mean.
+this page, so a reader can find out what they mean. The sentence beside them is the maintainer's own: change or remove it
+where it does not fit.
 
 ## Starting your own integration
 
