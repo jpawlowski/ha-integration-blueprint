@@ -7,18 +7,14 @@ all?
 The short answer: reading the documentation gives an agent **knowledge**. It does not give it **constraints**, a
 decided architecture, or anything that fails when it gets something wrong. That is what this repository is.
 
-This is not a claim that agents write bad integrations. A capable agent writes better ones than many people do by
-hand. The case is about time and consistency. A result looks finished on the first day, and its flaws show when the
-integration grows or has to be maintained for years; a base laid in one session is often too rigid by the tenth. And
-every session solves the same problem again, slightly differently, which is what a user notices as an inconsistent
-integration.
+A capable agent writes a good integration. The difference shows over time: flaws surface when the integration grows or
+has to be maintained for years, and every session solves the same problem slightly differently, which a user notices as
+an inconsistent integration.
 
 This document is blueprint-only. It argues the template's own case, so it is written for whoever maintains or
 evaluates the blueprint — not for the integration built from it. `initialize.sh` deletes it.
 
 ## What changed in late 2026
-
-The facts the rest of this document rests on.
 
 - **Home Assistant Core is closed to new integrations.** From the developer blog on 2026-12-01: "Starting today, we
   are no longer accepting new integrations into Home Assistant Core", and "New integrations only come into Core
@@ -120,14 +116,11 @@ repository, and it is the half a prompt cannot supply.
 - **A session that sets itself up unattended.** The session-start hook installs the agent plugins and runs the
   bootstrap in the background, and reports its progress in a file an agent can wait on. A cloud session or a fresh
   worktree is therefore productive without anybody configuring it.
-- **The same result from any altitude.** Local in a desktop agent, a quick session in an agent's cloud, an editor with
-  the dev container, Codespaces: each has a setup path here, and the gates are the same in all of them. Which one to use
-  is the developer's choice per task, not a decision the project makes for them.
-- **Rules where they belong, and room to extend them.** Saying where to land is often enough for an agent today, but
-  what every session must do the same way belongs in rules and gates, not in a prompt written anew each time. They
-  live on several levels: the developer's own skills, the project's under `.agents/skills/`, and the shared `haci-*`
-  plugins. A project adds its own tools and hooks in files the template sync leaves alone, and an improvement that
-  helps every project goes back into the blueprint. That only works with a structure that is not arbitrary.
+- **The same gates wherever a session runs.** A desktop agent, an agent's cloud session, the dev container and
+  Codespaces each have a setup path here.
+- **Rules on several levels.** The developer's own skills, the project's under `.agents/skills/`, and the shared
+  `haci-*` plugins. A project adds its own tools and hooks in files the template sync leaves alone, and an improvement
+  that helps every project can go back into the blueprint.
 - **Little to install by hand.** Python, `uv`, `shellcheck`, `jq` and the other tools come from `mise`, pinned and
   kept apart from whatever else the machine has, so a second computer, a new colleague or a fresh worktree needs
   little beyond Git, and `mise` for the pinned tools; the scripts fall back to what is on `PATH` where it is absent.
@@ -135,22 +128,16 @@ repository, and it is the half a prompt cannot supply.
   named volumes across rebuilds, and `script/setup/reset` starts the active Home Assistant environment over when its
   state has drifted. Both are the kind of thing nobody writes until the day it is missing.
 
-None of this is exotic, and that is the point: it is the work somebody has to do once per project. Most of it is
-mechanical — a script that does the same thing every time — and a script is what an agent session cannot replace.
-Asked to build the same setup from scratch, a session builds a plausible one, a different one each time, and has
-nothing to check its own output with until it is finished.
+This is work somebody has to do once per project. Asked to build it from scratch, a session builds a plausible setup, a
+different one each time, with nothing to check its own output against until it is finished.
 
-Most of it also stays invisible at first. It shows after months of work on the same integration, when a second person
-joins, when a new or second computer has to be set up, or when a Home Assistant release changes something and the
-question is whether the old version still works. By then the alternative is a setup that exists only in somebody's head
-or in one chat transcript.
+Much of it only shows later: when a second person joins, a new computer has to be set up, or a Home Assistant release
+changes something.
 
 ## Keeping what was decided, and what went wrong
 
 A project needs a memory of why it looks the way it does, or the next session re-opens a decision that was closed and
-reintroduces a bug that was fixed. Tests are one defence, and a poor one to rely on alone: a suite that covers every
-regression grows until nobody runs it. The blueprint spreads the load across cheaper layers, each catching what it
-can at the moment it is cheapest.
+reintroduces a bug that was fixed. Tests are one defense. The blueprint adds cheaper ones.
 
 - **Decision records** have a place, an index an agent reads before a choice that is hard to reverse, and a procedure
   for superseding a record instead of editing it. What a decision obliges ends up as a short rule where the code is.
@@ -161,28 +148,19 @@ can at the moment it is cheapest.
   rule or a test behind, not only a patch.
 - **Tests stay for behaviour**, which only a test can pin down.
 
-The point is not to have an agent, but a Home Assistant development agent: one that starts from what is already known
-about this domain. Most of it does not need to be rediscovered by every project, each running into the same mistakes
-first.
-
 ## Steps that are easy to forget
 
-Some steps are cheap, find something almost every time, and are skipped anyway because nothing forces them. The
-blueprint makes them part of the routine.
+These are cheap and easy to skip, so the blueprint makes them part of the routine.
 
 - **A review by someone who did not write the change.** Before a push, the agent has its work read by a fresh agent
   with none of its reasoning, and on a risky change by an agent of another model family (`script/second-review`). A
   session that wrote the code reads it through its own intent and confirms itself.
-- **A simplify pass.** Reuse of what the repository already has, dead weight, a simpler shape. In the maintainer's
-  experience it finds something nearly every time, and it is the step a developer in a hurry leaves out first.
+- **A simplify pass.** Reuse of what the repository already has, dead weight, a simpler shape.
 - **Release management.** Conventional commits checked on the pull request title, a release pull request, a changelog
   and release notes generated from them, and the release archive built the same way each time.
 - **Other machines and other people.** The same pinned tools on macOS, Linux and, through WSL2, Windows, rulesets on
   `main`, and a template sync that carries blueprint improvements into the project instead of leaving each repository
   on the version it started from.
-
-The procedures live in skills that ship with the project or from the shared plugins the repository pins, so they work
-without anything from a developer's personal setup.
 
 ## What you still have to bring
 
@@ -192,13 +170,8 @@ catch, and the diff is yours to review before anybody else installs it.
 
 ## Where this comes from
 
-The blueprint was not designed first and tried afterwards. It was extracted from the maintainer's own published
-integration, which has been developed with agents since April 2025 and had agent instructions in its repository within
-the first week. The blueprint's first commit followed in November 2025. That is well before the Marketplace was built
-into Home Assistant and before Core stopped accepting new integrations, so the rules, scripts and checks here are what
-that work kept needing, not what seemed useful in advance. It grew across several generations of models and tools,
-from a time when much more had to be done by hand. This claims the dates and the order, not how much of any code an
-agent wrote.
+The blueprint was extracted from the maintainer's own published integration, developed with agents since April 2025.
+The blueprint's first commit followed in November 2025.
 
 ## Will better agents make this unnecessary?
 
