@@ -4,6 +4,18 @@ What an integration repository has to do by hand because template sync cannot do
 for the `skipped` list in `.agents/blueprint-update.json`, the date it entered the blueprint, and a check that passes
 once it is done. Run the check from the repository root.
 
+## `side-by-side-instances` — 2026-12-08
+
+**Check:** `! grep -q 'debugpy\.\*5678' AGENTS.md && { ! grep -qs '^debugpy:' config/configuration.yaml || grep -qs 'HA_DEBUGPY_PORT' config/configuration.yaml; }`
+
+`script/develop` now takes the next free port when 8123 or 5678 is taken, so several checkouts can run Home Assistant
+at once, and stops only its own instance. The sync brings the scripts; `config/` and `AGENTS.md` are excluded from it:
+
+1. Under `debugpy:` in `config/configuration.yaml`, add `port: !env_var HA_DEBUGPY_PORT 5678`. Without it debugpy
+   stays on 5678.
+2. In `AGENTS.md` › _Home Assistant test instance_, remove the force-restart line with `pkill`, which stops every
+   checkout's instance: `script/develop` alone restarts. `script/blueprint-update` shows the blueprint's wording.
+
 ## `built-on-topic` — 2026-12-08
 
 **Check:** `gh api "repos/{owner}/{repo}/topics" --jq '.names[]' | grep -qx built-on-ha-integration-blueprint`
