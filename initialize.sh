@@ -34,6 +34,7 @@ PARAM_REPO=""
 PARAM_AUTHOR=""
 PARAM_CATEGORY=""
 SEALS=""  # Empty: ask interactively, leave them out unattended
+SEALS_DECLINED=false  # A "no" somebody gave, unlike a question nobody was asked
 
 # Parse command line arguments
 while [[ $# -gt 0 ]]; do
@@ -78,6 +79,7 @@ while [[ $# -gt 0 ]]; do
             ;;
         --no-seals)
             SEALS=false
+            SEALS_DECLINED=true
             shift
             ;;
         --force)
@@ -1323,7 +1325,10 @@ record_identity() {
             if ((i < ${#keys[@]} - 1)); then printf ','; fi
             printf '\n'
         done
-        printf '  }\n}\n'
+        printf '  }'
+        # blueprint-update would otherwise ask again what was just answered
+        if $SEALS_DECLINED; then printf ',\n  "skipped": ["readme-seals"]'; fi
+        printf '\n}\n'
     } >"$file"
 }
 
@@ -1389,19 +1394,19 @@ remove_blueprint_origin() {
         "Would remove the seals from README.md" "Left the seals out of README.md" < /dev/null
 }
 
-# One small seal: NAME ALT
+# One seal for the release notes, wide enough that its subline stays legible: NAME ALT
 seal_html() {
     cat << EOF
 <a href="$SEALS_PAGE#$1">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="$SEALS_ASSETS/$1-dark.svg">
-    <img src="$SEALS_ASSETS/$1-light.svg" alt="$2" width="64" height="64">
+    <img src="$SEALS_ASSETS/$1-light.svg" alt="$2" width="96" height="96">
   </picture>
 </a>
 EOF
 }
 
-# Show the seals, small, under the notes of every release (.github/workflows/release-please.yml adds the file).
+# Show the seals under the notes of every release (.github/workflows/release-please.yml adds the file).
 # MUST run after all replace_in_files calls, like rewrite_blueprint_origin.
 add_release_notes_seals() {
     local file=".github/release-notes/footer.md"
@@ -1844,7 +1849,7 @@ main() {
         print_header "Step 7: README Seals (optional)"
         if [[ -z "$SEALS" ]]; then
             echo "Your integration can show two seals, \"Built to last\" and \"Cared for by a person\": in the README"
-            echo "and, small, under every release's notes. In the README they come with one sentence: \"AI tools help build this. Deciding what goes in and keeping it working still takes a person's time.\""
+            echo "and, smaller, under every release's notes. In the README they come with one sentence: \"AI tools help build this. Deciding what goes in and keeping it working still takes a person's time.\""
             echo "Both link to a page in the blueprint repository that says what they mean:"
             echo "https://github.com/jpawlowski/ha-integration-blueprint/blob/main/docs/blueprint/BUILT_ON.md"
             echo ""
@@ -1852,6 +1857,7 @@ main() {
                 SEALS=true
             else
                 SEALS=false
+                SEALS_DECLINED=true
             fi
         fi
 
