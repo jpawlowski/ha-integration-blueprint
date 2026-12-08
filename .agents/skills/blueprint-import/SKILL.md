@@ -4,12 +4,13 @@ description: >-
   Migrate an existing Home Assistant custom integration into the blueprint's structure and tooling without
   breaking the installations already running it. Use when asked to "import my integration", "migrate my existing
   integration into the blueprint", "adopt the blueprint in my repository", "move my custom component over",
-  "restructure my integration to match this layout", or when switching from another template such as the upstream
-  ludeeus one. Covers what must stay byte-identical, the git strategy, the phase order that keeps every step
-  revertable, the stock-taking audit, and applying this project's rules to legacy code. SYMPTOMS — load this if you are about to: change the integration's domain during the move; run
-  the whole migration as one commit; restructure packages before the imported code is green; let an automated
-  rename touch unique IDs or translation keys; let the import become a rewrite; start editing without a
-  record of the current entity IDs; or merge old agent instructions into `AGENTS.md`.
+  "restructure my integration to match this layout", or when switching from another template. Covers what must
+  stay byte-identical, the git strategy, the phase order that keeps every step revertable, the stock-taking audit,
+  and applying this project's rules to legacy code. SYMPTOMS — load this if you are about to: change the
+  integration's domain during the move; run the whole migration as one commit; restructure packages before the
+  imported code is green; let an automated rename touch unique IDs or translation keys; let the import become a
+  rewrite; start editing without a record of the current entity IDs; or merge old agent instructions into
+  `AGENTS.md`.
 ---
 
 # Import an existing integration
@@ -140,9 +141,9 @@ phase 2 checkpoint you may still need to fall back to.
 ## Phase 4 — Modernise the APIs, and nothing else
 
 Old integrations accumulate APIs that Home Assistant has since deprecated or removed. Fix those now, while the file
-layout is still familiar and a diff is easy to read. `haci-modern-apis` carries the full
-table; the ones that show up in nearly every legacy integration, together with the upstream-template patterns worth
-recognising, are in [`references/legacy-patterns.md`](references/legacy-patterns.md).
+layout is still familiar and a diff is easy to read. `haci-modern-apis` carries the full table; the ones that show up in
+nearly every legacy integration, together with the patterns common in template-based integrations, are
+in [`references/legacy-patterns.md`](references/legacy-patterns.md).
 
 This phase is strictly behaviour-preserving. Resist every improvement that changes what a user observes — note it for
 later instead. Commit separately from phase 5.

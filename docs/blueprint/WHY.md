@@ -7,12 +7,13 @@ all?
 The short answer: reading the documentation gives an agent **knowledge**. It does not give it **constraints**, a
 decided architecture, or anything that fails when it gets something wrong. That is what this repository is.
 
+A capable agent can write a good integration without this. Problems tend to show later, when it grows or has to be
+maintained and each session has solved the same problem differently.
+
 This document is blueprint-only. It argues the template's own case, so it is written for whoever maintains or
 evaluates the blueprint — not for the integration built from it. `initialize.sh` deletes it.
 
 ## What changed in late 2026
-
-Three facts, because the rest of this document rests on them.
 
 - **Home Assistant Core is closed to new integrations.** From the developer blog on 2026-12-01: "Starting today, we
   are no longer accepting new integrations into Home Assistant Core", and "New integrations only come into Core
@@ -72,20 +73,14 @@ structure per session, and two sessions invent two.
 description, a `device_trigger.py`, an unscoped `async_get_device()` — three things the docs mention somewhere and an
 agent forgets under pressure.
 
-**Rules that arrive at the moment of editing.** The files under `.agents/instructions/` load when an agent reads the
-file they govern, not when someone remembers to look them up. A rule nobody reads is worth nothing, and the reliable
+**Rules that arrive at the moment of editing.** The files under `.agents/instructions/` load when Claude Code or Copilot reads the file they govern, not when
+someone remembers to look them up; other agents are told to open them. A rule nobody reads is worth nothing, and the reliable
 moment to deliver one is the moment the file is opened.
 
 **Deprecation facts checked against the installed source, not against a blog post.** The docs follow Home Assistant's
-development branch and can be ahead of the pinned version, so the installed source decides what the code may use —
-that is a rule here, with a procedure behind it.
-
-The cost of not having that last one is concrete. For 2026.12, the announcement of the renamed `Undefined` sentinel
-and the beta behaviour together suggested that `isinstance(x, UndefinedType)` now raises `TypeError`. In the released
-2026.12.0, `homeassistant/helpers/typing.py` carries a `_UndefinedTypeMeta` whose `__instancecheck__` keeps exactly
-that working, and the `DeprecatedAlias` names 2027.12 as the removal. The break existed in 2026.12.0b2 and was
-repaired before release. Several integrations raised their minimum Home Assistant version over it. An agent reading
-announcements draws the wrong conclusion; an agent told to grep the installed source does not.
+development branch and can be ahead of the pinned version, and an announcement or a beta can still change before the
+release. The installed source is what the code runs against, so it decides what the code may use. That is a rule here,
+with a procedure behind it.
 
 **A price tag on decisions that are expensive to reverse.** The docs explain what a unique ID is. They do not say that
 choosing an IP address for one costs every user a registry migration later, that changing the shape of `entry.data`
@@ -100,10 +95,10 @@ tool behind it exists — in the same version, in whatever place the work happen
 repository, and it is the half a prompt cannot supply.
 
 - **One pinned toolchain everywhere.** `mise.toml` fixes Python and every command-line tool the scripts use, and the
-  same pins apply in the dev container, in CI, on a maintainer's machine and in an agent's cloud session. A finding
-  that appears in one of those appears in all of them, which is what makes a gate worth arguing with.
+  same pins apply in the dev container, in Codespaces, in CI, on a maintainer's machine and in an agent's cloud session.
+  A finding that appears in one of those appears in all of them, which is what makes a gate worth arguing with.
 - **Every gate is one command, and the command sets itself up.** Each `script/*` applies the tool environment itself
-  rather than expecting the caller to have it, so "run the checks" is four commands an agent can be told once instead
+  rather than expecting the caller to have it, so "run the checks" is a few commands (lint, type-check, hassfest, test) an agent can be told once instead
   of a setup an agent has to reconstruct per session.
 - **A running Home Assistant the agent can read.** `script/ha` reports config entries, entity states, diagnostics and
   the log, and walks a config flow, from the terminal. Without it an agent has to ask the developer to open the UI
@@ -115,14 +110,69 @@ repository, and it is the half a prompt cannot supply.
 - **A session that sets itself up unattended.** The session-start hook installs the agent plugins and runs the
   bootstrap in the background, and reports its progress in a file an agent can wait on. A cloud session or a fresh
   worktree is therefore productive without anybody configuring it.
+- **Rules on several levels.** The project's skills under `.agents/skills/` and the shared `haci-*` plugins sit beside the
+  developer's own. A project adds its own tools and hooks in files the template sync leaves alone, and an improvement
+  that helps every project can go back into the blueprint.
+- **Little to install by hand.** Python, `uv`, `shellcheck`, `jq` and the other tools come from `mise`, pinned and kept
+  apart from whatever else the machine has, so a second computer or a new colleague needs Git, bash, Node.js and `mise`;
+  the scripts fall back to what is on `PATH` where `mise` is absent.
+- **Caches that survive, and a way back.** The dev container keeps the Python environment and `uv`'s package cache in
+  named volumes across rebuilds, and `script/setup/reset` starts the active Home Assistant environment over when its
+  state has drifted.
 
-None of this is exotic, and that is the point: it is the work somebody has to do once per project, and an agent asked
-to do it from scratch will do it differently each time and have nothing to check its own output with until it is
-finished.
+This is work somebody has to do once per project. Asked to build it from scratch, a session builds a plausible setup, a
+different one each time, with nothing to check its own output against until it is finished.
+
+## Keeping what was decided, and what went wrong
+
+Without a record, the next session reopens a closed decision or reintroduces a fixed bug. Besides tests, the blueprint
+has:
+
+- **Decision records** have a place, an index an agent reads before a choice that is hard to reverse, and a procedure
+  for superseding a record instead of editing it. What a decision obliges ends up as a short rule where the code is.
+- **Static checks** catch whole classes of regression that no test was written for: linters on commit, the type and
+  architecture checks before a push, hassfest in CI.
+- **Rules and skills reach the agent at the point of use**, when it opens a file (Claude Code and Copilot; other agents
+  are told to open the rules) or starts a kind of task, so a lesson from an earlier bug is in front of it before it
+  repeats the mistake. A fixed bug is meant to leave a rule, a lint rule or a test behind, not only a patch.
+
+## Review, release and shared work
+
+Review and release are part of the routine here. The review passes come from the `haci-review` plugin, which is on by default.
+
+- **A review by someone who did not write the change.** Before a push, the agent has its work read by a fresh agent with
+  none of its reasoning, and on a risky change by an agent of another model family (`script/second-review`). The session
+  that wrote the code tends to see what it meant to write.
+- **A simplify pass** that looks for code to reuse or remove.
+- **Release management.** Conventional commits checked on the pull request title, a release pull request, a changelog
+  and release notes generated from them, and the release archive built the same way each time.
+- **Other machines and other people.** The scripts run on macOS, Linux and, through WSL2, Windows. Rulesets protect
+  `main` once `script/setup/github` has run, and a template sync that carries blueprint improvements into the project instead of
+  leaving each repository on the version it started from.
+
+## What you still have to bring
+
+Together, the constraints and the environment move the skill this needs from "can write a Home Assistant integration" to
+"can read a diff and run the gates". The gates catch what a tool can catch; reviewing the diff before anybody else
+installs it is still yours.
+
+## Where this comes from
+
+The blueprint was extracted from the maintainer's own published integration, developed with agents since April 2025.
+The blueprint's first commit followed in November 2025.
+
+## Will better agents make this unnecessary?
+
+Partly. The knowledge half shrinks: which API is current, how a coordinator is cut, which pattern Core prefers. A
+better model needs fewer of those rules, and a rule it no longer needs should be removed instead of kept.
+
+The mechanical half does not shrink, because it is not about ability. The same pinned toolchain on every machine, gates
+that fail, a running instance the agent can read, and the same result from every session are properties of the
+environment.
 
 ## When this blueprint is the wrong answer
 
-It is a real template with real weight: a dev container, six `script/` gates, four agent configurations, a release
+It is a real template with real weight: a dev container, a set of `script/` gates, several agent configurations, a release
 pipeline, a weekly sync. That is not free.
 
 - ⚠️ **For one sensor reading one REST field**, the blueprint is more structure than the problem has. A single
