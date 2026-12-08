@@ -79,7 +79,8 @@ The steps below are what it runs, for reading its result and for doing it by han
    - **Only in the blueprint** — keep.
    - **Seals** — the project's README wins, so a block `initialize.sh --seals` put into the blueprint's README does not
      arrive by itself. Offer the seals with the `readme-seals` step in
-     [`blueprint-update`'s manual steps](../../blueprint-update/references/manual-steps.md).
+     [`blueprint-update`'s manual steps](../../blueprint-update/references/manual-steps.md), unless
+     `.agents/blueprint-update.json` lists it under `skipped`: that was a no.
 
 6. Continue with phase 2 of the skill: the code is already in place, so "get it green" starts right away.
 
