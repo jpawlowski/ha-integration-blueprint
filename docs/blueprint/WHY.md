@@ -120,6 +120,12 @@ None of this is exotic, and that is the point: it is the work somebody has to do
 to do it from scratch will do it differently each time and have nothing to check its own output with until it is
 finished.
 
+## What you still have to bring
+
+Together, the constraints and the environment move the skill this needs from "can write a Home Assistant integration"
+to "can read a diff and run the gates". That is a long way down, and still not nothing: the gates catch what a tool can
+catch, and the diff is yours to review before anybody else installs it.
+
 ## When this blueprint is the wrong answer
 
 It is a real template with real weight: a dev container, six `script/` gates, four agent configurations, a release

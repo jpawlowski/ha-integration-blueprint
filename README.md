@@ -237,14 +237,14 @@ Then customize the API client in [`api/client.py`](custom_components/ha_integrat
 ### Why use this blueprint?
 
 A coding agent can read the Home Assistant developer documentation by itself, but documentation is not a constraint,
-and nobody grades a custom integration. This blueprint supplies the rest: a decided architecture, gates that exit
+and nobody grades a custom integration. This blueprint supplies the constraints: a decided architecture, gates that exit
 non-zero, and a pinned environment they run in. The full argument, with its sources and the cases where this template
 is the wrong answer, is in [Why this blueprint](docs/blueprint/WHY.md).
 
-**What you get:**
+**Highlights:**
 
 - ✅ **Core-aligned development**: Follows Home Assistant Core patterns and tooling conventions
-- ✅ **Quality Scale as a yardstick**: The scale defines no tier for custom integrations, so this blueprint holds a project to Silver or Gold anyway — type hints, async I/O, actions registered in `async_setup()`, redacted diagnostics, device info — and `script/architecture-check` plus the `haci-quality-review` skill check what a tool can check
+- ✅ **Quality Scale as a yardstick**: This blueprint holds a project to Silver or Gold — type hints, async I/O, actions registered in `async_setup()`, redacted diagnostics, device info — and `script/architecture-check` plus the `haci-quality-review` skill check what a tool can check
 - ✅ **Future-proof**: Compatible with Home Assistant 2026.12+ (including latest breaking changes)
 - ✅ **Modern Python**: Built for Python 3.14+ with `asyncio.timeout` (no deprecated `async_timeout`)
 - ✅ **Fast tooling**: Uses [uv](https://github.com/astral-sh/uv) for lightning-fast dependency management, and [mise](https://mise.jdx.dev) pins Python and every command-line tool to one version for the dev container, CI and your own machine
@@ -259,8 +259,6 @@ is the wrong answer, is in [Why this blueprint](docs/blueprint/WHY.md).
 - ✅ **Stays current**: Weekly automated PRs keep your project in sync with blueprint improvements, and `script/blueprint-update` walks you through the changes a sync cannot deliver — see [Customization Guide](docs/development/CUSTOMIZATION.md)
 - ✅ **Sparing with CI minutes**: Draft pull requests run nothing, fork pull requests wait for your approval, and a merge does not repeat checks the pull request already passed
 - ✅ **Release ready**: Automated release workflow (Release Please) + AI-assisted release notes via `script/release-notes` — see [Release Guide](docs/development/RELEASE.md)
-
-By having a common structure, it's easier for developers to help each other and for users to understand integrations. This blueprint stays close to how Home Assistant Core itself is developed — which since December 2026 is a matter of quality rather than a migration path: Core no longer accepts new integrations, so an integration published through the Marketplace is the destination rather than a waiting room.
 
 ### What's included?
 
