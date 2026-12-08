@@ -17,6 +17,8 @@ An integration built on this blueprint starts with those things in place:
 
 ## How it appears in a README
 
+On GitHub the seal floats to the right, under the title; in Home Assistant it stands on its own line, as here.
+
 <p>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/built-on-blueprint-dark.svg">
