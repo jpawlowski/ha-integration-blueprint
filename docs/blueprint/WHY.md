@@ -7,6 +7,12 @@ all?
 The short answer: reading the documentation gives an agent **knowledge**. It does not give it **constraints**, a
 decided architecture, or anything that fails when it gets something wrong. That is what this repository is.
 
+This is not a claim that agents write bad integrations. A capable agent writes better ones than many people do by
+hand. The case is about time and consistency. A result looks finished on the first day, and its flaws show when the
+integration grows or has to be maintained for years; a base laid in one session is often too rigid by the tenth. And
+every session solves the same problem again, slightly differently, which is what a user notices as an inconsistent
+integration.
+
 This document is blueprint-only. It argues the template's own case, so it is written for whoever maintains or
 evaluates the blueprint — not for the integration built from it. `initialize.sh` deletes it.
 
@@ -80,18 +86,17 @@ moment to deliver one is the moment the file is opened.
 development branch and can be ahead of the pinned version, so the installed source decides what the code may use —
 that is a rule here, with a procedure behind it.
 
-The cost of not having that last one is concrete. For 2026.12, the announcement of the renamed `Undefined` sentinel
-and the beta behaviour together suggested that `isinstance(x, UndefinedType)` now raises `TypeError`. In the released
-2026.12.0, `homeassistant/helpers/typing.py` carries a `_UndefinedTypeMeta` whose `__instancecheck__` keeps exactly
-that working, and the `DeprecatedAlias` names 2027.12 as the removal. The break existed in 2026.12.0b2 and was
-repaired before release. Several integrations raised their minimum Home Assistant version over it. An agent reading
-announcements draws the wrong conclusion; an agent told to grep the installed source does not.
+What that looks like in practice: in 2026.12.0b2, `homeassistant/helpers/typing.py` no longer had `UndefinedType` as a
+class at runtime. The released 2026.12.0 carries a `_UndefinedTypeMeta` whose `__instancecheck__` keeps
+`isinstance(x, UndefinedType)` working, and its `DeprecatedAlias` names 2027.12 as the removal. What a beta or a post
+about it says can be out of date by the release; the installed source is what the code runs against.
 
 **A price tag on decisions that are expensive to reverse.** The docs explain what a unique ID is. They do not say that
 choosing an IP address for one costs every user a registry migration later, that changing the shape of `entry.data`
 needs `async_migrate_entry` and a `VERSION` bump, or that renaming an entity ID breaks automations the author cannot
 see. The warn-first list in `AGENTS.md` and the decision records in `docs/development/decisions/` exist because those
-costs are invisible at the moment the choice is made.
+costs are invisible at the moment the choice is made, and they surface when the integration is extended or maintained,
+not in the first prototype.
 
 ## The part the agent cannot bring with it
 
@@ -115,6 +120,14 @@ repository, and it is the half a prompt cannot supply.
 - **A session that sets itself up unattended.** The session-start hook installs the agent plugins and runs the
   bootstrap in the background, and reports its progress in a file an agent can wait on. A cloud session or a fresh
   worktree is therefore productive without anybody configuring it.
+- **The same result from any altitude.** Local in a desktop agent, a quick session in an agent's cloud, an editor with
+  the dev container, Codespaces: each has a setup path here, and the gates are the same in all of them. Which one to use
+  is the developer's choice per task, not a decision the project makes for them.
+- **Rules where they belong, and room to extend them.** Saying where to land is often enough for an agent today, but
+  what every session must do the same way belongs in rules and gates, not in a prompt written anew each time. They
+  live on three levels: the developer's own skills, the project's under `.agents/skills/`, and the shared `haci-*`
+  plugins. A project adds its own tools and hooks in files the template sync leaves alone, and an improvement that
+  helps every project goes back into the blueprint. That only works with a structure that is not arbitrary.
 - **Little to install by hand.** Python, `uv`, `shellcheck`, `jq` and the other tools come from `mise`, pinned and
   kept apart from whatever else the machine has, so a second computer, a new colleague or a fresh worktree needs
   little beyond Git, and `mise` for the pinned tools; the scripts fall back to what is on `PATH` where it is absent.
