@@ -82,15 +82,15 @@ If you don't need certain entities:
 
 Disabled entities won't update or consume resources.
 
-## Services
+## Actions
 
-The integration provides the following services:
+The integration provides the following actions:
 
 ### `ha_integration_domain.refresh_data`
 
 Fetch the current device state immediately instead of waiting for the next poll.
 
-**Service data:**
+**Action data:**
 
 | Parameter         | Type   | Required | Description                        |
 | ----------------- | ------ | -------- | ---------------------------------- |
@@ -107,7 +107,7 @@ data:
   config_entry_id: 01JG3T2Q6Z9K4V8P0N5R7X2M1A
 ```
 
-### Using Services in Automations
+### Using actions in automations
 
 ```yaml
 automation:
