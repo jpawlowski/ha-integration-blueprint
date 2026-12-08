@@ -4,8 +4,8 @@
 #
 # The second review in haci-change-review (the haci-review plugin). Exports the committed head into a temporary directory, so nothing the
 # session changes meanwhile reaches the review, and runs another installed agent CLI over it with the reviewer brief
-# and the diff, to read and not to write (script/.lib/agent_cli.sh, which says how far each CLI holds that). It spends the developer's quota for that CLI: run it only on
-# their word.
+# and the diff, to read and not to write (script/.lib/agent_cli.sh says how far each CLI holds that). It spends the
+# developer's quota for that CLI: run it only on their word.
 #
 # Usage:
 #   ./script/second-review --brief FILE [--base REF] [HEAD]

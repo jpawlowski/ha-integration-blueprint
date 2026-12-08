@@ -3,9 +3,8 @@
 # shellcheck disable=SC2034  # AGENT_NAME and AGENT_BIN are used by sourcing scripts
 #
 # Runs a one-shot prompt through whichever coding agent CLI is installed and signed in — Claude Code, Codex, GitHub
-# Copilot or OpenCode, all four of which the dev container installs. agent_prompt expects no tool use, so
-# everything the agent needs is in the prompt; agent_review starts it in a directory to read, and lets it write
-# nothing.
+# Copilot or OpenCode, all four of which the dev container installs. agent_prompt expects no tool use, so everything
+# the agent needs is in the prompt; agent_review starts it in a directory to read, and lets it write nothing.
 #
 # Variables read:
 #   AGENT_CLI    claude, codex, copilot or opencode; unset or "auto" picks one (see agent_resolve)
@@ -209,12 +208,13 @@ agent_resolve() {
 # _agent_run MODE DIR FILE: send the prompt in FILE through the chosen CLI and print only the agent's answer.
 #
 # MODE "prompt" runs the CLI in an empty directory (Copilot, which would ask to trust it, with
-# --no-custom-instructions instead) and without tools, so it loads none of this repository's agent instructions or
+# --no-custom-instructions instead) and, Codex's shell apart, without built-in tools, so it loads none of this repository's agent instructions or
 # session hooks. MODE "review" runs it in DIR with its agent instructions to read, not to write: Claude Code and
 # Copilot get no shell, since git and rg take options that write files or run commands, and Claude Code none of the
 # project's settings or MCP servers, which would widen that. Codex reads through its shell, so its read-only sandbox
 # stops writes there, but not reads outside DIR, and its web search stays on, to check against current documentation.
-# The caller writes the diff into a file in DIR, and makes DIR no git checkout, so no session-start hook acts there. The directory each mode cds into also goes on
+# Nothing here switches off the MCP servers of Copilot or OpenCode. The caller writes the diff into a file in DIR,
+# and makes DIR no git checkout, so no session-start hook acts there. The directory each mode cds into also goes on
 # MISE_IGNORED_CONFIG_PATHS, since a CLI installed as a mise shim loads its working directory's configs first.
 # The CLI inherits PATH from _agent_path, so its own lookups (`#!/usr/bin/env node`) find nothing there either.
 #
@@ -247,6 +247,7 @@ _agent_codex_no_mcp() {
         [[ "$name" =~ ^[A-Za-z0-9_-]+$ ]] || return 1
         codex_off+=(-c "mcp_servers.$name.enabled=false")
     done <<<"$names"
+    ((${#codex_off[@]} > 4)) || return 0
     names="$(_agent_codex_mcp_enabled "$1" "${codex_off[@]}")" || return 1
     [[ -z "$names" ]]
 }
