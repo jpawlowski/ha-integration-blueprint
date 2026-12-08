@@ -145,6 +145,26 @@ joins, when a new or second computer has to be set up, or when a Home Assistant 
 question is whether the old version still works. By then the alternative is a setup that exists only in somebody's head
 or in one chat transcript.
 
+## Keeping what was decided, and what went wrong
+
+A project needs a memory of why it looks the way it does, or the next session re-opens a decision that was closed and
+reintroduces a bug that was fixed. Tests are one defence, and a poor one to rely on alone: a suite that covers every
+regression grows until nobody runs it. The blueprint spreads the load across cheaper layers, each catching what it
+can at the moment it is cheapest.
+
+- **Decision records** have a place, an index an agent reads before a choice that is hard to reverse, and a procedure
+  for superseding a record instead of editing it. What a decision obliges ends up as a short rule where the code is.
+- **Static checks** — the linter, the type checker, hassfest and the architecture check — run in seconds, on every
+  commit, and catch whole classes of regression that no test was written for.
+- **Rules and skills reach the agent at the point of use**, when it opens a file or starts a kind of task, so a lesson
+  from an earlier bug is in front of it before it repeats the mistake. A fixed bug is meant to leave a rule, a lint
+  rule or a test behind, not only a patch.
+- **Tests stay for behaviour**, which only a test can pin down.
+
+The point is not to have an agent, but a Home Assistant development agent: one that starts from what is already known
+about this domain. Most of it does not need to be rediscovered by every project, each running into the same mistakes
+first.
+
 ## What you still have to bring
 
 Together, the constraints and the environment move the skill this needs from "can write a Home Assistant integration"
