@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# initialize.sh - One-time setup script for HACS Integration Blueprint
+# initialize.sh - One-time setup script for Integration Blueprint
 #
 # This script customizes the blueprint template with your integration details.
 # It will automatically delete itself after successful completion.
@@ -77,7 +77,7 @@ while [[ $# -gt 0 ]]; do
             ;;
         --help|-h)
             cat << EOF
-HACS Integration Blueprint - Initialization Script
+Integration Blueprint - Initialization Script
 
 Usage:
   ./initialize.sh                                       Interactive mode
@@ -793,7 +793,7 @@ check_domain_availability() {
             if [[ -n "$hacs_owners" ]]; then
                 print_error "Domain '$domain' is already used by a HACS integration!"
                 echo "   Listed for: ${hacs_owners//$'\n'/ }"
-                echo "   Look it up in Home Assistant: Settings > Marketplace (2026.11+) or the HACS panel"
+                echo "   Look it up in Home Assistant: Settings > Marketplace"
                 found_conflicts=true
             elif [[ -n "$listed_for" ]]; then
                 print_success "Listed in HACS for this repository ($own_repo)"
@@ -802,7 +802,7 @@ check_domain_availability() {
             fi
         else
             print_warning "Could not fetch HACS data (API might be down)"
-            echo "   Manual check: search for it in Settings > Marketplace or the HACS panel"
+            echo "   Manual check: search for it in Settings > Marketplace"
         fi
     else
         # Fallback without jq: check repository list only
@@ -822,13 +822,13 @@ check_domain_availability() {
             # It might give false positives but better than nothing
             if grep -qi "$domain" <<<"$repos"; then
                 print_warning "Domain string found in HACS repository list (might be false positive)"
-                echo "   Manual verification recommended: search for it in Settings > Marketplace or the HACS panel"
+                echo "   Manual verification recommended: search for it in Settings > Marketplace"
             else
                 print_success "Not obviously in HACS (limited check without jq)"
             fi
         else
             print_warning "Could not fetch HACS repository list"
-            echo "   Manual check: search for it in Settings > Marketplace or the HACS panel"
+            echo "   Manual check: search for it in Settings > Marketplace"
         fi
     fi    # 3. Check GitHub Code Search (best effort - searches for manifest.json with this domain)
     print_color "$BLUE" "→ GitHub Code Search (manual verification recommended):"
@@ -997,7 +997,7 @@ replace_in_files() {
         "./config/deps"                  # HA dependencies
         "./config/tts"                   # HA text-to-speech
         "./config/blueprints"            # HA blueprints
-        "./config/custom_components/hacs" # HACS installation (not our integration)
+        "./config/custom_components"     # Installed third-party integrations
         # Note: config/configuration.yaml is negated in gitignore, will be added back later
     )
 
@@ -1450,11 +1450,11 @@ show_statistics() {
 
 # Main execution
 main() {
-    local header_text="HACS Integration Blueprint - One-Time Setup"
+    local header_text="Integration Blueprint - One-Time Setup"
     if $DRY_RUN; then
-        header_text="HACS Integration Blueprint - Dry-Run Mode 🔮"
+        header_text="Integration Blueprint - Dry-Run Mode 🔮"
     elif $UNATTENDED; then
-        header_text="HACS Integration Blueprint - Unattended Setup"
+        header_text="Integration Blueprint - Unattended Setup"
     fi
 
     print_welcome_header "$header_text"
@@ -1794,7 +1794,7 @@ main() {
     # Replace GitHub repository (both full path and repository name only)
     replace_in_files "jpawlowski/ha-integration-blueprint" "$github_repo" "GitHub repository"
 
-    # Extract repository name (without owner) for HACS redirect URLs
+    # Extract repository name (without owner) for Marketplace redirect URLs
     local github_repo_name="${github_repo#*/}"
     replace_in_files "ha-integration-blueprint" "$github_repo_name" "GitHub repository name"
 

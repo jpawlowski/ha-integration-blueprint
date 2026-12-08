@@ -161,12 +161,12 @@ Release-Notes: skip
 
 or `User-Impact: none`.
 
-## Publishing through HACS here
+## Publishing in the Marketplace here
 
 What a listing needs and how it reaches users is `haci-marketplace` (plugin `haci-publish`); this is how this
 repository provides it.
 
-- **The ZIP asset.** `hacs.json` ships `name`, `homeassistant`, `hacs`, `zip_release`, `filename` (`initialize.sh`
+- **The ZIP asset.** `hacs.json` ships `name`, `homeassistant`, `zip_release`, `filename` (`initialize.sh`
   sets the domain in it) and `hide_default_branch`; it validates against `schemas/json/hacs_schema.json`.
   release-please creates the release as a **draft** (`draft` and `force-tag-creation` in `release-please-config.json`).
   The `release-asset` job in `release-please.yml` runs `script/build` — the tracked files of `custom_components/<domain>/`

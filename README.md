@@ -361,7 +361,7 @@ This repository uses the [Scripts to Rule Them All](https://github.com/github/sc
 - **`script/setup/bootstrap`** - First-time setup after cloning (installs dependencies and git hooks)
 - **`script/setup/setup`** - Complete project setup (runs bootstrap + additional configuration)
 - **`script/setup/reset`** - Reset development environment to fresh state
-- **`script/setup/sync-hacs`** - Link integrations installed through the Marketplace or HACS into `custom_components/` for development
+- **`script/setup/sync-hacs`** - Link integrations installed through the Marketplace into `custom_components/` for development
 - **`script/setup/toolchain`** - Install the tools `mise.toml` pins (run by bootstrap)
 - **`script/setup/github`** - Apply the repository's GitHub settings and rulesets (`--dry-run` first) — see [Repository setup](docs/development/REPOSITORY_SETUP.md)
 - **`script/blueprint-update`** - Show what the blueprint changed in the files the template sync never touches
@@ -787,7 +787,7 @@ The [`.devcontainer/devcontainer.json`](.devcontainer/devcontainer.json) configu
 - GitHub CLI pre-installed
 - All VS Code extensions configured (Python, Ruff, YAML, etc.)
 - Home Assistant 2026.12+ automatically installed
-- The Marketplace for other custom integrations (built in from Home Assistant 2026.11, HACS pre-installed before)
+- The Marketplace for other custom integrations, built into Home Assistant
 - Automatic port forwarding for Home Assistant (port 8123)
 
 **First startup:**
@@ -797,8 +797,7 @@ The container runs `script/setup/setup` automatically, which:
 1. Creates a Python virtual environment
 2. Installs all dependencies
 3. Downloads Home Assistant
-4. Sets up HACS on Home Assistant before 2026.11
-5. Installs the git hooks
+4. Installs the git hooks
 
 Just wait for the setup to complete (check the terminal), then run `script/develop`.
 
@@ -953,7 +952,6 @@ While this blueprint is inspired by the original, it includes significant enhanc
 | **Test infrastructure**     | Preconfigured `pytest-homeassistant`                                                     | Manual test setup needed       |
 | **Home Assistant versions** | Minimum, latest, beta or a pinned release side by side, switched with `script/ha-env`    | One version                    |
 | **Type checking**           | Pyright configured                                                                       | Not included                   |
-| **Marketplace / HACS**      | Built in from 2026.11, HACS auto-installed before                                        | Manual setup                   |
 | **VS Code tasks**           | Pre-configured tasks for common operations                                               | Not included                   |
 | **Package architecture**    | Organized into packages for scalability                                                  | Single-file platforms          |
 | **AI agent support**        | Comprehensive instructions for GitHub Copilot, Claude, etc.                              | Not included                   |

@@ -4,6 +4,22 @@ What an integration repository has to do by hand because template sync cannot do
 for the `skipped` list in `.agents/blueprint-update.json`, the date it entered the blueprint, and a check that passes
 once it is done. Run the check from the repository root.
 
+## `marketplace-only` — 2026-12-07
+
+**Check:** `! grep -qs '^HA_INSTALL_HACS=' .devcontainer/.env && ! grep -q '"hacs":' hacs.json && ! grep -qsE 'hacsbadge|### Via HACS' README.md docs/user/GETTING_STARTED.md && ! grep -q 'publishing-through-hacs-here' AGENTS.md`
+
+From Home Assistant 2026.11 the Marketplace is built in, so the blueprint no longer serves HACS before it. The sync
+removes the HACS install from `script/setup/setup`; these files are yours. A repository that stays below 2026.11
+(`HA_BLUEPRINT_FLOOR_ACCEPTED`) records this step as skipped, and installs HACS into its development instance from
+`script/hooks/setup/setup.post.sh` where it needs it.
+
+1. Remove the `"hacs"` key from `hacs.json`, and `HA_INSTALL_HACS` from `.devcontainer/.env`.
+2. In `README.md` and `docs/user/`, remove the HACS badge and the instructions for installing through HACS. Keep or
+   add one sentence that an installation made through HACS earlier carries over to the Marketplace on its own. Link
+   `my.home-assistant.io/redirect/marketplace_repository/`, never `hacs_repository`.
+3. In `AGENTS.md`, change the link `#publishing-through-hacs-here` to `#publishing-in-the-marketplace-here`; the
+   section in `blueprint-release` was renamed.
+
 ## `local-bootstrap-in-hook` — 2026-12-07
 
 **Check:** `! grep -q 'only reports a checkout that still' AGENTS.md`
