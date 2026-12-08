@@ -19,6 +19,7 @@ case "$name $1 $2" in
 "codex login status") [[ $signed_in == 1 ]] && exit 0 || exit 1 ;;
 "opencode auth list") [[ $signed_in == 1 ]] && echo "anthropic oauth" || echo "No authenticated integrations"; exit 0 ;;
 esac
+[[ $name == codex && "$*" == *"mcp list --json" ]] && echo '[]' && exit 0
 echo "$name $*"
 echo "cwd: $PWD"
 echo "mise ignores: ${MISE_IGNORED_CONFIG_PATHS-}"
@@ -151,8 +152,8 @@ def test_a_named_cli_never_falls_back_to_another(tmp_path: Path, cli: str, signe
     ],
 )
 @pytest.mark.unit
-def test_prompt_runs_without_tools_and_with_the_model(tmp_path: Path, cli: str, expected: str) -> None:
-    """Each CLI gets its own non-interactive flags, no tools, and AGENT_MODEL when it is set."""
+def test_prompt_passes_each_clis_flags_and_the_model(tmp_path: Path, cli: str, expected: str) -> None:
+    """Each CLI gets its own non-interactive flags, and AGENT_MODEL when it is set."""
     folder = _bin(tmp_path, cli)
 
     result = _run(
@@ -288,8 +289,8 @@ def test_other_with_only_the_sessions_cli_installed_says_so(tmp_path: Path) -> N
     ],
 )
 @pytest.mark.unit
-def test_review_runs_in_the_repository_reading_only(tmp_path: Path, cli: str, expected: str) -> None:
-    """A reviewer starts in the directory it reviews, with reading tools only — no shell — and AGENT_MODEL."""
+def test_review_runs_in_the_repository_restricted(tmp_path: Path, cli: str, expected: str) -> None:
+    """A reviewer starts in the directory it reviews, with its CLI's restricting flags and AGENT_MODEL."""
     folder = _bin(tmp_path, cli)
     (tmp_path / "repo").mkdir()
 
@@ -322,12 +323,13 @@ def test_codex_reviews_in_the_directory_in_a_read_only_sandbox(tmp_path: Path) -
     assert result.returncode == 0, result.stderr
     assert result.stdout == "codex answer\n"
     call = log.read_text()
-    assert "codex exec --sandbox read-only --skip-git-repo-check --output-last-message" in call
+    assert "codex exec --sandbox read-only --skip-git-repo-check --disable apps --disable plugins --output-last" in call
     assert call.rstrip().endswith(f"@ {tmp_path / 'repo'}")
 
 
 BLOCKED_CODEX = """#!/usr/bin/env bash
 case "$1 $2" in "login status") exit 0 ;; esac
+[[ "$*" == *"mcp list --json" ]] && echo '[]' && exit 0
 echo "$*" >>"$HOME/codex.calls"
 [[ $1 == sandbox && -n ${STUB_SANDBOX_OK:-} ]] && exit 0
 for arg in "$@"; do
@@ -457,6 +459,7 @@ case "$1 $2" in
 "auth status") echo '{"loggedIn": true}'; exit 0 ;;
 esac
 [[ $1 == sandbox ]] && exit 0
+[[ "$*" == *"mcp list --json" ]] && echo '[]' && exit 0
 for arg in "$@"; do
     case "$prev" in --output-last-message) printf '%s' "$ANSWER" >"$arg"; exit 0 ;; esac
     prev="$arg"
@@ -598,3 +601,63 @@ def test_the_chosen_cli_is_an_absolute_path_and_path_stays_the_callers(tmp_path:
 
     assert result.returncode == 0, result.stderr
     assert result.stdout.splitlines() == [str(folder / "claude"), path]
+
+
+# A codex with two enabled MCP servers: `mcp list` drops those a -c override disabled, unless STUB_MCP_LIST replaces
+# its answer. Every exec call is logged.
+MCP_CODEX = """#!/usr/bin/env bash
+case "$1 $2" in "login status") exit 0 ;; esac
+[[ $1 == sandbox ]] && exit 0
+if [[ "$*" == *"mcp list --json" ]]; then
+    [[ -n ${STUB_MCP_LIST+set} ]] && echo "$STUB_MCP_LIST" && exit 0
+    jq -nc --arg args "$*" '[("node_repl", "home-assistant") as $name
+        | {name: $name, enabled: ($args | contains("mcp_servers." + $name + ".enabled=false") | not)}]'
+    exit 0
+fi
+echo "$*" >>"$HOME/codex.calls"
+for arg in "$@"; do
+    case "$prev" in --output-last-message) echo "codex answer" >"$arg" ;; esac
+    prev="$arg"
+done
+"""
+
+
+def _mcp_codex(tmp_path: Path, script: str, **env: str) -> subprocess.CompletedProcess[str]:
+    folder = _bin(tmp_path)
+    (folder / "codex").write_text(MCP_CODEX, encoding="utf-8")
+    (folder / "codex").chmod(0o755)
+    (tmp_path / "export").mkdir()
+    return _run(tmp_path, folder, f"agent_resolve && {script}", AGENT_CLI="codex", **env)
+
+
+@pytest.mark.parametrize("script", ["agent_review export prompt.md", "agent_prompt prompt.md"])
+@pytest.mark.unit
+def test_codex_runs_with_every_mcp_server_off(tmp_path: Path, script: str) -> None:
+    """MCP tools run outside Codex's sandbox, so every configured server, app and plugin is switched off."""
+    result = _mcp_codex(tmp_path, script)
+
+    assert result.returncode == 0, result.stderr
+    call = (tmp_path / "codex.calls").read_text(encoding="utf-8")
+    assert "--disable apps --disable plugins" in call
+    assert "-c mcp_servers.node_repl.enabled=false" in call
+    assert "-c mcp_servers.home-assistant.enabled=false" in call
+
+
+@pytest.mark.parametrize(
+    "listing",
+    [
+        pytest.param("", id="no-answer"),
+        pytest.param("not json", id="unreadable"),
+        pytest.param('{"name": "x"}', id="not-a-list"),
+        pytest.param('[{"name": "a.b", "enabled": true}]', id="name-an-override-cannot-address"),
+        pytest.param('[{"name": "stuck", "enabled": true}]', id="stays-enabled"),
+    ],
+)
+@pytest.mark.unit
+def test_codex_sends_nothing_when_an_mcp_server_may_stay_on(tmp_path: Path, listing: str) -> None:
+    """Without proof that no server is left, the review does not start."""
+    result = _mcp_codex(tmp_path, "agent_review export prompt.md", STUB_MCP_LIST=listing)
+
+    assert result.returncode == 1
+    assert "Could not switch off" in result.stderr
+    assert not (tmp_path / "codex.calls").exists()

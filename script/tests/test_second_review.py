@@ -13,6 +13,7 @@ BRIEF_TEXT = "# Reviewer brief\n\nYou review a change to this repository.\n"
 # A codex stand-in whose last message is ANSWER, for the runs that care only about the answer's content.
 QUIET_CODEX = """#!/usr/bin/env bash
 [[ "$1" == login ]] && exit 0
+[[ "$*" == *"mcp list --json" ]] && echo '[]' && exit 0
 for arg in "$@"; do
     case "$prev" in --output-last-message) printf '%s' "$ANSWER" >"$arg"; exit 0 ;; esac
     prev="$arg"
@@ -22,6 +23,7 @@ done
 # A codex stand-in: writes where it ran and the prompt's range line as its last message.
 CODEX = """#!/usr/bin/env bash
 [[ "$1" == login ]] && exit 0
+[[ "$*" == *"mcp list --json" ]] && echo '[]' && exit 0
 out=""
 while [[ $# -gt 0 ]]; do
     [[ "$1" == --output-last-message ]] && out="$2"
