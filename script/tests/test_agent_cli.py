@@ -8,7 +8,8 @@ import pytest
 
 LIB = Path(__file__).parents[1] / ".lib" / "agent_cli.sh"
 
-# Answers the sign-in checks from STUB_SIGNED_IN, echoes every other call and its stdin.
+# Answers the sign-in checks from STUB_SIGNED_IN, echoes every other call, the mise configs it was told to ignore,
+# and its stdin.
 STUB = """#!/usr/bin/env bash
 name="$(basename "$0")"
 signed_in=0
@@ -20,6 +21,7 @@ case "$name $1 $2" in
 esac
 echo "$name $*"
 echo "cwd: $PWD"
+echo "mise ignores: ${MISE_IGNORED_CONFIG_PATHS-}"
 for arg in "$@"; do
     case "$prev" in --output-last-message) echo "codex answer" >"$arg" ;; esac
     prev="$arg"
@@ -42,6 +44,14 @@ def _bin(tmp_path: Path, *names: str) -> Path:
         stub.write_text(STUB, encoding="utf-8")
         stub.chmod(0o755)
     return folder
+
+
+def _ignored(result: subprocess.CompletedProcess[str]) -> str:
+    return result.stdout.split("mise ignores: ")[1].splitlines()[0]
+
+
+def _cwd(result: subprocess.CompletedProcess[str]) -> str:
+    return result.stdout.split("cwd: ")[1].splitlines()[0]
 
 
 def _run(tmp_path: Path, folder: Path, script: str, **env: str) -> subprocess.CompletedProcess[str]:
@@ -362,3 +372,77 @@ def test_a_codex_prompt_needs_no_sandbox(tmp_path: Path) -> None:
     result = _blocked_codex(tmp_path, "agent_prompt prompt.md")
 
     assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.unit
+def test_a_review_tells_mise_to_ignore_the_directory_it_reviews(tmp_path: Path) -> None:
+    """A CLI installed as a mise shim refuses an unknown config, so the reviewed directory's are ignored."""
+    folder = _bin(tmp_path, "claude")
+    (tmp_path / "repo").mkdir()
+
+    result = _run(tmp_path, folder, "agent_resolve && agent_review repo prompt.md", STUB_SIGNED_IN="claude")
+
+    assert result.returncode == 0, result.stderr
+    assert _ignored(result) == str(tmp_path / "repo")
+
+
+@pytest.mark.unit
+def test_a_prompt_ignores_the_work_directory_only_it_knows(tmp_path: Path) -> None:
+    """The prompt's directory is made in here and never returned, so no caller could name it."""
+    folder = _bin(tmp_path, "claude")
+
+    result = _run(tmp_path, folder, "agent_resolve && agent_prompt prompt.md", STUB_SIGNED_IN="claude")
+
+    assert result.returncode == 0, result.stderr
+    assert _ignored(result) == _cwd(result)
+    assert _ignored(result) != str(tmp_path)
+
+
+@pytest.mark.unit
+def test_an_ignore_list_the_developer_set_is_kept(tmp_path: Path) -> None:
+    """The directory is appended to what the environment already ignores, never put in its place."""
+    folder = _bin(tmp_path, "claude")
+    (tmp_path / "repo").mkdir()
+
+    result = _run(
+        tmp_path,
+        folder,
+        "agent_resolve && agent_review repo prompt.md",
+        STUB_SIGNED_IN="claude",
+        MISE_IGNORED_CONFIG_PATHS="/opt/elsewhere",
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert _ignored(result) == f"/opt/elsewhere:{tmp_path / 'repo'}"
+
+
+@pytest.mark.unit
+def test_the_directory_is_ignored_with_no_mise_on_path(tmp_path: Path) -> None:
+    """A shim is a symlink to the mise binary, so it refuses an unknown config with no mise on PATH to find."""
+    folder = _bin(tmp_path, "claude")
+    (tmp_path / "repo").mkdir()
+    assert not shutil.which("mise", path=f"{folder}:/usr/bin:/bin")
+
+    result = _run(tmp_path, folder, "agent_resolve && agent_review repo prompt.md", STUB_SIGNED_IN="claude")
+
+    assert result.returncode == 0, result.stderr
+    assert _ignored(result) == str(tmp_path / "repo")
+
+
+@pytest.mark.unit
+def test_the_ignore_list_does_not_outlive_the_call(tmp_path: Path) -> None:
+    """It belongs to the CLI's invocation, so it reaches no later command and does not grow over two calls."""
+    folder = _bin(tmp_path, "claude")
+    (tmp_path / "repo").mkdir()
+
+    result = _run(
+        tmp_path,
+        folder,
+        "agent_resolve && agent_review repo prompt.md && agent_review repo prompt.md"
+        ' && echo "after: ${MISE_IGNORED_CONFIG_PATHS-unset}"',
+        STUB_SIGNED_IN="claude",
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.count(f"mise ignores: {tmp_path / 'repo'}\n") == 2
+    assert "after: unset" in result.stdout

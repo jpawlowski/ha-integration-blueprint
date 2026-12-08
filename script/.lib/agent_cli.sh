@@ -199,7 +199,8 @@ agent_resolve() {
 # session hooks. MODE "review" runs it in DIR with its agent instructions and lets it read, but run and write
 # nothing: no shell, since git and rg take options that write files or run commands, and for Claude Code none of the
 # project's settings or MCP servers, which would widen that. The caller writes the diff into a file in DIR, and
-# makes DIR no git checkout, so no session-start hook acts there.
+# makes DIR no git checkout, so no session-start hook acts there. The directory each mode cds into also goes on
+# MISE_IGNORED_CONFIG_PATHS, since a CLI installed as a mise shim loads its working directory's configs first.
 _AGENT_CODEX_NO_SANDBOX='bwrap: .*(namespace|Operation not permitted)'
 _agent_codex_no_sandbox() {
     echo "Codex cannot start its read-only sandbox here (bubblewrap needs unprivileged user namespaces), so it could review nothing — pick another AGENT_CLI" >&2
@@ -210,6 +211,10 @@ _agent_run() {
     prompt_file="$(cd "$(dirname "$3")" && pwd)/$(basename "$3")"
     work="$(mktemp -d)"
     [[ "$mode" == prompt ]] && dir="$work"
+    dir="$(cd "$dir" && pwd)"
+    # A shim is a symlink to the mise binary, so it refuses a config at a path mise has never seen even with no mise
+    # on PATH. Ignoring rather than trusting also leaves an `[env] _.source` of the code under review unrun.
+    local -x MISE_IGNORED_CONFIG_PATHS="${MISE_IGNORED_CONFIG_PATHS:+$MISE_IGNORED_CONFIG_PATHS:}$dir"
     set --
     if [[ -n "${AGENT_MODEL:-}" ]]; then
         set -- --model "$AGENT_MODEL"
