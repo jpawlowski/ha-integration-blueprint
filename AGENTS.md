@@ -159,8 +159,7 @@ within their owning entry.
 
 - Scope lookups with `async_get_device_by_identifier()` or `async_get_device_by_connection()`; the unscoped
   `async_get_device()` is out. Inside an entity, use `self.device_entry`.
-- Never attach this config entry to a device owned by another integration; helper entities link through
-  `self.device_entry`.
+- Never attach this config entry to a device owned by another integration; helper entities link through it.
 - One device per config subentry. A hub or account parent and its subentry devices are separate devices related by
   `via_device_id` ("reached through"); the parts of one product, such as a power strip's outlets, are child devices
   (`ChildDeviceInfo`).
@@ -423,7 +422,7 @@ device speaks a simple REST or GraphQL API, or when the available libraries are 
 designed; complex OAuth2 and standards like MQTT argue for a library. Record the outcome as a decision record in [`docs/development/decisions/`](docs/development/decisions/README.md).
 
 **Aim for Silver or Gold on the Quality Scale.** Multiple config entries, advanced discovery, YAML import and
-exhaustive coverage may be deferred; breaking changes are allowed when documented.
+exhaustive coverage may be deferred.
 
 ## Reference
 

@@ -4,6 +4,8 @@ from pathlib import Path
 import re
 import tomllib
 
+import pytest
+
 ROOT = Path(__file__).parents[2]
 
 
@@ -14,6 +16,12 @@ def _limit(path: str) -> int:
 def test_agents_md_fits_the_codex_limit() -> None:
     """A longer AGENTS.md would lose its end in Codex."""
     assert (ROOT / "AGENTS.md").stat().st_size <= _limit(".codex/config.toml")
+
+
+@pytest.mark.skipif(not (ROOT / "initialize.sh").is_file(), reason="an integration owns its AGENTS.md")
+def test_the_blueprint_agents_md_fits_without_a_raised_limit() -> None:
+    """An untrusted checkout reads no project config, so the blueprint's file stays below Codex's default."""
+    assert (ROOT / "AGENTS.md").stat().st_size <= 32 * 1024
 
 
 def test_the_container_and_the_review_use_the_same_limit() -> None:

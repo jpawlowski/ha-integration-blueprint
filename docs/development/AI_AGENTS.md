@@ -75,7 +75,7 @@ Codex loads 32 KiB of project instructions unless `project_doc_max_bytes` says o
 `AGENTS.md` fits, but only just, so [.codex/config.toml](../../.codex/config.toml) raises the limit for a trusted
 project, as do the dev container's Codex defaults and `script/second-review`, whose export is never trusted. Elsewhere
 an untrusted checkout still gets the first 32 KiB only. `script/tests/test_codex_doc_limit.py` holds the three values
-together and `AGENTS.md` below them.
+together and `AGENTS.md` below them — in the blueprint, below 32 KiB.
 
 ### Editor extensions
 
