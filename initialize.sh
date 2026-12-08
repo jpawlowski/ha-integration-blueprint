@@ -1366,7 +1366,9 @@ SEALS_ASSETS="https://raw.githubusercontent.com/jpawlowski/ha-integration-bluepr
 # Point the seals README.md took over from README.template.md at the upstream template.
 # MUST run after all replace_in_files calls, which would point these URLs at the integration's own repository.
 rewrite_blueprint_origin() {
-    if [[ ! -f README.md ]] || ! grep -qxF "$SEALS_START" README.md || ! grep -qxF "$SEALS_END" README.md; then
+    local readme="${1:-README.md}"
+
+    if [[ ! -f "$readme" ]] || ! grep -qxF "$SEALS_START" "$readme" || ! grep -qxF "$SEALS_END" "$readme"; then
         return 0
     fi
 
@@ -1383,7 +1385,7 @@ rewrite_blueprint_origin() {
 }
 
 remove_blueprint_origin() {
-    replace_marked_block README.md "$SEALS_START" "$SEALS_END" \
+    replace_marked_block "${1:-README.md}" "$SEALS_START" "$SEALS_END" \
         "Would remove the seals from README.md" "Left the seals out of README.md" < /dev/null
 }
 
@@ -1926,11 +1928,16 @@ main() {
 
     # Declare this repository as an initialized integration (must follow the replacements above)
     rewrite_repo_role
+    # A dry run has not copied the template yet, so it reads the block from there
+    local readme="README.md"
+    if $DRY_RUN && [[ -f README.template.md ]]; then
+        readme="README.template.md"
+    fi
     if $SEALS; then
-        rewrite_blueprint_origin
+        rewrite_blueprint_origin "$readme"
         add_release_notes_seals
     else
-        remove_blueprint_origin
+        remove_blueprint_origin "$readme"
     fi
     record_identity "$domain" "$title" "$namespace" "$github_username" "$github_repo_name" "$author_name"
     # shellcheck disable=SC2086 # One argument per category

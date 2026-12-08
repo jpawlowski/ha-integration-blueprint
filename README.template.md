@@ -1,7 +1,7 @@
 # Integration Blueprint
 
 <!-- blueprint-origin:start -->
-<!-- Optional: move or delete this block. The sentence is yours to change; the seals stay as they are.
+<!-- Optional: move or delete this block. If you keep the seals, leave them unchanged; the sentence is yours.
      The release notes get them from .github/release-notes/footer.md. -->
 <a href="docs/blueprint/BUILT_ON.md#cared-for">
   <picture>

@@ -15,9 +15,9 @@ The integration starts from a template that sets up what keeping it working need
 
 ## Cared for
 
-AI has made writing code faster. It has not taken over the rest: deciding what the integration should do, trying it on
-real devices, reading reports and keeping up with Home Assistant. That is still a lot of work, only different work. A
-person does it, often in their own time.
+AI has made writing code faster. It has not taken over the rest: deciding what an integration should do, trying it on
+real devices, reading reports and keeping up with Home Assistant. That is still a lot of work, only different work, and
+it is often done in someone's own time. How much of it stands behind this integration is for its README to say.
 
 If this integration is useful to you:
 
@@ -28,21 +28,19 @@ If this integration is useful to you:
 ## What the seals do not say
 
 They are not official Home Assistant or Open Home Foundation marks, and they are no quality guarantee. The maintainer
-chooses to show them, and nobody checks that claim. They do not say that a person reviewed a change or tried it on a
-real device. How well a project is maintained today shows in its releases and
-issues.
+chooses to show them, and nobody checks what they say. They do not say that a person reviewed a change or tried it on a
+real device. How well a project is maintained today shows in its releases and issues.
 
 ## Using the seals
 
 They are meant for integrations built from the template. Show them unchanged, loaded from this repository and linked to
 this page, so a reader can find out what they mean. The sentence beside them is the maintainer's own: change or remove it
-where it does not fit.
-To stop showing the seals, remove them from the README and from `.github/release-notes/footer.md`.
+where it does not fit. To stop showing the seals, remove them from the README and from `.github/release-notes/footer.md`.
 
 ## Starting your own integration
 
 The template is at [jpawlowski/ha-integration-blueprint](https://github.com/jpawlowski/ha-integration-blueprint).
 
-Integrations that choose to can be found on GitHub under the topic
+Integrations can list themselves on GitHub under the topic
 [`built-on-ha-integration-blueprint`](https://github.com/topics/built-on-ha-integration-blueprint). The topic is
 self-declared and no quality mark.
