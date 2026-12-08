@@ -89,6 +89,17 @@ def test_a_step_without_a_check_fails_loudly(tmp_path: Path, system_path: str) -
     assert "no-check has no check" in result.stderr
 
 
+@pytest.mark.parametrize("heading", ["`Bad_Id` — 2026-01-01", "bare-id — 2026-01-01"])
+def test_a_heading_without_a_usable_id_fails_loudly(tmp_path: Path, system_path: str, heading: str) -> None:
+    """Such a step would otherwise be dropped and read as done."""
+    project = _project(tmp_path, f"## {heading}\n\n**Check:** `false`\n")
+
+    result = _run(project, system_path)
+
+    assert result.returncode != 0
+    assert "no step id" in result.stderr
+
+
 def test_refuses_in_an_uninitialised_copy(tmp_path: Path, system_path: str) -> None:
     """The blueprint itself has no manual steps."""
     project = _project(tmp_path, _step("ran", "touch ran"))
@@ -113,10 +124,26 @@ def test_every_step_of_the_list_has_a_check(tmp_path: Path, system_path: str) ->
     assert text.count("**Check:** `") == len(headings)
 
 
-def _comment_script() -> str:
-    """The shell of the comment job's only step."""
-    block = WORKFLOW.read_text(encoding="utf-8").split("\n  comment:\n")[1].split("        run: |\n")[1]
-    return "\n".join(line.removeprefix("          ") for line in block.splitlines())
+def test_a_repository_without_the_list_has_nothing_open(tmp_path: Path, system_path: str) -> None:
+    """Switching the blueprint-update skill off must not fail every sync pull request."""
+    project = _project(tmp_path, "")
+    (project / STEPS_FILE).unlink()
+
+    result = _run(project, system_path, "--ids")
+
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.splitlines() == ["open=", "unchecked="]
+
+
+def _job_script(job: str) -> str:
+    """The shell of a job's only run step."""
+    block = WORKFLOW.read_text(encoding="utf-8").split(f"\n  {job}:\n")[1].split("        run: |\n")[1]
+    lines: list[str] = []
+    for line in block.splitlines():
+        if line and not line.startswith("          "):
+            break
+        lines.append(line.removeprefix("          "))
+    return "\n".join(lines)
 
 
 def _comment(
@@ -130,7 +157,7 @@ def _comment(
     )
     (fake / "gh").chmod(0o755)
     result = subprocess.run(
-        ["bash", "-eo", "pipefail", "-c", _comment_script()],
+        ["bash", "-eo", "pipefail", "-c", _job_script("comment")],
         cwd=tmp_path,
         capture_output=True,
         text=True,
@@ -152,6 +179,26 @@ def _comment(
 
 # A repository without TEMPLATE_SYNC_TARGET_PAT has the synced tests but not the workflow until it copies it.
 needs_workflow = pytest.mark.skipif(not WORKFLOW.is_file(), reason="the workflow is not in this repository")
+
+
+@needs_workflow
+def test_the_check_job_leaves_an_uninitialised_copy_alone(tmp_path: Path, system_path: str) -> None:
+    """A copy that still has initialize.sh gets a skipped check, not a failed run."""
+    project = _project(tmp_path, _step("ran", "touch ran"))
+    (project / "script" / "manual-steps").chmod(0o755)
+    (project / "initialize.sh").touch()
+
+    result = subprocess.run(
+        ["bash", "-eo", "pipefail", "-c", _job_script("check")],
+        cwd=project,
+        capture_output=True,
+        text=True,
+        check=False,
+        env={"PATH": system_path, "HOME": str(project)},
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert "Nothing to check" in result.stdout
 
 
 @needs_workflow
@@ -195,9 +242,10 @@ def test_the_comment_job_refuses_anything_but_step_ids(tmp_path: Path, system_pa
 
 
 @needs_workflow
+@pytest.mark.skipif(not WORKFLOW.with_name("template-sync.yml").is_file(), reason="template sync is switched off")
 def test_the_workflow_follows_the_sync_workflow_by_its_name() -> None:
     """workflow_run matches on the name, so renaming one side silently stops the comment."""
-    sync = (WORKFLOW.parent / "template-sync.yml").read_text(encoding="utf-8")
+    sync = WORKFLOW.with_name("template-sync.yml").read_text(encoding="utf-8")
     name = next(line.removeprefix("name: ") for line in sync.splitlines() if line.startswith("name: "))
 
     assert f'workflows: ["{name}"]' in WORKFLOW.read_text(encoding="utf-8")

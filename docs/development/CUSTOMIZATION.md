@@ -165,10 +165,11 @@ Moving up later needs the minimum in `hacs.json` and the plugin pin raised toget
 
 ### Opting out of template sync entirely
 
-If you don't want automatic update PRs at all, simply delete the two files:
+If you don't want automatic update PRs at all, simply delete these files:
 
 ```bash
 rm .github/workflows/template-sync.yml
+rm .github/workflows/template-sync-manual-steps.yml
 rm .templatesyncignore
 ```
 
