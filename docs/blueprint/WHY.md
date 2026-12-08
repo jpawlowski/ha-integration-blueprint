@@ -115,10 +115,22 @@ repository, and it is the half a prompt cannot supply.
 - **A session that sets itself up unattended.** The session-start hook installs the agent plugins and runs the
   bootstrap in the background, and reports its progress in a file an agent can wait on. A cloud session or a fresh
   worktree is therefore productive without anybody configuring it.
+- **Little to install by hand.** Python, `uv`, `shellcheck`, `jq` and the other tools come from `mise`, pinned and
+  kept apart from whatever else the machine has, so a second computer, a new colleague or a fresh worktree needs
+  little beyond Git, and `mise` for the pinned tools; the scripts fall back to what is on `PATH` where it is absent.
+- **Caches that survive, and a way back.** The dev container keeps the Python environment and `uv`'s package cache in
+  named volumes across rebuilds, and `script/setup/reset` starts the active Home Assistant environment over when its
+  state has drifted. Both are the kind of thing nobody writes until the day it is missing.
 
-None of this is exotic, and that is the point: it is the work somebody has to do once per project, and an agent asked
-to do it from scratch will do it differently each time and have nothing to check its own output with until it is
-finished.
+None of this is exotic, and that is the point: it is the work somebody has to do once per project. Most of it is
+mechanical — a script that does the same thing every time — and a script is what an agent session cannot replace.
+Asked to build the same setup from scratch, a session builds a plausible one, a different one each time, and has
+nothing to check its own output with until it is finished.
+
+Most of it also stays invisible at first. It shows after months of work on the same integration, when a second person
+joins, when a new or second computer has to be set up, or when a Home Assistant release changes something and the
+question is whether the old version still works. By then the alternative is a setup that exists only in somebody's head
+or in one chat transcript.
 
 ## What you still have to bring
 

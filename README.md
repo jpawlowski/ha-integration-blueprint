@@ -238,8 +238,9 @@ Then customize the API client in [`api/client.py`](custom_components/ha_integrat
 
 A coding agent can read the Home Assistant developer documentation by itself, but documentation is not a constraint,
 and nobody grades a custom integration. This blueprint supplies the constraints: a decided architecture, gates that exit
-non-zero, and a pinned environment they run in. The full argument, with its sources and the cases where this template
-is the wrong answer, is in [Why this blueprint](docs/blueprint/WHY.md).
+non-zero, and the mechanics around them — one pinned toolchain, several Home Assistant versions side by side, caches
+and resets — that otherwise get rebuilt, differently, in every session. The full argument, with its sources and the
+cases where this template is the wrong answer, is in [Why this blueprint](docs/blueprint/WHY.md).
 
 **Highlights:**
 
