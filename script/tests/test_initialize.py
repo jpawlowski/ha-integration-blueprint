@@ -301,8 +301,8 @@ def test_a_title_is_replaced_literally(tmp_path: Path, title: str) -> None:
     assert target.read_text(encoding="utf-8") == f"# {title}\n"
 
 
-def test_the_built_on_seal_keeps_pointing_at_the_template(tmp_path: Path) -> None:
-    """The seal survives the replacements and still names the upstream repository, not the integration's own."""
+def test_the_seals_keep_pointing_at_the_template(tmp_path: Path) -> None:
+    """The seals survive the replacements and still name the upstream repository, not the integration's own."""
     template = (REPO_ROOT / "README.template.md").read_text(encoding="utf-8")
     target = tmp_path / "README.md"
     target.write_text(template, encoding="utf-8")
@@ -315,15 +315,28 @@ def test_the_built_on_seal_keeps_pointing_at_the_template(tmp_path: Path) -> Non
     )
     assert result.returncode == 0, result.stderr
     text = target.read_text(encoding="utf-8")
-    seal = text.split("<!-- blueprint-origin:start -->")[1].split("<!-- blueprint-origin:end -->")[0]
-    assert "jpawlowski/ha-integration-blueprint/blob/main/docs/blueprint/BUILT_ON.md)" in seal
-    assert "What that means" in seal
-    assert 'alt="Built on HA Integration Blueprint"' in seal
-    for theme in ("light", "dark"):
-        name = f"built-on-blueprint-{theme}.svg"
-        assert f"jpawlowski/ha-integration-blueprint/main/docs/blueprint/assets/{name}" in seal
-        assert (REPO_ROOT / "docs" / "blueprint" / "assets" / name).is_file()
+    seals = text.split("<!-- blueprint-origin:start -->")[1].split("<!-- blueprint-origin:end -->")[0]
+    page = (REPO_ROOT / "docs" / "blueprint" / "BUILT_ON.md").read_text(encoding="utf-8")
+    assert 'alt="Built to last, HA Blueprint"' in seals
+    for name, heading in (("built-to-last", "Built to last"), ("cared-for", "Cared for")):
+        assert f"jpawlowski/ha-integration-blueprint/blob/main/docs/blueprint/BUILT_ON.md#{name}" in seals
+        assert f"\n## {heading}\n" in page
+        for theme in ("light", "dark"):
+            asset = f"{name}-{theme}.svg"
+            assert f"jpawlowski/ha-integration-blueprint/main/docs/blueprint/assets/{asset}" in seals
+            assert (REPO_ROOT / "docs" / "blueprint" / "assets" / asset).is_file()
     assert "someone/ha-mine/actions/workflows/lint.yml" in text
+
+
+def test_declined_seals_leave_no_trace_in_the_readme(tmp_path: Path) -> None:
+    """Without the seals the title is followed by the badges, with a single blank line between them."""
+    target = tmp_path / "README.md"
+    target.write_text((REPO_ROOT / "README.template.md").read_text(encoding="utf-8"), encoding="utf-8")
+    result = _initialize_function(tmp_path, "2026.11.0", "eval", "DRY_RUN=false; remove_blueprint_origin")
+    assert result.returncode == 0, result.stderr
+    text = target.read_text(encoding="utf-8")
+    assert text.startswith("# Integration Blueprint\n\n<!-- ha-marketplace:exclude-start -->\n")
+    assert "blueprint-origin" not in text and "BUILT_ON" not in text
 
 
 def test_the_template_previews_the_seal_that_initialization_writes(tmp_path: Path) -> None:
@@ -344,7 +357,9 @@ def test_a_marker_block_without_its_end_marker_is_left_alone(tmp_path: Path) -> 
     original = "# Title\n<!-- blueprint-origin:start -->\nkeep me\n"
     target = tmp_path / "README.md"
     target.write_text(original, encoding="utf-8")
-    result = _initialize_function(tmp_path, "2026.11.0", "eval", "DRY_RUN=false; rewrite_blueprint_origin")
+    result = _initialize_function(
+        tmp_path, "2026.11.0", "eval", "DRY_RUN=false; rewrite_blueprint_origin; remove_blueprint_origin"
+    )
     assert result.returncode == 0, result.stderr
     assert target.read_text(encoding="utf-8") == original
 

@@ -33,6 +33,7 @@ PARAM_NAMESPACE=""
 PARAM_REPO=""
 PARAM_AUTHOR=""
 PARAM_CATEGORY=""
+SEALS=""  # Empty: ask interactively, leave them out unattended
 
 # Parse command line arguments
 while [[ $# -gt 0 ]]; do
@@ -71,6 +72,14 @@ while [[ $# -gt 0 ]]; do
             UNATTENDED=true
             shift 2
             ;;
+        --seals)
+            SEALS=true
+            shift
+            ;;
+        --no-seals)
+            SEALS=false
+            shift
+            ;;
         --force)
             FORCE=true
             shift
@@ -93,6 +102,8 @@ Options:
   --author "NAME"            Author name for LICENSE (e.g., "John Doe")
   --category "IDS"          One to three manifest categories, primary first (e.g., "energy.ev_charging")
                             Optional; the list is in schemas/json/manifest_schema.json
+  --seals, --no-seals       Show or leave out the two README seals (docs/blueprint/BUILT_ON.md);
+                            asked interactively, left out unattended
   --force                   Skip confirmation prompts (required for unattended)
   --dry-run, --simulate     Test mode - no actual changes
   --help, -h                Show this help message
@@ -1341,24 +1352,53 @@ replace_marked_block() {
     print_success "$done_message"
 }
 
-# Restore the "built on" seal in README.md so it points at the upstream template.
-#
-# MUST run after all replace_in_files calls, which would point its links and title at the integration's own repository.
+# Restore the seals in README.md so they point at the upstream template.
+# MUST run after all replace_in_files calls, which would point their links and titles at the integration's own repository.
 # README.template.md carries the same block with relative paths.
 rewrite_blueprint_origin() {
     replace_marked_block README.md "<!-- blueprint-origin:start -->" "<!-- blueprint-origin:end -->" \
-        "Would restore the built-on seal in README.md" "Restored the built-on seal in README.md" << 'ORIGIN_BLOCK_EOF'
+        "Would restore the seals in README.md" "Restored the seals in README.md" << 'ORIGIN_BLOCK_EOF'
 <!-- blueprint-origin:start -->
-<a href="https://github.com/jpawlowski/ha-integration-blueprint/blob/main/docs/blueprint/BUILT_ON.md">
+<!-- Optional: change or delete this block as you like. -->
+<a href="https://github.com/jpawlowski/ha-integration-blueprint/blob/main/docs/blueprint/BUILT_ON.md#built-to-last">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jpawlowski/ha-integration-blueprint/main/docs/blueprint/assets/built-on-blueprint-dark.svg">
-    <img src="https://raw.githubusercontent.com/jpawlowski/ha-integration-blueprint/main/docs/blueprint/assets/built-on-blueprint-light.svg" alt="Built on HA Integration Blueprint" width="150" height="150" align="right">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jpawlowski/ha-integration-blueprint/main/docs/blueprint/assets/built-to-last-dark.svg">
+    <img src="https://raw.githubusercontent.com/jpawlowski/ha-integration-blueprint/main/docs/blueprint/assets/built-to-last-light.svg" alt="Built to last, HA Blueprint" width="120" height="120" align="right">
+  </picture>
+</a>
+<a href="https://github.com/jpawlowski/ha-integration-blueprint/blob/main/docs/blueprint/BUILT_ON.md#cared-for">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jpawlowski/ha-integration-blueprint/main/docs/blueprint/assets/cared-for-dark.svg">
+    <img src="https://raw.githubusercontent.com/jpawlowski/ha-integration-blueprint/main/docs/blueprint/assets/cared-for-light.svg" alt="Cared for by a person" width="120" height="120" align="right">
   </picture>
 </a>
 
-The first version of an integration is quick. This one is built to stay maintainable. [What that means](https://github.com/jpawlowski/ha-integration-blueprint/blob/main/docs/blueprint/BUILT_ON.md)
+Every change here is checked. Keeping it working takes someone's time.
 <!-- blueprint-origin:end -->
 ORIGIN_BLOCK_EOF
+}
+
+# Take the seals out of README.md, with the blank line that follows the block.
+remove_blueprint_origin() {
+    local marker_start="<!-- blueprint-origin:start -->" marker_end="<!-- blueprint-origin:end -->"
+
+    if [[ ! -f README.md ]] || ! grep -qxF "$marker_start" README.md || ! grep -qxF "$marker_end" README.md; then
+        return 0
+    fi
+
+    if $DRY_RUN; then
+        print_dryrun "Would remove the seals from README.md"
+        return 0
+    fi
+
+    awk -v s="$marker_start" -v e="$marker_end" '
+        $0 == s { skip = 1; next }
+        $0 == e { skip = 0; after = 1; next }
+        after { after = 0; if ($0 == "") next }
+        !skip
+    ' README.md > README.md.tmp && mv README.md.tmp README.md
+    rm -f README.md.tmp
+    print_success "Left the seals out of README.md"
 }
 
 # Replace the repository-role declaration in AGENTS.md with the initialized-repository text.
@@ -1627,6 +1667,8 @@ main() {
             exit 1
         fi
 
+        SEALS="${SEALS:-false}"
+
         # Show summary and confirm (unless --force)
         print_header "Configuration Summary"
         echo "Domain:     $domain"
@@ -1635,6 +1677,7 @@ main() {
         echo "Repository: $github_repo"
         echo "Author:     $author_name @$github_username"
         echo "Categories: ${categories:-none}"
+        echo "Seals:      $SEALS"
         echo ""
 
         if ! $FORCE && ! $DRY_RUN; then
@@ -1765,14 +1808,29 @@ main() {
             print_info "Add them to manifest.json once it does."
         fi
 
-        # Step 7: Confirmation
-        print_header "Step 7: Confirm Settings"
+        # Step 7: README seals (optional)
+        print_header "Step 7: README Seals (optional)"
+        if [[ -z "$SEALS" ]]; then
+            echo "Your README can show two seals, \"Built to last\" and \"Cared for by a person\"."
+            echo "Both link to a page in the blueprint repository that says what they mean:"
+            echo "https://github.com/jpawlowski/ha-integration-blueprint/blob/main/docs/blueprint/BUILT_ON.md"
+            echo ""
+            if ask_yes_no "Add them?" "y"; then
+                SEALS=true
+            else
+                SEALS=false
+            fi
+        fi
+
+        # Step 8: Confirmation
+        print_header "Step 8: Confirm Settings"
         echo "Domain:     $domain"
         echo "Title:      $title"
         echo "Namespace:  $namespace (class prefix)"
         echo "Repository: $github_repo"
         echo "Author:     $author_name @$github_username"
         echo "Categories: ${categories:-none}"
+        echo "Seals:      $SEALS"
         echo ""
         if ! ask_yes_no "Proceed with these settings?"; then
             print_error "Setup cancelled"
@@ -1783,7 +1841,7 @@ main() {
     # Perform file operations (do this FIRST to avoid unnecessary replacements)
     local step_prefix=""
     if ! $UNATTENDED; then
-        step_prefix="Step 8: "
+        step_prefix="Step 9: "
     fi
     print_header "${step_prefix}Applying Changes"
 
@@ -1837,7 +1895,11 @@ main() {
 
     # Declare this repository as an initialized integration (must follow the replacements above)
     rewrite_repo_role
-    rewrite_blueprint_origin
+    if $SEALS; then
+        rewrite_blueprint_origin
+    else
+        remove_blueprint_origin
+    fi
     record_identity "$domain" "$title" "$namespace" "$github_username" "$github_repo_name" "$author_name"
     # shellcheck disable=SC2086 # One argument per category
     write_categories "custom_components/$domain/manifest.json" $categories
@@ -1846,7 +1908,7 @@ main() {
     # Show statistics
     local stats_prefix=""
     if ! $UNATTENDED; then
-        stats_prefix="Step 9: "
+        stats_prefix="Step 10: "
     fi
     print_header "${stats_prefix}Summary & Statistics"
     show_statistics

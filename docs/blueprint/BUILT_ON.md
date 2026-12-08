@@ -1,13 +1,11 @@
-# What "built on the Blueprint" means
+# The seals on a Blueprint integration
 
-Getting a first version of a Home Assistant integration is cheap today. An agent can produce one in an afternoon, and it
-often works. The effort is not there.
+An integration started from [HA Integration Blueprint](https://github.com/jpawlowski/ha-integration-blueprint) can show
+two seals in its README. Both are optional.
 
-It starts afterwards: the second device model, the Home Assistant release that deprecates an API, the bug report from a
-setup the maintainer does not have, the change that must not break installs that already exist. Whether an integration
-survives that depends on things nobody sees in a demo.
+## Built to last
 
-An integration built on this blueprint starts with those things in place:
+The integration starts from a template that sets up what keeping it working needs:
 
 - checks that run before a change lands: lint, types, tests, an architecture check and hassfest
 - a release process that derives versions and the changelog from the commit history
@@ -15,15 +13,27 @@ An integration built on this blueprint starts with those things in place:
   it is
 - agent skills that carry current Home Assistant practice into the work
 
-## What the seal does not say
+## Cared for
 
-It is not an official Home Assistant or Open Home Foundation mark, and it is not a quality guarantee. It says how the
-project is built, not how well it is maintained today. The repository's releases and issues show that.
+Checks catch some mistakes. They do not answer a bug report, try a new device model or decide what to do about a Home
+Assistant release. A person does that, often in their own time.
 
-## If this integration is useful to you
+If this integration is useful to you:
 
-Say so. Report problems with the details a maintainer needs to reproduce them. And if you can, support the maintainer:
-the part of the work that does not show is still work.
+- report a problem with what the maintainer needs to reproduce it: the Home Assistant and integration versions, the
+  diagnostics file and the steps
+- support the maintainer if you can. Where they accept support, the integration's README or repository page says how
+
+## What the seals do not say
+
+They are not official Home Assistant or Open Home Foundation marks, and they are no quality guarantee. The maintainer
+chooses to show them, and nobody checks that claim. How well a project is maintained today shows in its releases and
+issues.
+
+## Using the seals
+
+They are meant for integrations built from the template. Show them unchanged, loaded from this repository and linked to
+this page, so a reader can find out what they mean.
 
 ## Building one yourself
 

@@ -1,14 +1,21 @@
 # Integration Blueprint
 
 <!-- blueprint-origin:start -->
-<a href="docs/blueprint/BUILT_ON.md">
+<!-- Optional: change or delete this block as you like. -->
+<a href="docs/blueprint/BUILT_ON.md#built-to-last">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/blueprint/assets/built-on-blueprint-dark.svg">
-    <img src="docs/blueprint/assets/built-on-blueprint-light.svg" alt="Built on HA Integration Blueprint" width="150" height="150" align="right">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/blueprint/assets/built-to-last-dark.svg">
+    <img src="docs/blueprint/assets/built-to-last-light.svg" alt="Built to last, HA Blueprint" width="120" height="120" align="right">
+  </picture>
+</a>
+<a href="docs/blueprint/BUILT_ON.md#cared-for">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/blueprint/assets/cared-for-dark.svg">
+    <img src="docs/blueprint/assets/cared-for-light.svg" alt="Cared for by a person" width="120" height="120" align="right">
   </picture>
 </a>
 
-The first version of an integration is quick. This one is built to stay maintainable. [What that means](docs/blueprint/BUILT_ON.md)
+Every change here is checked. Keeping it working takes someone's time.
 <!-- blueprint-origin:end -->
 
 <!-- ha-marketplace:exclude-start -->

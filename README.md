@@ -339,6 +339,8 @@ The `initialize.sh` script supports both interactive and unattended modes:
   --force
 ```
 
+`--seals` adds two [README seals](docs/blueprint/BUILT_ON.md) to your integration. The interactive run asks; without the flag an unattended run leaves them out.
+
 `--category` is optional: one to three [integration categories](https://contributors.home-assistant.io/core/integrations/categories/), primary first, from the list in `schemas/json/manifest_schema.json`. The script asks for them interactively too, once `hacs.json` names Home Assistant 2026.11 or newer.
 
 The script will:
