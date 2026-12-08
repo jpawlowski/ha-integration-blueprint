@@ -446,3 +446,59 @@ def test_the_ignore_list_does_not_outlive_the_call(tmp_path: Path) -> None:
     assert result.returncode == 0, result.stderr
     assert result.stdout.count(f"mise ignores: {tmp_path / 'repo'}\n") == 2
     assert "after: unset" in result.stdout
+
+
+# Signed in to every CLI, and its whole answer is ANSWER: a CLI that starts and may answer nothing.
+QUIET = """#!/usr/bin/env bash
+case "$1 $2" in
+"login status") exit 0 ;;
+"auth list") echo "anthropic oauth"; exit 0 ;;
+"auth status") echo '{"loggedIn": true}'; exit 0 ;;
+esac
+[[ $1 == sandbox ]] && exit 0
+for arg in "$@"; do
+    case "$prev" in --output-last-message) printf '%s' "$ANSWER" >"$arg"; exit 0 ;; esac
+    prev="$arg"
+done
+printf '%s' "$ANSWER"
+"""
+
+
+def _quiet(tmp_path: Path, cli: str, answer: str, script: str) -> subprocess.CompletedProcess[str]:
+    """Run script with a CLI whose whole answer is answer, and a folder to review."""
+    folder = _bin(tmp_path)
+    (folder / cli).write_text(QUIET, encoding="utf-8")
+    (folder / cli).chmod(0o755)
+    (tmp_path / "export").mkdir(exist_ok=True)
+    return _run(tmp_path, folder, f"agent_resolve && {script}", AGENT_CLI=cli, ANSWER=answer)
+
+
+@pytest.mark.parametrize("cli", ["claude", "codex", "copilot", "opencode"])
+@pytest.mark.parametrize("answer", [pytest.param("", id="empty"), pytest.param("\n  \t\n", id="whitespace-only")])
+@pytest.mark.unit
+def test_an_answer_with_no_content_fails_the_run(tmp_path: Path, cli: str, answer: str) -> None:
+    """A report holding nothing reads like a review that found nothing, so the CLI's silence has to fail."""
+    result = _quiet(tmp_path, cli, answer, "agent_review export prompt.md")
+
+    assert result.returncode != 0
+    assert f"{cli} started but answered nothing" in result.stderr
+    assert result.stdout == ""
+
+
+@pytest.mark.parametrize("cli", ["claude", "codex", "copilot", "opencode"])
+@pytest.mark.unit
+def test_a_short_answer_still_passes(tmp_path: Path, cli: str) -> None:
+    """A clean review says no more than "No findings.", so no length threshold may reject it."""
+    result = _quiet(tmp_path, cli, "No findings.\n", "agent_review export prompt.md")
+
+    assert result.returncode == 0, result.stderr
+    assert result.stdout == "No findings.\n"
+
+
+@pytest.mark.unit
+def test_a_prompt_with_no_answer_fails_too(tmp_path: Path) -> None:
+    """Release notes come from agent_prompt, where an empty answer would silently blank them."""
+    result = _quiet(tmp_path, "claude", "", "agent_prompt prompt.md")
+
+    assert result.returncode != 0
+    assert "claude started but answered nothing" in result.stderr

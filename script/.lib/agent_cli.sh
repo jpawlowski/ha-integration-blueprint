@@ -201,6 +201,9 @@ agent_resolve() {
 # project's settings or MCP servers, which would widen that. The caller writes the diff into a file in DIR, and
 # makes DIR no git checkout, so no session-start hook acts there. The directory each mode cds into also goes on
 # MISE_IGNORED_CONFIG_PATHS, since a CLI installed as a mise shim loads its working directory's configs first.
+#
+# The answer is collected before any of it is printed, and an answer with nothing but whitespace in it fails instead:
+# a CLI that starts and says nothing leaves a report that reads exactly like a review that found nothing.
 _AGENT_CODEX_NO_SANDBOX='bwrap: .*(namespace|Operation not permitted)'
 _agent_codex_no_sandbox() {
     echo "Codex cannot start its read-only sandbox here (bubblewrap needs unprivileged user namespaces), so it could review nothing — pick another AGENT_CLI" >&2
@@ -210,6 +213,7 @@ _agent_run() {
     local mode="$1" dir="$2" prompt_file work answer status=0
     prompt_file="$(cd "$(dirname "$3")" && pwd)/$(basename "$3")"
     work="$(mktemp -d)"
+    answer="$work/answer.md"
     [[ "$mode" == prompt ]] && dir="$work"
     dir="$(cd "$dir" && pwd)"
     # A shim is a symlink to the mise binary, so it refuses a config at a path mise has never seen even with no mise
@@ -227,10 +231,9 @@ _agent_run() {
         else
             set -- --tools "" "$@"
         fi
-        (cd "$dir" && "$AGENT_BIN" --print "$@") <"$prompt_file" || status=$?
+        (cd "$dir" && "$AGENT_BIN" --print "$@") <"$prompt_file" >"$answer" || status=$?
         ;;
     codex)
-        answer="$work/answer.md"
         if [[ $mode == review ]] && grep -qE "$_AGENT_CODEX_NO_SANDBOX" <<<"$("$AGENT_BIN" sandbox -- true 2>&1)"; then
             _agent_codex_no_sandbox
             rm -rf "$work"
@@ -245,24 +248,28 @@ _agent_run() {
             _agent_codex_no_sandbox
             status=1
         fi
-        if [[ $status -eq 0 ]]; then
-            cat "$answer"
-        fi
         ;;
     copilot)
         if [[ "$mode" == review ]]; then
             (cd "$dir" && "$AGENT_BIN" --silent --trust-folder --deny-tool='write' --deny-tool='shell' "$@") \
-                <"$prompt_file" || status=$?
+                <"$prompt_file" >"$answer" || status=$?
         else
             "$AGENT_BIN" --silent --no-custom-instructions --deny-tool='write' --deny-tool='shell' "$@" \
-                <"$prompt_file" || status=$?
+                <"$prompt_file" >"$answer" || status=$?
         fi
         ;;
     opencode)
         (cd "$dir" && "$AGENT_BIN" run --agent plan --archived "$@" --file "$prompt_file" \
-            "Follow the instructions in the attached file and reply with nothing else.") || status=$?
+            "Follow the instructions in the attached file and reply with nothing else.") >"$answer" || status=$?
         ;;
     esac
+    if [[ $status -eq 0 ]] && ! grep -q '[^[:space:]]' "$answer" 2>/dev/null; then
+        echo "$AGENT_NAME started but answered nothing — its own messages above say why; there is no answer to use" >&2
+        status=1
+    fi
+    if [[ $status -eq 0 ]]; then
+        cat "$answer"
+    fi
     rm -rf "$work"
     return "$status"
 }
