@@ -157,8 +157,8 @@ script/ha subentries list [<entry_id>]
 script/ha subentries delete <subentry_id> [--entry <entry_id>]
 ```
 
-Without an id, the target is this integration's only entry. An entry of another integration is refused until
-`--domain` names it.
+Without an id, the target is this integration's only entry. Changing an entry of another integration is refused until
+`--domain` names it, before the command: `script/ha --domain <domain> disable <entry_id>`.
 
 **`delete` and `subentries delete` run without further ado only against this checkout's development instance**, which
 they recognise by the config directory the instance reports, not by its URL. Any other target, such as a real

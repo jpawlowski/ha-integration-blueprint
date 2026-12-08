@@ -189,7 +189,7 @@ async def cmd_flow_subentry(client: HaClient, args: argparse.Namespace) -> int:
     supported = sorted(entry.get("supported_subentry_types") or {})
     subentry_type = args.subentry_type
     payload: dict[str, Any] = {}
-    if args.reconfigure:
+    if args.reconfigure is not None:
         subentry = await resolve_subentry(client, entry, args.reconfigure)
         if subentry_type and subentry_type != subentry["subentry_type"]:
             raise HaError(f"subentry {args.reconfigure} is a {subentry['subentry_type']}, not a {subentry_type}")

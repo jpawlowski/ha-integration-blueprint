@@ -26,7 +26,7 @@ async def resolve_own_entry(client: HaClient, domain: str, entry_id: str | None)
     if entry["domain"] != domain:
         raise HaError(
             f"{entry['entry_id']} belongs to {entry['domain']}, not {domain} — "
-            f"pass --domain {entry['domain']} to change it"
+            f"run `script/ha --domain {entry['domain']} …` to change it"
         )
     return entry
 

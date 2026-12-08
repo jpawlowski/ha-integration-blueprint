@@ -44,7 +44,7 @@ async def our_entries(client: HaClient, domain: str) -> list[dict[str, Any]]:
 
 async def resolve_entry(client: HaClient, domain: str, entry_id: str | None) -> dict[str, Any]:
     """Return one config entry, defaulting to this integration's only one."""
-    if entry_id:
+    if entry_id is not None:
         entries = await client.rest("GET", ENTRY)
         for entry in entries:
             if entry["entry_id"] == entry_id:

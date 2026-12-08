@@ -175,6 +175,14 @@ def test_a_wrong_subentry_type_is_refused(cli: ModuleType, local: FakeHa, argv: 
 
 
 @pytest.mark.unit
+@pytest.mark.parametrize("argv", [["delete", ""], ["disable", ""], ["flow", "subentry", "--reconfigure", ""]])
+def test_an_empty_id_is_not_the_default(cli: ModuleType, local: FakeHa, argv: list[str]) -> None:
+    """An unset shell variable must not pick the only entry, or add instead of reconfigure."""
+    assert cli.main(argv) == 1
+    assert local.changes == []
+
+
+@pytest.mark.unit
 def test_a_running_subentry_flow_is_found_and_finished(
     cli: ModuleType, local: FakeHa, capsys: pytest.CaptureFixture[str]
 ) -> None:
