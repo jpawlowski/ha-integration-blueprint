@@ -34,6 +34,7 @@ PARAM_REPO=""
 PARAM_AUTHOR=""
 PARAM_CATEGORY=""
 SEALS=""  # Empty: ask interactively, leave them out unattended
+SEALS_DECLINED=false  # A "no" somebody gave, unlike a question nobody was asked
 
 # Parse command line arguments
 while [[ $# -gt 0 ]]; do
@@ -78,6 +79,7 @@ while [[ $# -gt 0 ]]; do
             ;;
         --no-seals)
             SEALS=false
+            SEALS_DECLINED=true
             shift
             ;;
         --force)
@@ -1323,7 +1325,10 @@ record_identity() {
             if ((i < ${#keys[@]} - 1)); then printf ','; fi
             printf '\n'
         done
-        printf '  }\n}\n'
+        printf '  }'
+        # blueprint-update would otherwise ask again what was just answered
+        if $SEALS_DECLINED; then printf ',\n  "skipped": ["readme-seals"]'; fi
+        printf '\n}\n'
     } >"$file"
 }
 
@@ -1852,6 +1857,7 @@ main() {
                 SEALS=true
             else
                 SEALS=false
+                SEALS_DECLINED=true
             fi
         fi
 

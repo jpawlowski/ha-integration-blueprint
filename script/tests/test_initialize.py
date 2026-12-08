@@ -391,10 +391,9 @@ def test_the_release_notes_footer_gets_the_seals_once(tmp_path: Path, own: str) 
     assert text.startswith(own.rstrip("\n") + "\n\n<a " if own else "<a ")
     for name in ("built-to-last", "cared-for"):
         assert text.count(f"BUILT_ON.md#{name}") == 1
-        assert text.count(f"/docs/blueprint/assets/{name}-small-light.svg") == 1
         for theme in ("light", "dark"):
             asset = f"{name}-small-{theme}.svg"
-            assert f"/docs/blueprint/assets/{asset}" in text
+            assert text.count(f"/docs/blueprint/assets/{asset}") == 1
             assert (REPO_ROOT / "docs" / "blueprint" / "assets" / asset).is_file()
 
 
@@ -413,6 +412,20 @@ def test_the_manual_step_offers_what_initialize_would_have_written(tmp_path: Pat
     )
     assert readme_snippet in target.read_text(encoding="utf-8")
     assert footer_snippet + "\n" == (tmp_path / ".github" / "release-notes" / "footer.md").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(("declined", "skipped"), [("false", None), ("true", ["readme-seals"])])
+def test_a_declined_offer_of_the_seals_is_not_repeated(
+    tmp_path: Path, declined: str, skipped: list[str] | None
+) -> None:
+    """Only a "no" somebody gave marks the manual step as skipped."""
+    result = _initialize_function(
+        tmp_path, "2026.11.0", "eval", f"DRY_RUN=false; SEALS_DECLINED={declined}; record_identity d t p o r a"
+    )
+    assert result.returncode == 0, result.stderr
+    state = json.loads((tmp_path / ".agents" / "blueprint-update.json").read_text(encoding="utf-8"))
+    assert state["identity"]["domain"] == "d"
+    assert state.get("skipped") == skipped
 
 
 def test_declined_seals_leave_no_trace_in_the_readme(tmp_path: Path) -> None:
