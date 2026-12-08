@@ -1,7 +1,9 @@
 """Tests for script/.lib/output.sh, the library every script sources."""
 
+import json
 import os
 from pathlib import Path
+import pty
 import shutil
 import signal
 import subprocess
@@ -152,3 +154,57 @@ def test_the_run_lock_decides_where_the_pid_cannot(tmp_path: Path, system_path: 
         holder.wait()
 
     assert _bash(tmp_path, system_path, "run_state setup").stdout == "failed"
+
+
+NO_AGENT = {"AI_AGENT": "", "CLAUDECODE": ""}
+
+
+def _dev_config(tmp_path: Path) -> Path:
+    storage = tmp_path / ".storage"
+    storage.mkdir()
+    (storage / "dev_password").write_text("not-a-real-password\n", encoding="utf-8")
+    users = {"data": {"users": [{"username": "dev"}]}}
+    (storage / "auth_provider.homeassistant").write_text(json.dumps(users), encoding="utf-8")
+    return tmp_path
+
+
+def _login_on_terminal(cwd: Path, path: str, **env: str) -> str:
+    master, slave = pty.openpty()
+    try:
+        subprocess.run(
+            ["bash", "-c", f'source "{LIBRARY}"; show_dev_login "{_dev_config(cwd)}"'],
+            cwd=cwd,
+            stdout=slave,
+            env={**os.environ, "HOME": str(cwd), "PATH": path, **NO_AGENT, **env},
+            check=True,
+            timeout=30,
+        )
+        os.set_blocking(master, False)
+        try:
+            return os.read(master, 4096).decode()
+        except BlockingIOError:
+            return ""
+    finally:
+        os.close(slave)
+        os.close(master)
+
+
+@pytest.mark.unit
+def test_a_developer_terminal_shows_the_login(tmp_path: Path, system_path: str) -> None:
+    """Nobody has to open the password file to sign in to the UI."""
+    assert "dev / not-a-real-password" in _login_on_terminal(tmp_path, system_path)
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("marker", ["CLAUDECODE", "AI_AGENT"])
+def test_an_agent_is_not_shown_the_password(tmp_path: Path, system_path: str, marker: str) -> None:
+    """Agents are denied the password file, so the start output must not hand it to them."""
+    assert _login_on_terminal(tmp_path, system_path, **{marker: "1"}) == ""
+
+
+@pytest.mark.unit
+def test_captured_output_holds_no_password(tmp_path: Path, system_path: str) -> None:
+    """A pipe, a preview server's log or CI keeps what it receives."""
+    result = _bash(tmp_path, system_path, f'show_dev_login "{_dev_config(tmp_path)}"', **NO_AGENT)
+
+    assert (result.returncode, result.stdout) == (0, "")

@@ -175,8 +175,8 @@ ha_actor() {
     fi
 }
 
-# Show the UI login of the account seed-auth created in config directory $1. Only on a developer's terminal: the
-# password is denied to agents, and captured output (preview servers, CI, pipes) outlives the session.
+# Show the UI login of the account seed-auth created in config directory $1, not into captured output (preview
+# servers, CI, pipes) and, best effort, not to an agent: agents are denied the password file.
 show_dev_login() {
     local storage="$1/.storage" user
     [[ -t 1 && $(ha_actor) == developer && -s $storage/dev_password ]] || return 0
