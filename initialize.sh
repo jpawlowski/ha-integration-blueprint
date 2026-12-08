@@ -1389,13 +1389,13 @@ remove_blueprint_origin() {
         "Would remove the seals from README.md" "Left the seals out of README.md" < /dev/null
 }
 
-# One small seal: NAME ALT
+# One small seal, in the variant without a subline: NAME ALT
 seal_html() {
     cat << EOF
 <a href="$SEALS_PAGE#$1">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="$SEALS_ASSETS/$1-dark.svg">
-    <img src="$SEALS_ASSETS/$1-light.svg" alt="$2" width="64" height="64">
+    <source media="(prefers-color-scheme: dark)" srcset="$SEALS_ASSETS/$1-small-dark.svg">
+    <img src="$SEALS_ASSETS/$1-small-light.svg" alt="$2" width="64" height="64">
   </picture>
 </a>
 EOF
@@ -1422,7 +1422,7 @@ add_release_notes_seals() {
         echo "" >> "$file"
     fi
     {
-        seal_html built-to-last "Built to last, HA Blueprint"
+        seal_html built-to-last "Built to last"
         seal_html cared-for "Cared for by a person"
     } >> "$file"
     print_success "Added the seals to the release notes footer"
