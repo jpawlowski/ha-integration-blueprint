@@ -392,7 +392,7 @@ def test_the_release_notes_footer_gets_the_seals_once(tmp_path: Path, own: str) 
     for name in ("built-to-last", "cared-for"):
         assert text.count(f"BUILT_ON.md#{name}") == 1
         for theme in ("light", "dark"):
-            asset = f"{name}-small-{theme}.svg"
+            asset = f"{name}-{theme}.svg"
             assert text.count(f"/docs/blueprint/assets/{asset}") == 1
             assert (REPO_ROOT / "docs" / "blueprint" / "assets" / asset).is_file()
 
