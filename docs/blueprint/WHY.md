@@ -115,7 +115,7 @@ repository, and it is the half a prompt cannot supply.
   that helps every project can go back into the blueprint.
 - **Little to install by hand.** Python, `uv`, `shellcheck`, `jq` and the other tools come from `mise`, pinned and kept
   apart from whatever else the machine has, so a second computer or a new colleague needs Git, bash 4.4 or newer, Node.js
-  and `mise`. Where `mise` is absent the scripts use what is on `PATH`, and `uv` then has to be installed by hand.
+  and `mise`. Without `mise`, `uv` and the other tools in `mise.toml` have to be installed by hand.
 - **Caches that survive, and a way back.** The dev container keeps the Python environment and `uv`'s package cache in
   named volumes across rebuilds, and `script/setup/reset` starts the active Home Assistant environment over when its
   state has drifted.

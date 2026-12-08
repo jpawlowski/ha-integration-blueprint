@@ -113,8 +113,7 @@ installs HACS into its development instance from `script/hooks/setup/setup.post.
 
 On a developer's own machine with mise or uv installed, the session-start hook now runs `script/setup/bootstrap` in
 the background for a checkout without a venv, such as each new worktree an agent opens, instead of only telling the
-agent to run it; a failed run is reported, not retried. The sync brings the hook; `AGENTS.md` and `docs/` are excluded
-from it:
+agent to run it. The sync brings the hook; `AGENTS.md` and `docs/` are excluded from it:
 
 1. In `AGENTS.md` › _Outside the dev container_, replace the _On someone's own machine_ bullet with the blueprint's,
    which tells the agent to say the setup runs and to wait for `.local/bootstrap.status`; `script/blueprint-update`
