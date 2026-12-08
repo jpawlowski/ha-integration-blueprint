@@ -242,6 +242,10 @@ _agent_run() {
     if [[ -n "${AGENT_MODEL:-}" ]]; then
         set -- --model "$AGENT_MODEL"
     fi
+    # A review's export is never a trusted project, so Codex ignores the limit in its .codex/config.toml.
+    if [[ "$AGENT_NAME" == codex && "$mode" == review ]]; then
+        set -- -c project_doc_max_bytes=65536 "$@"
+    fi
     case "$AGENT_NAME" in
     claude)
         if [[ "$mode" == review ]]; then

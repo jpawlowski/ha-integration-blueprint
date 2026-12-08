@@ -322,7 +322,8 @@ def test_codex_reviews_in_the_directory_in_a_read_only_sandbox(tmp_path: Path) -
     assert result.returncode == 0, result.stderr
     assert result.stdout == "codex answer\n"
     call = log.read_text()
-    assert "codex exec --sandbox read-only --skip-git-repo-check --output-last-message" in call
+    options = "--sandbox read-only --skip-git-repo-check -c project_doc_max_bytes=65536"
+    assert f"codex exec {options} --output-last-message" in call
     assert call.rstrip().endswith(f"@ {tmp_path / 'repo'}")
 
 
