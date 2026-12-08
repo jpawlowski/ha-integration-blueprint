@@ -4,6 +4,21 @@ What an integration repository has to do by hand because template sync cannot do
 for the `skipped` list in `.agents/blueprint-update.json`, the date it entered the blueprint, and a check that passes
 once it is done. Run the check from the repository root.
 
+## `readme-action-examples` — 2026-12-08
+
+**Check:** `! grep -qsE '^## Custom Services[[:space:]]*$|(^|[^a-z0-9_])service: [a-z0-9_]+\.(reload_data|example_action)([^a-z0-9_]|$)' README.md && { ! grep -qsE '[a-z0-9_]\.reload_data([^a-z0-9_]|$)' README.md || grep -qs '^reload_data:' custom_components/*/services.yaml; } && { ! grep -qsE '[a-z0-9_]\.example_action([^a-z0-9_]|$)' README.md || grep -qs '^example_action:' custom_components/*/services.yaml; }`
+
+The README template showed action examples that do not work as written, and the Marketplace shows the README to users.
+`README.md` is never synced, so only new repositories get the corrected text:
+
+1. Compare the actions `README.md` names with `custom_components/<domain>/services.yaml`. Describe only actions that
+   file defines, with their required fields; remove the others, `<domain>.example_action` and `<domain>.reload_data`
+   included. Where the integration has no actions, remove the section.
+2. In the YAML examples, write `action:` where they say `service:`, and call the section _Custom Actions_.
+
+For an integration that still has the blueprint's `refresh_data`, copy its example, with `config_entry_id`, from the
+blueprint's `README.template.md`.
+
 ## `codeql-port-probe-alert` — 2026-12-08
 
 **Check:** `open="$(gh api --paginate 'repos/{owner}/{repo}/code-scanning/alerts?state=open&per_page=100' --jq '.[] | select(.rule.id == "py/bind-socket-all-network-interfaces" and .most_recent_instance.location.path == "script/.lib/dev_ports.py") | .number')" && test -z "$open"`

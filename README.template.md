@@ -220,7 +220,7 @@ Find all entities in **Settings** → **Devices & Services** → **Integration B
 
 The integration provides actions for advanced automation:
 
-### `ha_integration_domain.example_action`
+### `ha_integration_domain.your_action_name`
 
 Perform a custom action (customize this for your needs).
 
@@ -228,7 +228,7 @@ Perform a custom action (customize this for your needs).
 <summary><strong>Example</strong></summary>
 
 ```yaml
-action: ha_integration_domain.example_action
+action: ha_integration_domain.your_action_name
 data:
   # Add your parameters here
 ```
