@@ -1,7 +1,8 @@
 # Integration Blueprint
 
 <!-- blueprint-origin:start -->
-<!-- Optional: move or delete this block. The sentence is yours to change; the seals stay as they are. -->
+<!-- Optional: move or delete this block. The sentence is yours to change; the seals stay as they are.
+     The release notes get them from .github/release-notes/footer.md. -->
 <a href="docs/blueprint/BUILT_ON.md#cared-for">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/blueprint/assets/cared-for-dark.svg">

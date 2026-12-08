@@ -37,6 +37,7 @@ issues.
 They are meant for integrations built from the template. Show them unchanged, loaded from this repository and linked to
 this page, so a reader can find out what they mean. The sentence beside them is the maintainer's own: change or remove it
 where it does not fit.
+To stop showing the seals, remove them from the README and from `.github/release-notes/footer.md`.
 
 ## Starting your own integration
 
