@@ -165,6 +165,7 @@ ha_running_slot() {
 }
 
 # Print who runs this script: an agent where the agent says so in its environment, the developer otherwise.
+# show_dev_login also relies on it to withhold a password, so a new agent marker belongs here.
 ha_actor() {
     if [[ -n ${AI_AGENT:-} ]]; then
         printf 'agent (%s)' "${AI_AGENT%%_*}"
@@ -180,8 +181,7 @@ ha_actor() {
 show_dev_login() {
     local storage="$1/.storage" user
     [[ -t 1 && $(ha_actor) == developer && -s $storage/dev_password ]] || return 0
-    user="$(jq -r '.data.users[0].username // empty' "$storage/auth_provider.homeassistant" 2>/dev/null)" || return 0
-    [[ -n $user ]] || return 0
+    user="$(jq -er '.data.users[0].username | select(length > 0)' "$storage/auth_provider.homeassistant" 2>/dev/null)" || return 0
     log_info "UI login as first created: ${user} / $(<"$storage/dev_password")"
 }
 

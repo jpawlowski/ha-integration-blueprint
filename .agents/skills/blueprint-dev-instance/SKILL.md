@@ -86,7 +86,7 @@ here:
 - The recorder's `commit_interval` is 30 s in `config/configuration.yaml`.
 - `script/setup/seed-auth` takes Home Assistant's own `.ha_run.lock` before it writes into `config/.storage/`.
 - `config/.storage/auth`, `dev_access_token` and `dev_password` are read-denied: they are credentials, not debugging
-  material.
+  material. `script/develop` shows the dev login on the developer's terminal; never read or quote it from there.
 
 | Question                                           | Use                                         |
 | -------------------------------------------------- | ------------------------------------------- |

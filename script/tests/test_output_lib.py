@@ -14,11 +14,18 @@ import pytest
 LIBRARY = Path(__file__).parents[1] / ".lib" / "output.sh"
 
 
-def _bash(cwd: Path, path: str, script: str, **env: str) -> subprocess.CompletedProcess[str]:
+def _bash(cwd: Path, path: str, script: str, *, tty: int | None = None, **env: str) -> subprocess.CompletedProcess[str]:
     base = {key: value for key, value in os.environ.items() if key != "VIRTUAL_ENV"}
     base.update({"HOME": str(cwd), "PATH": path, **env})
     return subprocess.run(
-        ["bash", "-c", f'source "{LIBRARY}"; {script}'], cwd=cwd, capture_output=True, text=True, env=base, check=False
+        ["bash", "-c", f'source "{LIBRARY}"; {script}'],
+        cwd=cwd,
+        stdout=subprocess.PIPE if tty is None else tty,
+        stderr=subprocess.PIPE,
+        text=True,
+        env=base,
+        check=False,
+        timeout=60,
     )
 
 
@@ -156,9 +163,6 @@ def test_the_run_lock_decides_where_the_pid_cannot(tmp_path: Path, system_path: 
     assert _bash(tmp_path, system_path, "run_state setup").stdout == "failed"
 
 
-NO_AGENT = {"AI_AGENT": "", "CLAUDECODE": ""}
-
-
 def _dev_config(tmp_path: Path) -> Path:
     storage = tmp_path / ".storage"
     storage.mkdir()
@@ -168,17 +172,12 @@ def _dev_config(tmp_path: Path) -> Path:
     return tmp_path
 
 
-def _login_on_terminal(cwd: Path, path: str, **env: str) -> str:
+def _login_on_terminal(cwd: Path, path: str, *, ai_agent: str = "", claudecode: str = "") -> str:
     master, slave = pty.openpty()
     try:
-        subprocess.run(
-            ["bash", "-c", f'source "{LIBRARY}"; show_dev_login "{_dev_config(cwd)}"'],
-            cwd=cwd,
-            stdout=slave,
-            env={**os.environ, "HOME": str(cwd), "PATH": path, **NO_AGENT, **env},
-            check=True,
-            timeout=30,
-        )
+        script = f'show_dev_login "{_dev_config(cwd)}"'
+        result = _bash(cwd, path, script, tty=slave, AI_AGENT=ai_agent, CLAUDECODE=claudecode)
+        assert result.returncode == 0, result.stderr
         os.set_blocking(master, False)
         try:
             return os.read(master, 4096).decode()
@@ -196,15 +195,18 @@ def test_a_developer_terminal_shows_the_login(tmp_path: Path, system_path: str) 
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize("marker", ["CLAUDECODE", "AI_AGENT"])
+@pytest.mark.parametrize("marker", ["claudecode", "ai_agent"])
 def test_an_agent_is_not_shown_the_password(tmp_path: Path, system_path: str, marker: str) -> None:
     """Agents are denied the password file, so the start output must not hand it to them."""
-    assert _login_on_terminal(tmp_path, system_path, **{marker: "1"}) == ""
+    agent = {"claudecode": "", "ai_agent": "", marker: "1"}
+
+    assert _login_on_terminal(tmp_path, system_path, **agent) == ""
 
 
 @pytest.mark.unit
 def test_captured_output_holds_no_password(tmp_path: Path, system_path: str) -> None:
     """A pipe, a preview server's log or CI keeps what it receives."""
-    result = _bash(tmp_path, system_path, f'show_dev_login "{_dev_config(tmp_path)}"', **NO_AGENT)
+    script = f'show_dev_login "{_dev_config(tmp_path)}"'
+    result = _bash(tmp_path, system_path, script, AI_AGENT="", CLAUDECODE="")
 
     assert (result.returncode, result.stdout) == (0, "")
