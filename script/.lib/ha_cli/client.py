@@ -114,6 +114,15 @@ class HaClient:
         self._ws: aiohttp.ClientWebSocketResponse | None = None
         self._ws_id = 0
 
+    @property
+    def uses_dev_token(self) -> bool:
+        """Whether requests carry the token seeded into this checkout's config/.storage.
+
+        An instance that accepts it is this checkout's: the signing key lives in that
+        storage, which neither a URL nor a reported config directory can show.
+        """
+        return TOKEN_FILE.is_file() and self._token == TOKEN_FILE.read_text(encoding="utf-8").strip()
+
     async def __aenter__(self) -> Self:
         """Open the HTTP session.
 

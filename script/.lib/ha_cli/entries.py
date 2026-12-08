@@ -6,12 +6,10 @@ this checkout's own development instance, so a leftover HA_URL cannot cost
 anyone their configuration.
 """
 
-import os
 from typing import TYPE_CHECKING, Any
 
 from .client import HaError
 from .commands import ENTRY, report_change, resolve_entry
-from .instance import CONFIG_DIR
 from .output import emit_json, emit_table
 
 if TYPE_CHECKING:
@@ -31,21 +29,16 @@ async def resolve_own_entry(client: HaClient, domain: str, entry_id: str | None)
     return entry
 
 
-async def require_deletable(client: HaClient, args: argparse.Namespace, what: str) -> None:
+def require_deletable(client: HaClient, args: argparse.Namespace, what: str) -> None:
     """Stop a deletion on any instance but this checkout's, unless --real-instance was passed.
 
-    The instance's own config directory decides, not the URL: a real installation
-    can answer on localhost through a tunnel.
+    Call it after a request the instance answered, so that the token was accepted.
     """
-    if args.real_instance:
-        return
-    config = await client.rest("GET", "/api/config")
-    config_dir = config.get("config_dir")
-    if config_dir and os.path.realpath(config_dir) == os.path.realpath(CONFIG_DIR):
+    if args.real_instance or client.uses_dev_token:
         return
     raise HaError(
-        f"not deleting {what}: {client.url} is not this checkout's development instance "
-        f"(its config directory is {config_dir}) — pass --real-instance if you mean to delete it there"
+        f"not deleting {what}: {client.url} was not reached with this checkout's development token, so it may be "
+        "a real installation — pass --real-instance if you mean to delete it there"
     )
 
 
@@ -66,7 +59,7 @@ async def cmd_delete(client: HaClient, args: argparse.Namespace) -> int:
     """Delete a config entry with its devices and entities."""
     entry = await resolve_own_entry(client, args.domain, args.entry_id)
     label = f"{entry['title']} ({entry['entry_id']})"
-    await require_deletable(client, args, label)
+    require_deletable(client, args, label)
     result = await client.rest("DELETE", f"{ENTRY}/{entry['entry_id']}")
     return report_change(args, result, f"deleted {label}")
 
@@ -107,6 +100,6 @@ async def cmd_subentries_delete(client: HaClient, args: argparse.Namespace) -> i
     entry = await resolve_own_entry(client, args.domain, args.entry)
     subentry = await resolve_subentry(client, entry, args.subentry_id)
     label = f"subentry {subentry['title']} ({subentry['subentry_id']})"
-    await require_deletable(client, args, label)
+    require_deletable(client, args, label)
     await client.ws("config_entries/subentries/delete", entry_id=entry["entry_id"], subentry_id=subentry["subentry_id"])
     return report_change(args, {"deleted": args.subentry_id}, f"deleted {label}")

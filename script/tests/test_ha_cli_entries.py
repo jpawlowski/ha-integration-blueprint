@@ -15,10 +15,10 @@ REMOTE = "http://homeassistant.test:8123"
 class FakeHa:
     """An instance with one entry of our domain and one of another, recording every change."""
 
-    def __init__(self, config_dir: str) -> None:
-        """Start with the given config directory and one subentry."""
+    def __init__(self, *, uses_dev_token: bool) -> None:
+        """Start with the given kind of token and one subentry."""
         self.url = REMOTE
-        self.config_dir = config_dir
+        self.uses_dev_token = uses_dev_token
         self.entries = [
             {"entry_id": "ours", "domain": "demo", "title": "Demo", "supported_subentry_types": {"zone": {}}},
             {"entry_id": "theirs", "domain": "hue", "title": "Hue", "supported_subentry_types": {}},
@@ -44,8 +44,6 @@ class FakeHa:
         """Answer the REST calls the commands make."""
         if method == "GET" and path == "/api/config/config_entries/entry":
             return [e for e in self.entries if not params or e["domain"] == params["domain"]]
-        if method == "GET" and path == "/api/config":
-            return {"config_dir": self.config_dir}
         if method == "GET" and path == f"{FLOW}/f1":
             return self.flow_result
         if method == "GET":
@@ -62,35 +60,47 @@ class FakeHa:
 
 
 @pytest.fixture
-def cli(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> ModuleType:
-    """The command line, scoped to the domain `demo`, with tmp_path as this checkout."""
+def cli(monkeypatch: pytest.MonkeyPatch) -> ModuleType:
+    """The command line, scoped to the domain `demo`."""
     monkeypatch.syspath_prepend(str(LIB))
-    monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("INTEGRATION_DOMAIN", "demo")
     monkeypatch.setenv("HA_URL", REMOTE)
     monkeypatch.setenv("HA_TOKEN", "test")
-    entries = importlib.import_module("ha_cli.entries")
-    monkeypatch.setattr(entries, "CONFIG_DIR", tmp_path / "config")
     return importlib.import_module("ha_cli.__main__")
 
 
-def connect(cli: ModuleType, monkeypatch: pytest.MonkeyPatch, config_dir: Path | str) -> FakeHa:
+def connect(cli: ModuleType, monkeypatch: pytest.MonkeyPatch, *, uses_dev_token: bool) -> FakeHa:
     """Put a fake instance behind the command line."""
-    instance = FakeHa(str(config_dir))
+    instance = FakeHa(uses_dev_token=uses_dev_token)
     monkeypatch.setattr(cli, "HaClient", instance)
     return instance
 
 
 @pytest.fixture
-def local(cli: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> FakeHa:
+def local(cli: ModuleType, monkeypatch: pytest.MonkeyPatch) -> FakeHa:
     """This checkout's development instance."""
-    return connect(cli, monkeypatch, tmp_path / "config")
+    return connect(cli, monkeypatch, uses_dev_token=True)
 
 
 @pytest.fixture
 def real(cli: ModuleType, monkeypatch: pytest.MonkeyPatch) -> FakeHa:
-    """Someone's installation, reached through HA_URL."""
-    return connect(cli, monkeypatch, "/config")
+    """Someone's installation, reached through HA_URL with a token of its own."""
+    return connect(cli, monkeypatch, uses_dev_token=False)
+
+
+@pytest.mark.unit
+def test_only_the_seeded_token_counts_as_the_development_token(
+    cli: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Without a token file, nothing counts."""
+    client = importlib.import_module("ha_cli.client")
+    token_file = tmp_path / "dev_access_token"
+    monkeypatch.setattr(client, "TOKEN_FILE", token_file)
+
+    assert not client.HaClient(REMOTE, "seeded", 1).uses_dev_token
+    token_file.write_text("seeded\n", encoding="utf-8")
+    assert client.HaClient(REMOTE, "seeded", 1).uses_dev_token
+    assert not client.HaClient(REMOTE, "other", 1).uses_dev_token
 
 
 @pytest.mark.unit
