@@ -182,7 +182,7 @@ show_dev_login() {
     [[ -t 1 && $(ha_actor) == developer && -s $storage/dev_password ]] || return 0
     user="$(jq -r '.data.users[0].username // empty' "$storage/auth_provider.homeassistant" 2>/dev/null)" || return 0
     [[ -n $user ]] || return 0
-    log_info "UI login: ${user} / $(<"$storage/dev_password")"
+    log_info "UI login as first created: ${user} / $(<"$storage/dev_password")"
 }
 
 # Print the config directory of the active Home Assistant environment, relative to the repository root:

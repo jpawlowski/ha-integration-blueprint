@@ -271,10 +271,10 @@ export HA_DEV_TOKEN=0
 
 On a config directory that has no user yet — a fresh checkout, a cloud session, after `script/setup/reset` — the
 first start creates the owner account `dev` and marks the onboarding done, so nobody has to click through it. Its
-password is random and stored in `config/.storage/dev_password`. `script/develop` prints the login before it starts
-Home Assistant, but not into a pipe or a captured log, and not when `AI_AGENT` or `CLAUDECODE` marks the caller as an
-agent. That is best effort: an agent without those variables, or one that can read your terminal, can see it. A config
-directory that already has a user never gets a second one.
+password is random and stored in `config/.storage/dev_password`. `script/develop` prints the login as first created
+before it starts Home Assistant, but not into a pipe or a captured log, and not when `AI_AGENT` or `CLAUDECODE` marks
+the caller as an agent. That is best effort: an agent without those variables, or one that can read your terminal, can
+see it. A config directory that already has a user never gets a second one.
 
 The token itself lives in `config/.storage/dev_access_token` (mode `0600`), next to the Home Assistant auth store it
 belongs to — gitignored, excluded from template sync, and removed by `script/setup/reset` along with that store.
