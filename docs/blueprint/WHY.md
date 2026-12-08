@@ -114,8 +114,8 @@ repository, and it is the half a prompt cannot supply.
   developer's own. A project adds its own tools and hooks in files the template sync leaves alone, and an improvement
   that helps every project can go back into the blueprint.
 - **Little to install by hand.** Python, `uv`, `shellcheck`, `jq` and the other tools come from `mise`, pinned and kept
-  apart from whatever else the machine has, so a second computer or a new colleague needs Git, bash, Node.js and `mise`;
-  the scripts fall back to what is on `PATH` where `mise` is absent.
+  apart from whatever else the machine has, so a second computer or a new colleague needs Git, bash 4.4 or newer, Node.js
+  and `mise`. Without `mise`, `uv` and the other tools in `mise.toml` have to be installed by hand.
 - **Caches that survive, and a way back.** The dev container keeps the Python environment and `uv`'s package cache in
   named volumes across rebuilds, and `script/setup/reset` starts the active Home Assistant environment over when its
   state has drifted.
