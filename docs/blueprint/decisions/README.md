@@ -9,6 +9,7 @@ How to write one: the `blueprint-decisions` skill, `references/decision-records.
 
 | Record                                                                                          | Decision                                                                                  | Rule |
 | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ---- |
+| [20261208-show-dev-login-on-start](20261208-show-dev-login-on-start.md)                         | Show the Development Login When `script/develop` Starts                                   | —    |
 | [20261130-skills-pinned-to-major-tag](20261130-skills-pinned-to-major-tag.md)                   | Pin the Agent Plugins to Their Major Tag                                                  | —    |
 | [20261129-offline-development-owner](20261129-offline-development-owner.md)                     | Create the Development Owner Offline, With a Random Password                              | —    |
 | [20261125-home-assistant-knowledge-as-plugins](20261125-home-assistant-knowledge-as-plugins.md) | Ship the Home Assistant Knowledge as Plugins, and Vendor Their Rules as Path-Scoped Files | —    |
