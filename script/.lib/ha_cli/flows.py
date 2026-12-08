@@ -161,7 +161,7 @@ async def cmd_flow_handlers(client: HaClient, args: argparse.Namespace) -> int:
 async def cmd_flow_start(client: HaClient, args: argparse.Namespace) -> int:
     """Start a config flow, or a reconfigure flow for an existing entry."""
     payload: dict[str, Any] = {"handler": args.flow_handler or args.domain}
-    if args.reconfigure:
+    if args.reconfigure is not None:
         entry = await resolve_entry(client, args.domain, None if args.reconfigure == "auto" else args.reconfigure)
         payload["entry_id"] = entry["entry_id"]
     result = await client.rest("POST", CONFIG_FLOW, payload=payload)
@@ -196,12 +196,14 @@ async def cmd_flow_subentry(client: HaClient, args: argparse.Namespace) -> int:
         subentry_type = subentry["subentry_type"]
         payload["subentry_id"] = args.reconfigure
 
-    if not supported:
-        raise HaError(f"{entry['title']} offers no subentry types")
     if subentry_type is None and len(supported) == 1:
         subentry_type = supported[0]
-    if subentry_type not in supported:
+    # The list is also empty while Home Assistant has not loaded the integration,
+    # as after a restart with its entry disabled; the POST loads it.
+    if supported and subentry_type not in supported:
         raise HaError(f"pass one of the subentry types {entry['title']} offers: {', '.join(supported)}")
+    if subentry_type is None:
+        raise HaError(f"Home Assistant lists no subentry types for {entry['title']} — pass one if it offers any")
 
     payload["handler"] = [entry["entry_id"], subentry_type]
     return render_step(await client.rest("POST", SUBENTRY_FLOW, payload=payload), args)
