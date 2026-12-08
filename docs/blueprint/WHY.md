@@ -151,6 +151,15 @@ Together, the constraints and the environment move the skill this needs from "ca
 to "can read a diff and run the gates". That is a long way down, and still not nothing: the gates catch what a tool can
 catch, and the diff is yours to review before anybody else installs it.
 
+## Where this comes from
+
+The blueprint was not designed first and tried afterwards. It was extracted from the maintainer's own published
+integration, which has been developed with agents since April 2025 and had agent instructions in its repository within
+the first week. The blueprint's first commit followed in November 2025. That is well before the Marketplace was built
+into Home Assistant and before Core stopped accepting new integrations, so the rules, scripts and checks here are what
+that work kept needing, not what seemed useful in advance. This claims the dates and the order, not how much of any
+code an agent wrote.
+
 ## When this blueprint is the wrong answer
 
 It is a real template with real weight: a dev container, a set of `script/` gates, several agent configurations, a release
