@@ -6,7 +6,7 @@ once it is done. Run the check from the repository root.
 
 ## `codeql-port-probe-alert` — 2026-12-08
 
-**Check:** `test "$(gh api 'repos/{owner}/{repo}/code-scanning/alerts?state=open&per_page=100' --jq '[.[] | select(.rule.id == "py/bind-socket-all-network-interfaces" and .most_recent_instance.location.path == "script/.lib/dev_ports.py")] | length')" = 0`
+**Check:** `open="$(gh api --paginate 'repos/{owner}/{repo}/code-scanning/alerts?state=open&per_page=100' --jq '.[] | select(.rule.id == "py/bind-socket-all-network-interfaces" and .most_recent_instance.location.path == "script/.lib/dev_ports.py") | .number')" && test -z "$open"`
 
 CodeQL reports `script/.lib/dev_ports.py` for binding all network interfaces. This is a false positive: the bind only
 tests whether a port is taken, and no inline comment closes the alert. Ask the developer, then dismiss it as
