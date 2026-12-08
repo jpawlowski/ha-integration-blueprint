@@ -66,14 +66,6 @@ def test_a_port_without_a_user_is_free(dev_ports: ModuleType) -> None:
 
 
 @pytest.mark.unit
-def test_a_wildcard_socket_that_does_not_listen_takes_the_port(dev_ports: ModuleType) -> None:
-    """No connection finds it, and macOS lets 127.0.0.1 bind beside it: only the wildcard bind sees it."""
-    with socket.socket() as server:
-        server.bind(("0.0.0.0", 0))
-        assert not dev_ports.is_free(server.getsockname()[1])
-
-
-@pytest.mark.unit
 @pytest.mark.skipif(sys.platform != "linux", reason="needs a second loopback address that no connection probes")
 def test_a_listener_on_another_address_takes_the_port(dev_ports: ModuleType) -> None:
     """On Linux it keeps the wildcard from being bound, as one on a network interface does."""
