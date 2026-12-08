@@ -344,6 +344,89 @@ def test_a_title_is_replaced_literally(tmp_path: Path, title: str) -> None:
     assert target.read_text(encoding="utf-8") == f"# {title}\n"
 
 
+def test_the_seals_keep_pointing_at_the_template(tmp_path: Path) -> None:
+    """The seals survive the replacements and still name the upstream repository, not the integration's own."""
+    template = (REPO_ROOT / "README.template.md").read_text(encoding="utf-8")
+    target = tmp_path / "README.md"
+    target.write_text(template, encoding="utf-8")
+    result = _initialize_function(
+        tmp_path,
+        "2026.11.0",
+        "eval",
+        "DRY_RUN=false; replace_in_files 'jpawlowski/ha-integration-blueprint' 'someone/ha-mine' repo; "
+        "replace_in_files 'Integration Blueprint' 'Mine' title; rewrite_blueprint_origin",
+    )
+    assert result.returncode == 0, result.stderr
+    text = target.read_text(encoding="utf-8")
+    seals = text.split("<!-- blueprint-origin:start -->")[1].split("<!-- blueprint-origin:end -->")[0]
+    page = (REPO_ROOT / "docs" / "blueprint" / "BUILT_ON.md").read_text(encoding="utf-8")
+    assert 'alt="Built to last, HA Blueprint"' in seals
+    assert '"docs/blueprint/' not in seals
+    for name, heading in (("built-to-last", "Built to last"), ("cared-for", "Cared for")):
+        assert f"jpawlowski/ha-integration-blueprint/blob/main/docs/blueprint/BUILT_ON.md#{name}" in seals
+        assert f"\n## {heading}\n" in page
+        for theme in ("light", "dark"):
+            asset = f"{name}-{theme}.svg"
+            assert (
+                f'"https://raw.githubusercontent.com/jpawlowski/ha-integration-blueprint/main/docs/blueprint/assets/{asset}"'
+                in seals
+            )
+            assert (REPO_ROOT / "docs" / "blueprint" / "assets" / asset).is_file()
+    assert "someone/ha-mine/actions/workflows/lint.yml" in text
+
+
+@pytest.mark.parametrize("own", ["", "Support: example\n", "Support: example"])
+def test_the_release_notes_footer_gets_the_seals_once(tmp_path: Path, own: str) -> None:
+    """The seals follow whatever the footer already says, and a second run adds nothing."""
+    footer = tmp_path / ".github" / "release-notes" / "footer.md"
+    if own:
+        footer.parent.mkdir(parents=True)
+        footer.write_text(own, encoding="utf-8")
+    result = _initialize_function(
+        tmp_path, "2026.11.0", "eval", "DRY_RUN=false; add_release_notes_seals; add_release_notes_seals"
+    )
+    assert result.returncode == 0, result.stderr
+    text = footer.read_text(encoding="utf-8")
+    assert text.startswith(own.rstrip("\n") + "\n\n<a " if own else "<a ")
+    for name in ("built-to-last", "cared-for"):
+        assert text.count(f"BUILT_ON.md#{name}") == 1
+        assert text.count(f"/docs/blueprint/assets/{name}-light.svg") == 1
+
+
+def test_declined_seals_leave_no_trace_in_the_readme(tmp_path: Path) -> None:
+    """Without the seals the title is followed by the badges, with a single blank line between them."""
+    target = tmp_path / "README.md"
+    target.write_text((REPO_ROOT / "README.template.md").read_text(encoding="utf-8"), encoding="utf-8")
+    result = _initialize_function(tmp_path, "2026.11.0", "eval", "DRY_RUN=false; remove_blueprint_origin")
+    assert result.returncode == 0, result.stderr
+    text = target.read_text(encoding="utf-8")
+    assert text.startswith("# Integration Blueprint\n\n<!-- ha-marketplace:exclude-start -->\n")
+    assert "blueprint-origin" not in text and "BUILT_ON" not in text
+
+
+def test_a_marker_block_without_its_end_marker_is_left_alone(tmp_path: Path) -> None:
+    """A start marker without its end would swallow the rest of the file, so nothing is rewritten."""
+    original = "# Title\n<!-- blueprint-origin:start -->\nkeep me\n"
+    target = tmp_path / "README.md"
+    target.write_text(original, encoding="utf-8")
+    result = _initialize_function(
+        tmp_path, "2026.11.0", "eval", "DRY_RUN=false; rewrite_blueprint_origin; remove_blueprint_origin"
+    )
+    assert result.returncode == 0, result.stderr
+    assert target.read_text(encoding="utf-8") == original
+
+
+def test_the_repository_role_block_is_rewritten_between_its_markers(tmp_path: Path) -> None:
+    """The shared helper replaces the block in AGENTS.md and leaves the text around it intact."""
+    target = tmp_path / "AGENTS.md"
+    target.write_text("before\n<!-- repo-role:start -->\nold\n<!-- repo-role:end -->\nafter\n", encoding="utf-8")
+    result = _initialize_function(tmp_path, "2026.11.0", "eval", "DRY_RUN=false; rewrite_repo_role")
+    assert result.returncode == 0, result.stderr
+    text = target.read_text(encoding="utf-8")
+    assert text.startswith("before\n<!-- repo-role:start -->") and text.endswith("<!-- repo-role:end -->\nafter\n")
+    assert "old" not in text
+
+
 HACS_DATA = json.dumps(
     [
         {"domain": "tibber_prices", "full_name": "jpawlowski/hass.tibber_prices"},

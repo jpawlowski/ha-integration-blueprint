@@ -1,7 +1,8 @@
 # Blueprint-only documentation
 
 Everything in this directory is about **the template itself** — how it is built, why it is built that way, and what a
-maintainer of the blueprint needs to know. None of it applies to an integration created from the blueprint.
+maintainer of the blueprint needs to know. None of it applies to an integration created from the blueprint, with the
+exception of [`BUILT_ON.md`](BUILT_ON.md) and `assets/`, which the READMEs of those integrations link to.
 
 `initialize.sh` deletes this whole directory, so a repository that has been initialised never carries it.
 
@@ -64,6 +65,9 @@ The one difference to keep in mind: ha-custom-integration-skills releases from `
 ## Contents
 
 - [`decisions/`](decisions/README.md) — architectural decisions about the blueprint itself, one record each
+- [`BUILT_ON.md`](BUILT_ON.md) and `assets/` — the two seals and the page they open. Integration READMEs and release
+  notes load both from `main` and are never synced, so moving or renaming either, or a heading the seals link to,
+  breaks them there
 - [`WHY.md`](WHY.md) — the case for the template over a capable agent and the Home Assistant documentation
 - [`MIGRATION.md`](MIGRATION.md) — adopting the blueprint in an existing custom integration
 - [`TRANSFORMATION_PROMPT.md`](TRANSFORMATION_PROMPT.md) — prompting a coding agent to run the transformation

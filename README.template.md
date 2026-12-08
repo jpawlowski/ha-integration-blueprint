@@ -1,10 +1,34 @@
 # Integration Blueprint
 
+<!-- blueprint-origin:start -->
+<!-- Optional: move or delete this block. If you keep the seals, leave them unchanged; the sentence is yours.
+     The release notes get them from .github/release-notes/footer.md. -->
+<a href="docs/blueprint/BUILT_ON.md#cared-for">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/blueprint/assets/cared-for-dark.svg">
+    <img src="docs/blueprint/assets/cared-for-light.svg" alt="Cared for by a person" width="120" height="120" align="right">
+  </picture>
+</a>
+<a href="docs/blueprint/BUILT_ON.md#built-to-last">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/blueprint/assets/built-to-last-dark.svg">
+    <img src="docs/blueprint/assets/built-to-last-light.svg" alt="Built to last, HA Blueprint" width="120" height="120" align="right">
+  </picture>
+</a>
+
+AI tools help build this. Deciding what goes in and keeping it working still takes a person's time.
+<!-- blueprint-origin:end -->
+
+<!-- ha-marketplace:exclude-start -->
+
 [![GitHub Release][releases-shield]][releases]
 [![GitHub Activity][commits-shield]][commits]
 [![License][license-shield]](LICENSE)
 
 ![Project Maintenance][maintenance-shield]
+[![Checks][checks-shield]][checks]
+
+<!-- ha-marketplace:exclude-end -->
 
 <!--
 Uncomment and customize these badges if you want to use them:
@@ -436,6 +460,8 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ---
 
+[checks]: https://github.com/jpawlowski/ha-integration-blueprint/actions/workflows/lint.yml
+[checks-shield]: https://img.shields.io/github/actions/workflow/status/jpawlowski/ha-integration-blueprint/lint.yml?branch=main&label=checks&style=for-the-badge
 [commits-shield]: https://img.shields.io/github/commit-activity/y/jpawlowski/ha-integration-blueprint.svg?style=for-the-badge
 [commits]: https://github.com/jpawlowski/ha-integration-blueprint/commits/main
 [license-shield]: https://img.shields.io/github/license/jpawlowski/ha-integration-blueprint.svg?style=for-the-badge

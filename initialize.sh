@@ -33,6 +33,7 @@ PARAM_NAMESPACE=""
 PARAM_REPO=""
 PARAM_AUTHOR=""
 PARAM_CATEGORY=""
+SEALS=""  # Empty: ask interactively, leave them out unattended
 
 # Parse command line arguments
 while [[ $# -gt 0 ]]; do
@@ -71,6 +72,14 @@ while [[ $# -gt 0 ]]; do
             UNATTENDED=true
             shift 2
             ;;
+        --seals)
+            SEALS=true
+            shift
+            ;;
+        --no-seals)
+            SEALS=false
+            shift
+            ;;
         --force)
             FORCE=true
             shift
@@ -93,6 +102,8 @@ Options:
   --author "NAME"            Author name for LICENSE (e.g., "John Doe")
   --category "IDS"          One to three manifest categories, primary first (e.g., "energy.ev_charging")
                             Optional; the list is in schemas/json/manifest_schema.json
+  --seals, --no-seals       Show or leave out the two seals in README.md and the release notes
+                            (docs/blueprint/BUILT_ON.md); asked interactively, left out unattended
   --force                   Skip confirmation prompts (required for unattended)
   --dry-run, --simulate     Test mode - no actual changes
   --help, -h                Show this help message
@@ -1316,28 +1327,115 @@ record_identity() {
     } >"$file"
 }
 
+# Replace what stands between a pair of markers in a file with the text on stdin, markers included.
+#
+# Both markers must be present; a start without its end would otherwise swallow the rest of the file.
+# Usage: replace_marked_block FILE START_MARKER END_MARKER DRY_RUN_MESSAGE DONE_MESSAGE << 'EOF' ... EOF
+replace_marked_block() {
+    local file="$1" marker_start="$2" marker_end="$3" dry_run_message="$4" done_message="$5"
+
+    if [[ ! -f "$file" ]] || ! grep -qxF "$marker_start" "$file" || ! grep -qxF "$marker_end" "$file"; then
+        return 0
+    fi
+
+    if $DRY_RUN; then
+        print_dryrun "$dry_run_message"
+        return 0
+    fi
+
+    local block remove=0
+    block=$(mktemp)
+    cat > "$block"
+    # An empty replacement removes the block together with the blank line after it
+    [[ -s "$block" ]] || remove=1
+    awk -v s="$marker_start" -v e="$marker_end" -v b="$block" -v remove="$remove" '
+        $0 == s { while ((getline line < b) > 0) print line; close(b); skip = 1; next }
+        $0 == e { skip = 0; after = remove; next }
+        after { after = 0; if ($0 == "") next }
+        !skip
+    ' "$file" > "$file.tmp" && mv "$file.tmp" "$file"
+    rm -f "$block" "$file.tmp"
+    print_success "$done_message"
+}
+
+SEALS_START="<!-- blueprint-origin:start -->"
+SEALS_END="<!-- blueprint-origin:end -->"
+SEALS_PAGE="https://github.com/jpawlowski/ha-integration-blueprint/blob/main/docs/blueprint/BUILT_ON.md"
+SEALS_ASSETS="https://raw.githubusercontent.com/jpawlowski/ha-integration-blueprint/main/docs/blueprint/assets"
+
+# Point the seals README.md took over from README.template.md at the upstream template.
+# MUST run after all replace_in_files calls, which would point these URLs at the integration's own repository.
+rewrite_blueprint_origin() {
+    local readme="${1:-README.md}"
+
+    if [[ ! -f "$readme" ]] || ! grep -qxF "$SEALS_START" "$readme" || ! grep -qxF "$SEALS_END" "$readme"; then
+        return 0
+    fi
+
+    if $DRY_RUN; then
+        print_dryrun "Would link the seals in README.md to the blueprint"
+        return 0
+    fi
+
+    sed -e "/^$SEALS_START\$/,/^$SEALS_END\$/{" \
+        -e "s|\"docs/blueprint/BUILT_ON.md|\"$SEALS_PAGE|g" \
+        -e "s|\"docs/blueprint/assets|\"$SEALS_ASSETS|g" \
+        -e "}" README.md > README.md.tmp && mv README.md.tmp README.md
+    print_success "Linked the seals in README.md to the blueprint"
+}
+
+remove_blueprint_origin() {
+    replace_marked_block "${1:-README.md}" "$SEALS_START" "$SEALS_END" \
+        "Would remove the seals from README.md" "Left the seals out of README.md" < /dev/null
+}
+
+# One small seal: NAME ALT
+seal_html() {
+    cat << EOF
+<a href="$SEALS_PAGE#$1">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="$SEALS_ASSETS/$1-dark.svg">
+    <img src="$SEALS_ASSETS/$1-light.svg" alt="$2" width="64" height="64">
+  </picture>
+</a>
+EOF
+}
+
+# Show the seals, small, under the notes of every release (.github/workflows/release-please.yml adds the file).
+# MUST run after all replace_in_files calls, like rewrite_blueprint_origin.
+add_release_notes_seals() {
+    local file=".github/release-notes/footer.md"
+
+    if [[ -f "$file" ]] && grep -qF "docs/blueprint/BUILT_ON.md" "$file"; then
+        return 0
+    fi
+
+    if $DRY_RUN; then
+        print_dryrun "Would add the seals to $file"
+        return 0
+    fi
+
+    mkdir -p "${file%/*}"
+    if [[ -s "$file" ]]; then
+        # A blank line before the seals, also where the file lacks its final newline
+        [[ -z "$(tail -c 1 "$file")" ]] || echo "" >> "$file"
+        echo "" >> "$file"
+    fi
+    {
+        seal_html built-to-last "Built to last, HA Blueprint"
+        seal_html cared-for "Cared for by a person"
+    } >> "$file"
+    print_success "Added the seals to the release notes footer"
+}
+
 # Replace the repository-role declaration in AGENTS.md with the initialized-repository text.
 #
 # MUST run after all replace_in_files calls: the replacement text links to the upstream
 # template, and replace_in_files would rewrite that URL to the user's own repository.
 # AGENTS.md is listed in .templatesyncignore, so this edit is never reverted by template sync.
 rewrite_repo_role() {
-    local file="AGENTS.md"
-    local marker_start="<!-- repo-role:start -->"
-    local marker_end="<!-- repo-role:end -->"
-
-    if [[ ! -f "$file" ]] || ! grep -qF "$marker_start" "$file"; then
-        return 0
-    fi
-
-    if $DRY_RUN; then
-        print_dryrun "Would rewrite the repository-role section in $file"
-        return 0
-    fi
-
-    local block
-    block=$(mktemp)
-    cat > "$block" << 'ROLE_BLOCK_EOF'
+    replace_marked_block AGENTS.md "<!-- repo-role:start -->" "<!-- repo-role:end -->" \
+        "Would rewrite the repository-role section in AGENTS.md" "Rewrote the repository-role section in AGENTS.md" << 'ROLE_BLOCK_EOF'
 <!-- repo-role:start -->
 
 ## Which repository is this?
@@ -1352,15 +1450,6 @@ touch. See [`blueprint-tooling`](.agents/skills/blueprint-tooling/SKILL.md).
 
 <!-- repo-role:end -->
 ROLE_BLOCK_EOF
-
-    awk -v s="$marker_start" -v e="$marker_end" -v b="$block" '
-        $0 == s { while ((getline line < b) > 0) print line; close(b); skip = 1; next }
-        $0 == e { skip = 0; next }
-        !skip
-    ' "$file" > "$file.tmp" && mv "$file.tmp" "$file"
-
-    rm -f "$block"
-    print_success "Rewrote the repository-role section in $file"
 }
 
 # Reformat Python and Markdown, whose wrapping and table widths shift with the length of the substituted names. Ruff
@@ -1610,6 +1699,8 @@ main() {
             exit 1
         fi
 
+        SEALS="${SEALS:-false}"
+
         # Show summary and confirm (unless --force)
         print_header "Configuration Summary"
         echo "Domain:     $domain"
@@ -1618,6 +1709,7 @@ main() {
         echo "Repository: $github_repo"
         echo "Author:     $author_name @$github_username"
         echo "Categories: ${categories:-none}"
+        echo "Seals:      $SEALS"
         echo ""
 
         if ! $FORCE && ! $DRY_RUN; then
@@ -1748,14 +1840,30 @@ main() {
             print_info "Add them to manifest.json once it does."
         fi
 
-        # Step 7: Confirmation
-        print_header "Step 7: Confirm Settings"
+        # Step 7: README seals (optional)
+        print_header "Step 7: README Seals (optional)"
+        if [[ -z "$SEALS" ]]; then
+            echo "Your integration can show two seals, \"Built to last\" and \"Cared for by a person\": in the README"
+            echo "and, small, under every release's notes. In the README they come with one sentence: \"AI tools help build this. Deciding what goes in and keeping it working still takes a person's time.\""
+            echo "Both link to a page in the blueprint repository that says what they mean:"
+            echo "https://github.com/jpawlowski/ha-integration-blueprint/blob/main/docs/blueprint/BUILT_ON.md"
+            echo ""
+            if ask_yes_no "Add them?" "y"; then
+                SEALS=true
+            else
+                SEALS=false
+            fi
+        fi
+
+        # Step 8: Confirmation
+        print_header "Step 8: Confirm Settings"
         echo "Domain:     $domain"
         echo "Title:      $title"
         echo "Namespace:  $namespace (class prefix)"
         echo "Repository: $github_repo"
         echo "Author:     $author_name @$github_username"
         echo "Categories: ${categories:-none}"
+        echo "Seals:      $SEALS"
         echo ""
         if ! ask_yes_no "Proceed with these settings?"; then
             print_error "Setup cancelled"
@@ -1766,7 +1874,7 @@ main() {
     # Perform file operations (do this FIRST to avoid unnecessary replacements)
     local step_prefix=""
     if ! $UNATTENDED; then
-        step_prefix="Step 8: "
+        step_prefix="Step 9: "
     fi
     print_header "${step_prefix}Applying Changes"
 
@@ -1820,6 +1928,17 @@ main() {
 
     # Declare this repository as an initialized integration (must follow the replacements above)
     rewrite_repo_role
+    # A dry run has not copied the template yet, so it reads the block from there
+    local readme="README.md"
+    if $DRY_RUN && [[ -f README.template.md ]]; then
+        readme="README.template.md"
+    fi
+    if $SEALS; then
+        rewrite_blueprint_origin "$readme"
+        add_release_notes_seals
+    else
+        remove_blueprint_origin "$readme"
+    fi
     record_identity "$domain" "$title" "$namespace" "$github_username" "$github_repo_name" "$author_name"
     # shellcheck disable=SC2086 # One argument per category
     write_categories "custom_components/$domain/manifest.json" $categories
@@ -1828,7 +1947,7 @@ main() {
     # Show statistics
     local stats_prefix=""
     if ! $UNATTENDED; then
-        stats_prefix="Step 9: "
+        stats_prefix="Step 10: "
     fi
     print_header "${stats_prefix}Summary & Statistics"
     show_statistics
