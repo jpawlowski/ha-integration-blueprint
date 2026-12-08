@@ -152,8 +152,8 @@ def test_a_named_cli_never_falls_back_to_another(tmp_path: Path, cli: str, signe
     ],
 )
 @pytest.mark.unit
-def test_prompt_runs_without_tools_and_with_the_model(tmp_path: Path, cli: str, expected: str) -> None:
-    """Each CLI gets its own non-interactive flags, no tools, and AGENT_MODEL when it is set."""
+def test_prompt_passes_each_clis_flags_and_the_model(tmp_path: Path, cli: str, expected: str) -> None:
+    """Each CLI gets its own non-interactive flags, and AGENT_MODEL when it is set."""
     folder = _bin(tmp_path, cli)
 
     result = _run(
@@ -289,8 +289,8 @@ def test_other_with_only_the_sessions_cli_installed_says_so(tmp_path: Path) -> N
     ],
 )
 @pytest.mark.unit
-def test_review_runs_in_the_repository_reading_only(tmp_path: Path, cli: str, expected: str) -> None:
-    """A reviewer starts in the directory it reviews, with reading tools only — no shell — and AGENT_MODEL."""
+def test_review_runs_in_the_repository_restricted(tmp_path: Path, cli: str, expected: str) -> None:
+    """A reviewer starts in the directory it reviews, with its CLI's restricting flags and AGENT_MODEL."""
     folder = _bin(tmp_path, cli)
     (tmp_path / "repo").mkdir()
 

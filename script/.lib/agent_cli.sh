@@ -4,7 +4,8 @@
 #
 # Runs a one-shot prompt through whichever coding agent CLI is installed and signed in — Claude Code, Codex, GitHub
 # Copilot or OpenCode, all four of which the dev container installs. agent_prompt expects no tool use, so everything
-# the agent needs is in the prompt; agent_review starts it in a directory to read, and lets it write nothing.
+# the agent needs is in the prompt; agent_review starts it in a directory to read. How far each CLI is held to that
+# differs: see _agent_run.
 #
 # Variables read:
 #   AGENT_CLI    claude, codex, copilot or opencode; unset or "auto" picks one (see agent_resolve)
@@ -208,14 +209,18 @@ agent_resolve() {
 # _agent_run MODE DIR FILE: send the prompt in FILE through the chosen CLI and print only the agent's answer.
 #
 # MODE "prompt" runs the CLI in an empty directory (Copilot, which would ask to trust it, with
-# --no-custom-instructions instead) and, Codex's shell apart, without built-in tools, so it loads none of this repository's agent instructions or
-# session hooks. MODE "review" runs it in DIR with its agent instructions to read, not to write: Claude Code and
-# Copilot get no shell, since git and rg take options that write files or run commands, and Claude Code none of the
-# project's settings or MCP servers, which would widen that. Codex reads through its shell, so its read-only sandbox
-# stops writes there, but not reads outside DIR, and its web search stays on, to check against current documentation.
-# Nothing here switches off the MCP servers of Copilot or OpenCode. The caller writes the diff into a file in DIR,
-# and makes DIR no git checkout, so no session-start hook acts there. The directory each mode cds into also goes on
-# MISE_IGNORED_CONFIG_PATHS, since a CLI installed as a mise shim loads its working directory's configs first.
+# --no-custom-instructions instead), so it loads none of this repository's agent instructions or session hooks. MODE
+# "review" runs it in DIR with its agent instructions, to read and not to write. The caller writes the diff into a
+# file in DIR, and makes DIR no git checkout, so no session-start hook acts there.
+#
+# What holds the CLI back differs. Claude Code gets no built-in tools for a prompt, but keeps its MCP servers; for a
+# review it gets reading tools only, and none of the project's settings or MCP servers, which would widen that. Codex gets no MCP server, app or plugin
+# and a read-only sandbox for its shell, which stops writes there but not reads outside DIR; its web search stays on,
+# to check against current documentation. Copilot is denied writing and the shell, since git and rg take options that
+# write files or run commands, and OpenCode runs its plan agent; both keep their other tools and MCP servers.
+#
+# The directory each mode cds into also goes on MISE_IGNORED_CONFIG_PATHS, since a CLI installed as a mise shim loads
+# its working directory's configs first.
 # The CLI inherits PATH from _agent_path, so its own lookups (`#!/usr/bin/env node`) find nothing there either.
 #
 # The answer is collected before any of it is printed, and an answer with nothing but whitespace in it fails instead:
@@ -326,12 +331,12 @@ _agent_run() {
     return "$status"
 }
 
-# agent_prompt FILE: send the prompt in FILE, with no tools and none of this repository's instructions.
+# agent_prompt FILE: send the prompt in FILE, which needs no tools, with none of this repository's instructions.
 agent_prompt() {
     _agent_run prompt "" "$1"
 }
 
-# agent_review DIR FILE: run the prompt in FILE inside DIR, reading only, with DIR's agent instructions.
+# agent_review DIR FILE: run the prompt in FILE inside DIR, to read it, with DIR's agent instructions.
 agent_review() {
     _agent_run review "$1" "$2"
 }
