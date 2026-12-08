@@ -1313,28 +1313,56 @@ record_identity() {
     } >"$file"
 }
 
+# Replace what stands between a pair of markers in a file with the text on stdin, markers included.
+#
+# Both markers must be present; a start without its end would otherwise swallow the rest of the file.
+# Usage: replace_marked_block FILE START_MARKER END_MARKER DRY_RUN_MESSAGE DONE_MESSAGE << 'EOF' ... EOF
+replace_marked_block() {
+    local file="$1" marker_start="$2" marker_end="$3" dry_run_message="$4" done_message="$5"
+
+    if [[ ! -f "$file" ]] || ! grep -qxF "$marker_start" "$file" || ! grep -qxF "$marker_end" "$file"; then
+        return 0
+    fi
+
+    if $DRY_RUN; then
+        print_dryrun "$dry_run_message"
+        return 0
+    fi
+
+    local block
+    block=$(mktemp)
+    cat > "$block"
+    awk -v s="$marker_start" -v e="$marker_end" -v b="$block" '
+        $0 == s { while ((getline line < b) > 0) print line; close(b); skip = 1; next }
+        $0 == e { skip = 0; next }
+        !skip
+    ' "$file" > "$file.tmp" && mv "$file.tmp" "$file"
+    rm -f "$block" "$file.tmp"
+    print_success "$done_message"
+}
+
+# Restore the "built on" seal in README.md so it points at the upstream template.
+#
+# MUST run after all replace_in_files calls, for the same reason as rewrite_repo_role: they would rewrite the
+# repository in its link and the title in its text to the integration's own. README.md is listed in
+# .templatesyncignore, so template sync never reverts this. The seal is written only here; the template holds the markers.
+rewrite_blueprint_origin() {
+    replace_marked_block README.md "<!-- blueprint-origin:start -->" "<!-- blueprint-origin:end -->" \
+        "Would restore the built-on seal in README.md" "Restored the built-on seal in README.md" << 'ORIGIN_BLOCK_EOF'
+<!-- blueprint-origin:start -->
+[![Built on HA Integration Blueprint](https://raw.githubusercontent.com/jpawlowski/ha-integration-blueprint/main/docs/blueprint/assets/built-on-blueprint.svg)](https://github.com/jpawlowski/ha-integration-blueprint)
+<!-- blueprint-origin:end -->
+ORIGIN_BLOCK_EOF
+}
+
 # Replace the repository-role declaration in AGENTS.md with the initialized-repository text.
 #
 # MUST run after all replace_in_files calls: the replacement text links to the upstream
 # template, and replace_in_files would rewrite that URL to the user's own repository.
 # AGENTS.md is listed in .templatesyncignore, so this edit is never reverted by template sync.
 rewrite_repo_role() {
-    local file="AGENTS.md"
-    local marker_start="<!-- repo-role:start -->"
-    local marker_end="<!-- repo-role:end -->"
-
-    if [[ ! -f "$file" ]] || ! grep -qF "$marker_start" "$file"; then
-        return 0
-    fi
-
-    if $DRY_RUN; then
-        print_dryrun "Would rewrite the repository-role section in $file"
-        return 0
-    fi
-
-    local block
-    block=$(mktemp)
-    cat > "$block" << 'ROLE_BLOCK_EOF'
+    replace_marked_block AGENTS.md "<!-- repo-role:start -->" "<!-- repo-role:end -->" \
+        "Would rewrite the repository-role section in AGENTS.md" "Rewrote the repository-role section in AGENTS.md" << 'ROLE_BLOCK_EOF'
 <!-- repo-role:start -->
 
 ## Which repository is this?
@@ -1349,15 +1377,6 @@ touch. See [`blueprint-tooling`](.agents/skills/blueprint-tooling/SKILL.md).
 
 <!-- repo-role:end -->
 ROLE_BLOCK_EOF
-
-    awk -v s="$marker_start" -v e="$marker_end" -v b="$block" '
-        $0 == s { while ((getline line < b) > 0) print line; close(b); skip = 1; next }
-        $0 == e { skip = 0; next }
-        !skip
-    ' "$file" > "$file.tmp" && mv "$file.tmp" "$file"
-
-    rm -f "$block"
-    print_success "Rewrote the repository-role section in $file"
 }
 
 # Reformat Python and Markdown, whose wrapping and table widths shift with the length of the substituted names. Ruff
@@ -1812,6 +1831,7 @@ main() {
 
     # Declare this repository as an initialized integration (must follow the replacements above)
     rewrite_repo_role
+    rewrite_blueprint_origin
     record_identity "$domain" "$title" "$namespace" "$github_username" "$github_repo_name" "$author_name"
     # shellcheck disable=SC2086 # One argument per category
     write_categories "custom_components/$domain/manifest.json" $categories

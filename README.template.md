@@ -5,6 +5,10 @@
 [![License][license-shield]](LICENSE)
 
 ![Project Maintenance][maintenance-shield]
+[![Checks][checks-shield]][checks]
+
+<!-- blueprint-origin:start -->
+<!-- blueprint-origin:end -->
 
 <!--
 Uncomment and customize these badges if you want to use them:
@@ -436,6 +440,8 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ---
 
+[checks]: https://github.com/jpawlowski/ha-integration-blueprint/actions/workflows/lint.yml
+[checks-shield]: https://img.shields.io/github/actions/workflow/status/jpawlowski/ha-integration-blueprint/lint.yml?branch=main&label=checks&style=for-the-badge
 [commits-shield]: https://img.shields.io/github/commit-activity/y/jpawlowski/ha-integration-blueprint.svg?style=for-the-badge
 [commits]: https://github.com/jpawlowski/ha-integration-blueprint/commits/main
 [license-shield]: https://img.shields.io/github/license/jpawlowski/ha-integration-blueprint.svg?style=for-the-badge

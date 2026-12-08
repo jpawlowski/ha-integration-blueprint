@@ -301,6 +301,48 @@ def test_a_title_is_replaced_literally(tmp_path: Path, title: str) -> None:
     assert target.read_text(encoding="utf-8") == f"# {title}\n"
 
 
+def test_the_built_on_seal_keeps_pointing_at_the_template(tmp_path: Path) -> None:
+    """The seal survives the replacements and still names the upstream repository, not the integration's own."""
+    template = (REPO_ROOT / "README.template.md").read_text(encoding="utf-8")
+    target = tmp_path / "README.md"
+    target.write_text(template, encoding="utf-8")
+    result = _initialize_function(
+        tmp_path,
+        "2026.11.0",
+        "eval",
+        "DRY_RUN=false; replace_in_files 'jpawlowski/ha-integration-blueprint' 'someone/ha-mine' repo; "
+        "replace_in_files 'Integration Blueprint' 'Mine' title; rewrite_blueprint_origin",
+    )
+    assert result.returncode == 0, result.stderr
+    text = target.read_text(encoding="utf-8")
+    seal = text.split("<!-- blueprint-origin:start -->")[1].split("<!-- blueprint-origin:end -->")[0]
+    assert "https://github.com/jpawlowski/ha-integration-blueprint)" in seal
+    assert "built-on-blueprint.svg" in seal
+    assert "[![Built on HA Integration Blueprint]" in seal
+    assert "someone/ha-mine/actions/workflows/lint.yml" in text
+
+
+def test_a_marker_block_without_its_end_marker_is_left_alone(tmp_path: Path) -> None:
+    """A start marker without its end would swallow the rest of the file, so nothing is rewritten."""
+    original = "# Title\n<!-- blueprint-origin:start -->\nkeep me\n"
+    target = tmp_path / "README.md"
+    target.write_text(original, encoding="utf-8")
+    result = _initialize_function(tmp_path, "2026.11.0", "eval", "DRY_RUN=false; rewrite_blueprint_origin")
+    assert result.returncode == 0, result.stderr
+    assert target.read_text(encoding="utf-8") == original
+
+
+def test_the_repository_role_block_is_rewritten_between_its_markers(tmp_path: Path) -> None:
+    """The shared helper replaces the block in AGENTS.md and leaves the text around it intact."""
+    target = tmp_path / "AGENTS.md"
+    target.write_text("before\n<!-- repo-role:start -->\nold\n<!-- repo-role:end -->\nafter\n", encoding="utf-8")
+    result = _initialize_function(tmp_path, "2026.11.0", "eval", "DRY_RUN=false; rewrite_repo_role")
+    assert result.returncode == 0, result.stderr
+    text = target.read_text(encoding="utf-8")
+    assert text.startswith("before\n<!-- repo-role:start -->") and text.endswith("<!-- repo-role:end -->\nafter\n")
+    assert "old" not in text
+
+
 HACS_DATA = json.dumps(
     [
         {"domain": "tibber_prices", "full_name": "jpawlowski/hass.tibber_prices"},
