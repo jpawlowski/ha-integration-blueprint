@@ -8,7 +8,6 @@ http and debugpy print the port, or end with status 1 when the one asked for (HA
 """
 
 import argparse
-import fcntl
 import json
 import os
 from pathlib import Path
@@ -17,6 +16,8 @@ import sys
 import tempfile
 import time
 from typing import Any
+
+from ha_cli.instance import run_state
 
 HTTP_PORT = 8123
 DEBUGPY_PORT = 5678
@@ -95,22 +96,15 @@ def write_json(path: Path, content: Any) -> None:
         raise
 
 
-def ensure_stopped(config_dir: Path) -> None:
-    """Fail while a Home Assistant holds the run lock: it would overwrite what is written here."""
-    with (config_dir / ".ha_run.lock").open("a") as lock:
-        try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            raise PortError(f"Home Assistant is already running on {config_dir}/ — stop it first") from None
-
-
 def http_port(config_dir: Path, *, fixed: bool) -> int:
     """Choose the HTTP port and make the store say it, the only place Home Assistant reads it from.
 
     A stored port other than 8123 that this script did not write was set under Settings > System > Network: it is
     used or the start fails, and it comes back after a run with another HA_PORT.
     """
-    ensure_stopped(config_dir)
+    # A running instance would overwrite what is written here.
+    if run_state(config_dir / ".ha_run.lock").running:
+        raise PortError(f"Home Assistant is already running on {config_dir}/ — stop it first")
     store_file = config_dir / ".storage" / "http"
     store = read_json(store_file)
     if store is None:

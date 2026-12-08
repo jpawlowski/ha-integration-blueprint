@@ -56,10 +56,7 @@ printf "%b%b Quick start:%b %bscript/develop%b -> %bscript/check%b -> %bscript/t
 printf "%b%b Logs:%b live in develop terminal, file at %bconfig/home-assistant.log%b\n" "$CYAN" "$INFO" "$NC" "$BOLD" "$NC"
 
 printf "%b%b Access:%b open %b%s%b\n" "$CYAN" "$INFO" "$NC" "$BOLD" "$(ha_ui_url 8123)" "$NC"
-access_hint="$(ha_ui_hint 8123)"
-if [[ -n $access_hint ]]; then
-    log_step "$access_hint"
-fi
+log_ui_hint 8123
 echo ""
 
 "$SCRIPT_DIR/../script/help"

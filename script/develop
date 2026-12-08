@@ -83,7 +83,7 @@ DEV_PORTS="$SCRIPT_DIR/.lib/dev_ports.py"
 
 if [[ $STOPPED == true ]]; then
     # Without this, a restart would find its own ports still taken and move on to the next ones.
-    mapfile -t previous_ports < <(jq -r '.port // 8123, .debugpy_port // 5678' .local/ha-develop.json 2>/dev/null)
+    mapfile -t previous_ports < <(jq -r '.port // 8123, .debugpy_port // empty' .local/ha-develop.json 2>/dev/null)
     python3 "$DEV_PORTS" wait "${previous_ports[@]:-8123}"
 fi
 
@@ -123,6 +123,8 @@ DEBUGPY_PORT=""
 if grep -qE '^[[:space:]]+port:[[:space:]]*!env_var[[:space:]]+HA_DEBUGPY_PORT' "$HA_CONFIG_DIR/configuration.yaml"; then
     DEBUGPY_PORT="$(python3 "$DEV_PORTS" debugpy)" || die "No port for debugpy"
     export HA_DEBUGPY_PORT="$DEBUGPY_PORT"
+elif [[ -n ${HA_DEBUGPY_PORT:-} ]]; then
+    log_warning "HA_DEBUGPY_PORT is not checked: configuration.yaml has no 'port: !env_var HA_DEBUGPY_PORT' line"
 fi
 
 # The repository root on the path adds <root>/custom_components to the
@@ -133,10 +135,7 @@ log_header "Starting Home Assistant in development mode"
 log_info "Home Assistant: ${HA_RUNNING_VERSION}${SLOT:+ ($SLOT)}"
 log_info "Config directory: ${CONFIG_PATH}"
 log_info "Home Assistant UI: $(ha_ui_url "$HTTP_PORT")"
-UI_HINT="$(ha_ui_hint "$HTTP_PORT")"
-if [[ -n $UI_HINT ]]; then
-    log_step "$UI_HINT"
-fi
+log_ui_hint "$HTTP_PORT"
 if [[ $HTTP_PORT != 8123 ]]; then
     log_warning "Not on port 8123: this instance is at port ${HTTP_PORT}"
 fi

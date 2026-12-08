@@ -153,7 +153,7 @@ script/test
 Restart, reproduce the original scenario, and confirm the log is clean:
 
 ```bash
-pkill -f "hass --config" && ./script/develop     # any change to a .py file needs this
+./script/develop                                  # restarts; any change to a .py file needs this
 script/ha entries                                 # state: loaded, reason: -
 script/ha states                                  # the values you expected
 script/ha logs --level warning                    # nothing new

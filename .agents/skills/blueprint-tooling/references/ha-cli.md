@@ -140,7 +140,7 @@ script/ha template '{{ integration_entities("<domain>") | count }}'
 re-import Python.** After editing any `.py` file, restart:
 
 ```bash
-pkill -f "hass --config" && ./script/develop
+./script/develop    # stops this checkout's instance first
 ```
 
 There is deliberately no `script/ha restart`: `script/develop` runs Home Assistant in the foreground with no

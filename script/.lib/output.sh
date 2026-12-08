@@ -152,6 +152,14 @@ ha_ui_hint() {
     fi
 }
 
+log_ui_hint() {
+    local hint
+    hint="$(ha_ui_hint "$1")"
+    if [[ -n $hint ]]; then
+        log_step "$hint"
+    fi
+}
+
 # Print the active Home Assistant environment (script/ha-env), or nothing for a venv without environments.
 ha_current_slot() {
     local venv_path link
