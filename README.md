@@ -123,7 +123,7 @@ Develop directly in your browser without installing anything locally!
 1. In **your new repository** (created in Step 0), click the green **"Code"** button
 2. Switch to the **"Codespaces"** tab
 3. Click **"Create codespace on main"**
-4. **Wait for setup** (2-3 minutes first time) - everything installs automatically
+4. **Wait for setup** (a few minutes the first time) - everything installs automatically
 5. **Run `./initialize.sh`** in the terminal to configure your integration
 6. **Follow the prompts** to customize:
    - **Domain**: Your integration's unique identifier (e.g., `my_awesome_device`)
@@ -136,7 +136,7 @@ Develop directly in your browser without installing anything locally!
 **That's it!** You're developing in a fully configured environment with Home Assistant, Python 3.14, Node.js LTS, and all tools ready. No local setup needed!
 
 > [!TIP]
-> Codespaces gives you **60 hours/month free** for personal accounts. When you start Home Assistant (`script/develop`), port 8123 forwards automatically. The setup script removes itself after initialization. See the [Codespaces Development Guide](docs/development/CODESPACES.md) for more details.
+> Codespaces has a free monthly allowance for personal accounts; [GitHub's billing page](https://docs.github.com/billing/managing-billing-for-your-products/managing-billing-for-github-codespaces/about-billing-for-github-codespaces) has the current limits. When you start Home Assistant (`script/develop`), port 8123 forwards automatically. The setup script removes itself after initialization. See the [Codespaces Development Guide](docs/development/CODESPACES.md) for more details.
 
 ### Option 3: Local Development with VS Code
 
@@ -190,7 +190,7 @@ You'll need these installed locally:
 
    **🪟 Windows:** In VS Code, press `F1` → **"Dev Containers: Clone Repository in Named Container Volume..."** and enter your repository URL. This keeps files inside WSL2 for best I/O performance.
 
-   Wait for the container to build (2-3 minutes first time).
+   Wait for the container to build (a few minutes the first time).
 
 3. **Run `./initialize.sh`** in the terminal to configure your integration
 
