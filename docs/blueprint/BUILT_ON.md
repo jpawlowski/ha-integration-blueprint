@@ -41,3 +41,7 @@ where it does not fit.
 ## Starting your own integration
 
 The template is at [jpawlowski/ha-integration-blueprint](https://github.com/jpawlowski/ha-integration-blueprint).
+
+Integrations that choose to can be found on GitHub under the topic
+[`built-on-ha-integration-blueprint`](https://github.com/topics/built-on-ha-integration-blueprint). The topic is
+self-declared and no quality mark.
