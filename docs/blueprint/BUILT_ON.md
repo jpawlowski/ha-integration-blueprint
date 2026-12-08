@@ -15,19 +15,6 @@ An integration built on this blueprint starts with those things in place:
   it is
 - agent skills that carry current Home Assistant practice into the work
 
-## How it appears in a README
-
-On GitHub the seal floats to the right, under the title; in Home Assistant it stands on its own line, as here.
-
-<p>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/built-on-blueprint-dark.svg">
-    <img src="assets/built-on-blueprint-light.svg" alt="Built on HA Integration Blueprint" width="150" height="150">
-  </picture>
-</p>
-
-The first version of an integration is quick. This one is built to stay maintainable. What that means
-
 ## What the seal does not say
 
 It is not an official Home Assistant or Open Home Foundation mark, and it is not a quality guarantee. It says how the

@@ -66,7 +66,7 @@ The one difference to keep in mind: ha-custom-integration-skills releases from `
 
 - [`decisions/`](decisions/README.md) — architectural decisions about the blueprint itself, one record each
 - [`BUILT_ON.md`](BUILT_ON.md) and `assets/` — the "built on" seal and the page it opens. Integration READMEs load both
-  from `main` and are never synced, so **moving or renaming either breaks the seal there for good**
+  from `main` and are never synced, so moving or renaming either breaks the seal there
 - [`WHY.md`](WHY.md) — the case for the template over a capable agent and the Home Assistant documentation
 - [`MIGRATION.md`](MIGRATION.md) — adopting the blueprint in an existing custom integration
 - [`TRANSFORMATION_PROMPT.md`](TRANSFORMATION_PROMPT.md) — prompting a coding agent to run the transformation

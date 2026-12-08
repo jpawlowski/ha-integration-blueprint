@@ -1343,9 +1343,8 @@ replace_marked_block() {
 
 # Restore the "built on" seal in README.md so it points at the upstream template.
 #
-# MUST run after all replace_in_files calls, for the same reason as rewrite_repo_role: they would rewrite the
-# repository in its link and the title in its text to the integration's own. README.md is listed in
-# .templatesyncignore, so template sync never reverts this. README.template.md repeats the block with relative paths, to preview it.
+# MUST run after all replace_in_files calls, which would point its links and title at the integration's own repository.
+# README.template.md carries the same block with relative paths.
 rewrite_blueprint_origin() {
     replace_marked_block README.md "<!-- blueprint-origin:start -->" "<!-- blueprint-origin:end -->" \
         "Would restore the built-on seal in README.md" "Restored the built-on seal in README.md" << 'ORIGIN_BLOCK_EOF'
