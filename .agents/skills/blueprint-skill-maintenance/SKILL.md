@@ -152,6 +152,9 @@ only their maintainer can take. When a change needs either — a new section in 
 [`blueprint-update/references/manual-steps.md`](../blueprint-update/references/manual-steps.md) in the same change:
 an id, the date, a check that passes once it is done, and what to do and why. A watched file's diff alone is not
 enough when the change is easy to miss or needs a decision; the entry is what puts it in front of the developer.
+The check also runs in each repository's CI, on its sync pull request: a single line that only reads the checkout.
+`script/.lib/manual_steps.py` leaves one that calls `gh` or a lint or test script unchecked there; extend
+`NEEDS_MORE_THAN_A_CHECKOUT` for another command that needs a token or the development tools.
 `script/blueprint-update` watches its files through `WATCHED` in `script/.lib/blueprint_update.py` — extend that list
 when the blueprint starts maintaining another excluded file.
 

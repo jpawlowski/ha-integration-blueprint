@@ -4,6 +4,14 @@ What an integration repository has to do by hand because template sync cannot do
 for the `skipped` list in `.agents/blueprint-update.json`, the date it entered the blueprint, and a check that passes
 once it is done. Run the check from the repository root.
 
+## `sync-manual-steps-notice` — 2026-12-08
+
+**Check:** `test -f .github/workflows/template-sync-manual-steps.yml`
+
+A new workflow comments on each template sync pull request which of these steps are still open. It reaches a repository
+through the sync only with `TEMPLATE_SYNC_TARGET_PAT`; without one, copy it from the blueprint. It follows the sync
+workflow by name, so keep that name, or change it in both. `template-sync.yml` needs no change.
+
 ## `readme-seals` — 2026-12-08
 
 **Check:** `grep -qs 'docs/blueprint/BUILT_ON.md' README.md`
