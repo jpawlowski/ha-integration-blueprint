@@ -6,7 +6,7 @@ once it is done. Run the check from the repository root.
 
 ## `readme-seals` — 2026-12-08
 
-**Check:** `grep -qs 'docs/blueprint/BUILT_ON.md' README.md .github/release-notes/footer.md`
+**Check:** `grep -qs 'docs/blueprint/BUILT_ON.md' README.md`
 
 The blueprint offers two optional seals, [explained on its own page](https://github.com/jpawlowski/ha-integration-blueprint/blob/main/docs/blueprint/BUILT_ON.md).
 A new repository is asked by `initialize.sh`; an existing one is not, and the sync touches neither file. Ask the
@@ -38,7 +38,8 @@ release's notes too. Add them only after a yes; otherwise record the step as ski
    <!-- blueprint-origin:end -->
    ```
 
-2. Append this to `.github/release-notes/footer.md`, after a blank line where the file has text already:
+2. Unless `.github/release-notes/footer.md` shows the seals already, append this to it, after a blank line where the
+   file has text:
 
    <!-- prettier-ignore -->
    ```html
