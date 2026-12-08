@@ -813,7 +813,7 @@ This blueprint is optimized for development with AI coding assistants like **Git
 - **`.agents/skills/*/SKILL.md`** - Task-triggered [agent skills](.agents/skills/README.md) written against the open
   `SKILL.md` standard, covering entity platforms, service actions, config flow, debugging, translations, testing,
   quality review, deprecated APIs, breaking changes, planning, releases, and tooling
-- **`.agents/instructions/*.instructions.md`** - 18 path-specific instruction files for different file types (Python, YAML, JSON, config flows, entities, repairs, etc.)
+- **`.agents/instructions/*.instructions.md`** - path-specific instruction files for different file types (Python, YAML, JSON, config flows, entities, repairs, etc.)
 - **`docs/development/AI_AGENTS.md`** - Working with AI coding agents: review workflow and per-agent configuration
 
 **One skill directory, every agent:** `.agents/skills/` is the vendor-neutral location Codex CLI, OpenCode, GitHub
@@ -822,10 +822,9 @@ once and works everywhere.
 
 **Benefits:**
 
-- ✅ **Consistent code quality** - AI generates code that passes validation on first run
-- ✅ **Home Assistant patterns** - Follows Core development standards automatically
-- ✅ **Context-aware** - File-specific instructions ensure appropriate patterns
-- ✅ **Faster development** - Less iteration, more productive sessions
+- ✅ **Consistent patterns** - Every session starts from the same decided structure and rules instead of inventing its own
+- ✅ **Checked, not assumed** - The gates fail on what a tool can check; the rest stays with your review
+- ✅ **Context-aware** - File-specific instructions load when the file is opened in Claude Code and Copilot; elsewhere you open them yourself
 - ✅ **Agent-assisted initialization** - Copilot Coding Agent prepares a project for human review
 
 **Using Copilot Coding Agent:**

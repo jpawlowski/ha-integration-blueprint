@@ -108,7 +108,7 @@ repository, and it is the half a prompt cannot supply.
   same pins apply in the dev container, in CI, on a maintainer's machine and in an agent's cloud session. A finding
   that appears in one of those appears in all of them, which is what makes a gate worth arguing with.
 - **Every gate is one command, and the command sets itself up.** Each `script/*` applies the tool environment itself
-  rather than expecting the caller to have it, so "run the checks" is four commands an agent can be told once instead
+  rather than expecting the caller to have it, so "run the checks" is four commands (lint, type-check, hassfest, test) an agent can be told once instead
   of a setup an agent has to reconstruct per session.
 - **A running Home Assistant the agent can read.** `script/ha` reports config entries, entity states, diagnostics and
   the log, and walks a config flow, from the terminal. Without it an agent has to ask the developer to open the UI
@@ -153,7 +153,7 @@ catch, and the diff is yours to review before anybody else installs it.
 
 ## When this blueprint is the wrong answer
 
-It is a real template with real weight: a dev container, six `script/` gates, four agent configurations, a release
+It is a real template with real weight: a dev container, a set of `script/` gates, four agent configurations, a release
 pipeline, a weekly sync. That is not free.
 
 - ⚠️ **For one sensor reading one REST field**, the blueprint is more structure than the problem has. A single
