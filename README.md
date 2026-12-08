@@ -50,7 +50,7 @@ Options 2 and 3 use the same DevContainer setup, so your code and workflow are i
 > [!WARNING]
 > **Do not use the "Fork" button.**
 > Forking is meant for contributing changes back to the original project.
-> It copies all ~800 commits of this blueprint's history into your repo — unnecessary baggage you cannot easily get rid of.
+> It copies this blueprint's whole history into your repo — unnecessary baggage you cannot easily get rid of.
 > The **"Use this template"** button creates a fresh repository with just one commit, which is the correct starting point for your own integration.
 
 **🤖 Optional: Initialize with Copilot Coding Agent**
@@ -236,10 +236,9 @@ Then customize the API client in [`api/client.py`](custom_components/ha_integrat
 
 ### Why use this blueprint?
 
-A coding agent can read the Home Assistant developer documentation by itself, but documentation is not a constraint,
-and nobody grades a custom integration. This blueprint supplies the constraints: a decided architecture, gates that exit
-non-zero, and the mechanics around them — one pinned toolchain, several Home Assistant versions side by side, caches
-and resets — that otherwise get rebuilt, differently, in every session. The full argument, with its sources and the
+A coding agent can read the Home Assistant developer documentation, but documentation enforces nothing, and nobody
+grades a custom integration. This blueprint adds a decided architecture, checks that fail, and a pinned environment
+with several Home Assistant versions side by side. The full argument, with its sources and the
 cases where this template is the wrong answer, is in [Why this blueprint](docs/blueprint/WHY.md).
 
 **Highlights:**

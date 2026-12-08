@@ -7,9 +7,8 @@ all?
 The short answer: reading the documentation gives an agent **knowledge**. It does not give it **constraints**, a
 decided architecture, or anything that fails when it gets something wrong. That is what this repository is.
 
-A capable agent writes a good integration. The difference shows over time: flaws surface when the integration grows or
-has to be maintained for years, and every session solves the same problem slightly differently, which a user notices as
-an inconsistent integration.
+A capable agent can write a good integration without this. Problems tend to show later, when it grows or has to be
+maintained and each session has solved the same problem differently.
 
 This document is blueprint-only. It argues the template's own case, so it is written for whoever maintains or
 evaluates the blueprint — not for the integration built from it. `initialize.sh` deletes it.
@@ -87,8 +86,7 @@ with a procedure behind it.
 choosing an IP address for one costs every user a registry migration later, that changing the shape of `entry.data`
 needs `async_migrate_entry` and a `VERSION` bump, or that renaming an entity ID breaks automations the author cannot
 see. The warn-first list in `AGENTS.md` and the decision records in `docs/development/decisions/` exist because those
-costs are invisible at the moment the choice is made, and they surface when the integration is extended or maintained,
-not in the first prototype.
+costs are invisible at the moment the choice is made.
 
 ## The part the agent cannot bring with it
 
@@ -97,8 +95,8 @@ tool behind it exists — in the same version, in whatever place the work happen
 repository, and it is the half a prompt cannot supply.
 
 - **One pinned toolchain everywhere.** `mise.toml` fixes Python and every command-line tool the scripts use, and the
-  same pins apply in the dev container, in CI, on a maintainer's machine and in an agent's cloud session. A finding
-  that appears in one of those appears in all of them, which is what makes a gate worth arguing with.
+  same pins apply in the dev container, in Codespaces, in CI, on a maintainer's machine and in an agent's cloud session.
+  A finding that appears in one of those appears in all of them, which is what makes a gate worth arguing with.
 - **Every gate is one command, and the command sets itself up.** Each `script/*` applies the tool environment itself
   rather than expecting the caller to have it, so "run the checks" is a few commands (lint, type-check, hassfest, test) an agent can be told once instead
   of a setup an agent has to reconstruct per session.
@@ -112,57 +110,52 @@ repository, and it is the half a prompt cannot supply.
 - **A session that sets itself up unattended.** The session-start hook installs the agent plugins and runs the
   bootstrap in the background, and reports its progress in a file an agent can wait on. A cloud session or a fresh
   worktree is therefore productive without anybody configuring it.
-- **The same gates wherever a session runs.** A desktop agent, an agent's cloud session, the dev container and
-  Codespaces each have a setup path here.
-- **Rules on several levels.** The developer's own skills, the project's under `.agents/skills/`, and the shared
-  `haci-*` plugins. A project adds its own tools and hooks in files the template sync leaves alone, and an improvement
+
+- **Rules on several levels.** The project's skills under `.agents/skills/` and the shared `haci-*` plugins sit beside the
+  developer's own. A project adds its own tools and hooks in files the template sync leaves alone, and an improvement
   that helps every project can go back into the blueprint.
-- **Little to install by hand.** Python, `uv`, `shellcheck`, `jq` and the other tools come from `mise`, pinned and
-  kept apart from whatever else the machine has, so a second computer, a new colleague or a fresh worktree needs
-  little beyond Git, and `mise` for the pinned tools; the scripts fall back to what is on `PATH` where it is absent.
+- **Little to install by hand.** Python, `uv`, `shellcheck`, `jq` and the other tools come from `mise`, pinned and kept
+  apart from whatever else the machine has, so a second computer or a new colleague needs Git, bash, Node.js and `mise`;
+  the scripts fall back to what is on `PATH` where `mise` is absent.
 - **Caches that survive, and a way back.** The dev container keeps the Python environment and `uv`'s package cache in
   named volumes across rebuilds, and `script/setup/reset` starts the active Home Assistant environment over when its
-  state has drifted. Both are the kind of thing nobody writes until the day it is missing.
+  state has drifted.
 
 This is work somebody has to do once per project. Asked to build it from scratch, a session builds a plausible setup, a
 different one each time, with nothing to check its own output against until it is finished.
 
-Much of it only shows later: when a second person joins, a new computer has to be set up, or a Home Assistant release
-changes something.
-
 ## Keeping what was decided, and what went wrong
 
-A project needs a memory of why it looks the way it does, or the next session re-opens a decision that was closed and
-reintroduces a bug that was fixed. Tests are one defense. The blueprint adds cheaper ones.
+Without a record, the next session reopens a closed decision or reintroduces a fixed bug. Besides tests, the blueprint
+has:
 
 - **Decision records** have a place, an index an agent reads before a choice that is hard to reverse, and a procedure
   for superseding a record instead of editing it. What a decision obliges ends up as a short rule where the code is.
-- **Static checks** — the linter, the type checker, hassfest and the architecture check — run in seconds, on every
-  commit, and catch whole classes of regression that no test was written for.
-- **Rules and skills reach the agent at the point of use**, when it opens a file or starts a kind of task, so a lesson
-  from an earlier bug is in front of it before it repeats the mistake. A fixed bug is meant to leave a rule, a lint
-  rule or a test behind, not only a patch.
-- **Tests stay for behaviour**, which only a test can pin down.
+- **Static checks** catch whole classes of regression that no test was written for: linters on commit, the type and
+  architecture checks before a push, hassfest in CI.
+- **Rules and skills reach the agent at the point of use**, when it opens a file (Claude Code and Copilot; other agents
+  are told to open the rules) or starts a kind of task, so a lesson from an earlier bug is in front of it before it
+  repeats the mistake. A fixed bug is meant to leave a rule, a lint rule or a test behind, not only a patch.
 
-## Steps that are easy to forget
+## Review, release and shared work
 
-These are cheap and easy to skip, so the blueprint makes them part of the routine.
+The blueprint puts these into the routine. The review passes come from the `haci-review` plugin, which is on by default.
 
-- **A review by someone who did not write the change.** Before a push, the agent has its work read by a fresh agent
-  with none of its reasoning, and on a risky change by an agent of another model family (`script/second-review`). A
-  session that wrote the code reads it through its own intent and confirms itself.
-- **A simplify pass.** Reuse of what the repository already has, dead weight, a simpler shape.
+- **A review by someone who did not write the change.** Before a push, the agent has its work read by a fresh agent with
+  none of its reasoning, and on a risky change by an agent of another model family (`script/second-review`). The session
+  that wrote the code tends to see what it meant to write.
+- **A simplify pass** that looks for code to reuse or remove.
 - **Release management.** Conventional commits checked on the pull request title, a release pull request, a changelog
   and release notes generated from them, and the release archive built the same way each time.
-- **Other machines and other people.** The same pinned tools on macOS, Linux and, through WSL2, Windows, rulesets on
-  `main`, and a template sync that carries blueprint improvements into the project instead of leaving each repository
-  on the version it started from.
+- **Other machines and other people.** macOS, Linux and, through WSL2, Windows, rulesets on `main` once
+  `script/setup/github` has run, and a template sync that carries blueprint improvements into the project instead of
+  leaving each repository on the version it started from.
 
 ## What you still have to bring
 
-Together, the constraints and the environment move the skill this needs from "can write a Home Assistant integration"
-to "can read a diff and run the gates". That is a long way down, and still not nothing: the gates catch what a tool can
-catch, and the diff is yours to review before anybody else installs it.
+Together, the constraints and the environment move the skill this needs from "can write a Home Assistant integration" to
+"can read a diff and run the gates". The gates catch what a tool can catch; reviewing the diff before anybody else
+installs it is still yours.
 
 ## Where this comes from
 
@@ -172,13 +165,11 @@ The blueprint's first commit followed in November 2025.
 ## Will better agents make this unnecessary?
 
 Partly. The knowledge half shrinks: which API is current, how a coordinator is cut, which pattern Core prefers. A
-better model needs fewer of those rules, and a rule it no longer needs should be removed instead of kept. Some of what
-is written here is fitted to today's models and will age.
+better model needs fewer of those rules, and a rule it no longer needs should be removed instead of kept.
 
 The mechanical half does not shrink, because it is not about ability. The same pinned toolchain on every machine, gates
 that fail, a running instance the agent can read, and the same result from every session are properties of the
-environment. A more capable agent starts from them as well, and without them it is just as unable to prove its own
-work, only faster.
+environment.
 
 ## When this blueprint is the wrong answer
 
