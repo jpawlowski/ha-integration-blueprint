@@ -240,6 +240,37 @@ ha_version_newer() {
     [[ $(printf '%s\n%s\n' "$1" "$2" | python3 -c "$_PYPI_SORT_KEY_PY") == "$1" ]]
 }
 
+# Stop when the venv in use holds a Home Assistant older than the minimum in hacs.json, as after a pull or merge that
+# raised it: the integration then fails on imports that name no version. A pre-release counts as its whole release
+# train. Passes where the venv records no version or hacs.json names none.
+require_ha_minimum() {
+    local venv="${VIRTUAL_ENV:-}" marker installed="" minimum slot fix
+    if [[ -z $venv || $venv == */versions/* ]]; then
+        venv=$(resolve_venv_path 2>/dev/null) || return 0
+    fi
+    for marker in "$venv/current/.ha-version" "$venv/.ha-version"; do
+        [[ -f $marker ]] || continue
+        installed=$(<"$marker")
+        break
+    done
+    minimum=$(hacs_min_ha_version 2>/dev/null) || return 0
+    [[ -n $installed ]] || return 0
+    if ha_version_is_prerelease "$installed"; then
+        ha_version_newer "$(ha_release_train "$minimum")" "$(ha_release_train "$installed")" || return 0
+    else
+        ha_version_newer "$minimum" "$installed" || return 0
+    fi
+    slot=$(readlink "$venv/current" 2>/dev/null) || slot=""
+    case "${slot##*/}" in
+    "") fix="script/setup/bootstrap" ;;
+    custom) fix="script/ha-env add custom <version>" ;;
+    *) fix="script/ha-env refresh ${slot##*/}" ;;
+    esac
+    log_error "Home Assistant $installed is installed here, older than $minimum, the minimum in hacs.json — nothing was checked"
+    log_error "Run: $fix"
+    exit 1
+}
+
 # target_ha_version RESULT_VAR
 #
 # Resolves the Home Assistant version the tooling targets: HA_VERSION when it is
