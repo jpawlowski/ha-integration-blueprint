@@ -60,12 +60,22 @@ def test_ha_token_is_used_for_a_remote_target(client: ModuleType, monkeypatch: p
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize("argv", [["states"], ["--url", "http://192.0.2.1:8123", "states"]])
+@pytest.mark.parametrize(
+    ("ha_url", "argv"),
+    [
+        ("http://192.0.2.1:8123", ["states"]),
+        ("http://127.0.0.1:8123", ["--url", "http://192.0.2.1:8123", "states"]),
+    ],
+)
 def test_the_command_checks_the_url_it_connects_to(
-    client: ModuleType, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], argv: list[str]
+    client: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    ha_url: str,
+    argv: list[str],
 ) -> None:
-    """Both --url and HA_URL end in the hint, before anything is sent."""
-    monkeypatch.setenv("HA_URL", "http://192.0.2.1:8123")
+    """Both HA_URL and --url, which overrides it, end in the hint before anything is sent."""
+    monkeypatch.setenv("HA_URL", ha_url)
     cli = importlib.import_module("ha_cli.__main__")
 
     assert cli.main(argv) == client.EXIT_AUTH
