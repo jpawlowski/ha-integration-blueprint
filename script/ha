@@ -3,9 +3,9 @@
 # script/ha: Query and control the development Home Assistant instance
 #
 # Reads entity states, config entry status, diagnostics, and the error log from
-# the running development instance, calls service actions, and drives config
-# flows — so debugging does not depend on reading a log file and asking a human
-# to click through the UI.
+# the running development instance, calls service actions, drives config flows,
+# and deletes or disables config entries — so debugging does not depend on
+# reading a log file and asking a human to click through the UI.
 #
 # Authenticates with the token script/setup/seed-auth mints, which this script
 # reads itself; the token never appears in a command line or in the output.
@@ -33,6 +33,7 @@
 #   ./script/ha watch --seconds 60
 #   ./script/ha call my_integration.my_action entity_id=sensor.example
 #   ./script/ha flow start
+#   ./script/ha delete
 
 set -euo pipefail
 
