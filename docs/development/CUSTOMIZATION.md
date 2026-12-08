@@ -70,6 +70,8 @@ your `main`. A repository made before this step existed copies it from the bluep
 
 **What the sync cannot bring.** Files in `.templatesyncignore` — `AGENTS.md`, `template-sync.yml`, this documentation — never change through the sync, and some blueprint changes need a step only you can take. Ask your agent to run the `blueprint-update` skill (`/blueprint-update` in Claude Code), or run `script/blueprint-update` yourself: it shows what the blueprint changed in those files since you last went through them, already spelled with your integration's names, and the skill walks through the manual steps one at a time.
 
+The [Template Sync Manual Steps](../../.github/workflows/template-sync-manual-steps.yml) workflow comments on the sync pull request which of those steps are still open. A step's check is a shell command from the blueprint's list, so it runs in a job with a read-only token that no check receives, and a separate job, which runs nothing from your repository, writes the comment from the step ids alone. Checks that need GitHub access or your development tools are named as unchecked; `script/manual-steps` runs all of them locally. With `TEMPLATE_SYNC_TARGET_PAT` the workflow arrives through the sync; without it, copy the file from the blueprint once.
+
 ### Modifying synced files locally
 
 You can freely modify any synced file. Template sync only affects a file if it changed upstream since the last sync — a file you changed locally but that upstream did not touch is never overwritten.
