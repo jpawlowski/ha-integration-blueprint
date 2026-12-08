@@ -84,15 +84,13 @@ def test_a_listener_on_another_address_takes_the_port(dev_ports: ModuleType) -> 
 
 
 @pytest.mark.unit
-@pytest.mark.skipif(not socket.has_ipv6, reason="no IPv6")
 def test_an_ipv6_loopback_listener_makes_a_port_taken(dev_ports: ModuleType) -> None:
     """Localhost may resolve to ::1, which the IPv4 bind does not see."""
-    with socket.socket(socket.AF_INET6) as server:
-        try:
-            server.bind(("::1", 0))
-        except OSError:
-            pytest.skip("::1 is not configured")
-        server.listen()
+    try:
+        server = socket.create_server(("::1", 0), family=socket.AF_INET6)
+    except OSError:
+        pytest.skip("no IPv6 loopback")
+    with server:
         assert not dev_ports.is_free(server.getsockname()[1])
 
 
