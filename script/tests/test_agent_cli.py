@@ -8,8 +8,8 @@ import pytest
 
 LIB = Path(__file__).parents[1] / ".lib" / "agent_cli.sh"
 
-# Answers the sign-in checks from STUB_SIGNED_IN, echoes every other call, the mise configs it was told to ignore,
-# and its stdin.
+# Answers the sign-in checks from STUB_SIGNED_IN, echoes every other call, what it was told about mise's configs and
+# dotenv file, and its stdin.
 STUB = """#!/usr/bin/env bash
 name="$(basename "$0")"
 signed_in=0
@@ -22,6 +22,7 @@ esac
 echo "$name $*"
 echo "cwd: $PWD"
 echo "mise ignores: ${MISE_IGNORED_CONFIG_PATHS-}"
+echo "mise env file: ${MISE_ENV_FILE-unset}"
 for arg in "$@"; do
     case "$prev" in --output-last-message) echo "codex answer" >"$arg" ;; esac
     prev="$arg"
@@ -502,3 +503,22 @@ def test_a_prompt_with_no_answer_fails_too(tmp_path: Path) -> None:
 
     assert result.returncode != 0
     assert "claude started but answered nothing" in result.stderr
+
+
+@pytest.mark.unit
+def test_a_review_switches_mise_env_file_off_for_its_call_only(tmp_path: Path) -> None:
+    """The reviewed head's dotenv file would reach a shimmed CLI, so a review overrides the developer's env_file."""
+    folder = _bin(tmp_path, "claude")
+    (tmp_path / "repo").mkdir()
+
+    result = _run(
+        tmp_path,
+        folder,
+        'agent_resolve && agent_review repo prompt.md && echo "after: $MISE_ENV_FILE"',
+        STUB_SIGNED_IN="claude",
+        MISE_ENV_FILE=".env",
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert "mise env file: \n" in result.stdout
+    assert "after: .env\n" in result.stdout
