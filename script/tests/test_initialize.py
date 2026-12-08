@@ -318,9 +318,25 @@ def test_the_built_on_seal_keeps_pointing_at_the_template(tmp_path: Path) -> Non
     seal = text.split("<!-- blueprint-origin:start -->")[1].split("<!-- blueprint-origin:end -->")[0]
     assert "jpawlowski/ha-integration-blueprint/blob/main/docs/blueprint/BUILT_ON.md)" in seal
     assert "What that means" in seal
-    assert "built-on-blueprint.svg" in seal
-    assert "[![Built on HA Integration Blueprint]" in seal
+    assert 'alt="Built on HA Integration Blueprint"' in seal
+    for theme in ("light", "dark"):
+        name = f"built-on-blueprint-{theme}.svg"
+        assert f"jpawlowski/ha-integration-blueprint/main/docs/blueprint/assets/{name}" in seal
+        assert (REPO_ROOT / "docs" / "blueprint" / "assets" / name).is_file()
     assert "someone/ha-mine/actions/workflows/lint.yml" in text
+
+
+def test_the_template_previews_the_seal_that_initialization_writes(tmp_path: Path) -> None:
+    """The template's relative paths and initialize.sh's absolute URLs describe the same block."""
+    template = (REPO_ROOT / "README.template.md").read_text(encoding="utf-8")
+    target = tmp_path / "README.md"
+    target.write_text(template, encoding="utf-8")
+    result = _initialize_function(tmp_path, "2026.11.0", "eval", "DRY_RUN=false; rewrite_blueprint_origin")
+    assert result.returncode == 0, result.stderr
+    upstream = "jpawlowski/ha-integration-blueprint"
+    written = target.read_text(encoding="utf-8")
+    written = written.replace(f"https://raw.githubusercontent.com/{upstream}/main/", "")
+    assert written.replace(f"https://github.com/{upstream}/blob/main/", "") == template
 
 
 def test_a_marker_block_without_its_end_marker_is_left_alone(tmp_path: Path) -> None:

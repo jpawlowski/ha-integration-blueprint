@@ -1345,12 +1345,19 @@ replace_marked_block() {
 #
 # MUST run after all replace_in_files calls, for the same reason as rewrite_repo_role: they would rewrite the
 # repository in its link and the title in its text to the integration's own. README.md is listed in
-# .templatesyncignore, so template sync never reverts this. The seal is written only here; the template holds the markers.
+# .templatesyncignore, so template sync never reverts this. README.template.md repeats the block with relative paths, to preview it.
 rewrite_blueprint_origin() {
     replace_marked_block README.md "<!-- blueprint-origin:start -->" "<!-- blueprint-origin:end -->" \
         "Would restore the built-on seal in README.md" "Restored the built-on seal in README.md" << 'ORIGIN_BLOCK_EOF'
 <!-- blueprint-origin:start -->
-[![Built on HA Integration Blueprint](https://raw.githubusercontent.com/jpawlowski/ha-integration-blueprint/main/docs/blueprint/assets/built-on-blueprint.svg)](https://github.com/jpawlowski/ha-integration-blueprint/blob/main/docs/blueprint/BUILT_ON.md)
+<p>
+  <a href="https://github.com/jpawlowski/ha-integration-blueprint/blob/main/docs/blueprint/BUILT_ON.md">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jpawlowski/ha-integration-blueprint/main/docs/blueprint/assets/built-on-blueprint-dark.svg">
+      <img src="https://raw.githubusercontent.com/jpawlowski/ha-integration-blueprint/main/docs/blueprint/assets/built-on-blueprint-light.svg" alt="Built on HA Integration Blueprint" width="140" height="140">
+    </picture>
+  </a>
+</p>
 
 The first version of an integration is quick. This one is built to stay maintainable. [What that means](https://github.com/jpawlowski/ha-integration-blueprint/blob/main/docs/blueprint/BUILT_ON.md)
 <!-- blueprint-origin:end -->

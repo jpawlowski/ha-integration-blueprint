@@ -16,7 +16,12 @@ An integration built on this blueprint starts with those things in place:
 
 ## How it appears in a README
 
-![Built on HA Integration Blueprint](assets/built-on-blueprint.svg)
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/built-on-blueprint-dark.svg">
+    <img src="assets/built-on-blueprint-light.svg" alt="Built on HA Integration Blueprint" width="140" height="140">
+  </picture>
+</p>
 
 The first version of an integration is quick. This one is built to stay maintainable. What that means
 

@@ -12,6 +12,16 @@
 <!-- ha-marketplace:exclude-end -->
 
 <!-- blueprint-origin:start -->
+<p>
+  <a href="docs/blueprint/BUILT_ON.md">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/blueprint/assets/built-on-blueprint-dark.svg">
+      <img src="docs/blueprint/assets/built-on-blueprint-light.svg" alt="Built on HA Integration Blueprint" width="140" height="140">
+    </picture>
+  </a>
+</p>
+
+The first version of an integration is quick. This one is built to stay maintainable. [What that means](docs/blueprint/BUILT_ON.md)
 <!-- blueprint-origin:end -->
 
 <!--
