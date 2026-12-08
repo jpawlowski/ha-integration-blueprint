@@ -46,14 +46,6 @@ def _bin(tmp_path: Path, *names: str) -> Path:
     return folder
 
 
-def _with_mise(folder: Path) -> Path:
-    """Put a mise on PATH, so the library sees the shim case; the stub is never run, only found."""
-    shim = folder / "mise"
-    shim.write_text("#!/usr/bin/env bash\nexit 0\n", encoding="utf-8")
-    shim.chmod(0o755)
-    return folder
-
-
 def _ignored(result: subprocess.CompletedProcess[str]) -> str:
     return result.stdout.split("mise ignores: ")[1].splitlines()[0]
 
@@ -385,7 +377,7 @@ def test_a_codex_prompt_needs_no_sandbox(tmp_path: Path) -> None:
 @pytest.mark.unit
 def test_a_review_tells_mise_to_ignore_the_directory_it_reviews(tmp_path: Path) -> None:
     """A CLI installed as a mise shim refuses an unknown config, so the reviewed directory's are ignored."""
-    folder = _with_mise(_bin(tmp_path, "claude"))
+    folder = _bin(tmp_path, "claude")
     (tmp_path / "repo").mkdir()
 
     result = _run(tmp_path, folder, "agent_resolve && agent_review repo prompt.md", STUB_SIGNED_IN="claude")
@@ -397,7 +389,7 @@ def test_a_review_tells_mise_to_ignore_the_directory_it_reviews(tmp_path: Path) 
 @pytest.mark.unit
 def test_a_prompt_ignores_the_work_directory_only_it_knows(tmp_path: Path) -> None:
     """The prompt's directory is made in here and never returned, so no caller could name it."""
-    folder = _with_mise(_bin(tmp_path, "claude"))
+    folder = _bin(tmp_path, "claude")
 
     result = _run(tmp_path, folder, "agent_resolve && agent_prompt prompt.md", STUB_SIGNED_IN="claude")
 
@@ -409,7 +401,7 @@ def test_a_prompt_ignores_the_work_directory_only_it_knows(tmp_path: Path) -> No
 @pytest.mark.unit
 def test_an_ignore_list_the_developer_set_is_kept(tmp_path: Path) -> None:
     """The directory is appended to what the environment already ignores, never put in its place."""
-    folder = _with_mise(_bin(tmp_path, "claude"))
+    folder = _bin(tmp_path, "claude")
     (tmp_path / "repo").mkdir()
 
     result = _run(
@@ -425,23 +417,22 @@ def test_an_ignore_list_the_developer_set_is_kept(tmp_path: Path) -> None:
 
 
 @pytest.mark.unit
-def test_mise_is_not_required(tmp_path: Path) -> None:
-    """Where the CLI is a plain binary and mise is not installed, the review runs and sets nothing."""
+def test_the_directory_is_ignored_with_no_mise_on_path(tmp_path: Path) -> None:
+    """A shim is a symlink to the mise binary, so it refuses an unknown config with no mise on PATH to find."""
     folder = _bin(tmp_path, "claude")
     (tmp_path / "repo").mkdir()
-    if shutil.which("mise", path=f"{folder}:/usr/bin:/bin"):
-        pytest.skip("mise is installed system-wide here")
+    assert not shutil.which("mise", path=f"{folder}:/usr/bin:/bin")
 
     result = _run(tmp_path, folder, "agent_resolve && agent_review repo prompt.md", STUB_SIGNED_IN="claude")
 
     assert result.returncode == 0, result.stderr
-    assert _ignored(result) == ""
+    assert _ignored(result) == str(tmp_path / "repo")
 
 
 @pytest.mark.unit
 def test_the_ignore_list_does_not_outlive_the_call(tmp_path: Path) -> None:
     """It belongs to the CLI's invocation, so it reaches no later command and does not grow over two calls."""
-    folder = _with_mise(_bin(tmp_path, "claude"))
+    folder = _bin(tmp_path, "claude")
     (tmp_path / "repo").mkdir()
 
     result = _run(
