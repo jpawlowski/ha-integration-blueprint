@@ -333,6 +333,35 @@ def test_the_guard_moves_aside_state_a_newer_version_wrote(workdir: Path) -> Non
 
 
 @pytest.mark.unit
+def test_a_second_downgrade_from_the_same_version_keeps_both_backups(workdir: Path) -> None:
+    """A repeated backup gets its own name, shared by all its files; nothing is nested or overwritten."""
+    config = workdir / "config"
+    _config(workdir, "2026.12.0")
+    (config / ".storage" / "auth").write_text("first\n", encoding="utf-8")
+    (config / "home-assistant_v2.db").write_text("first\n", encoding="utf-8")
+    assert _bash(workdir, "ha_envs_guard_config config 2026.11.2").returncode == 0
+    (config / ".storage").mkdir()
+    (config / ".storage" / "auth").write_text("second\n", encoding="utf-8")
+    (config / "home-assistant_v2.db").write_text("second\n", encoding="utf-8")
+    (config / "home-assistant_v2.db-wal").write_text("second\n", encoding="utf-8")
+
+    result = _bash(workdir, "ha_envs_guard_config config 2026.11.2")
+
+    assert result.returncode == 0, result.stderr
+    assert sorted(path.name for path in config.iterdir() if ".bak" in path.name) == [
+        ".storage.2026.12.0.2.bak",
+        ".storage.2026.12.0.bak",
+        "home-assistant_v2.db-wal.2026.12.0.2.bak",
+        "home-assistant_v2.db.2026.12.0.2.bak",
+        "home-assistant_v2.db.2026.12.0.bak",
+    ]
+    for suffix, content in (("2026.12.0.bak", "first\n"), ("2026.12.0.2.bak", "second\n")):
+        assert (config / f".storage.{suffix}" / "auth").read_text(encoding="utf-8") == content
+        assert (config / f"home-assistant_v2.db.{suffix}").read_text(encoding="utf-8") == content
+        assert not (config / f".storage.{suffix}" / ".storage").exists()
+
+
+@pytest.mark.unit
 @pytest.mark.parametrize("shell", ["bash", "zsh"])
 def test_a_shell_runs_the_venv_root_and_its_prompt_follows_a_switch(tmp_path: Path, shell: str) -> None:
     """The shell points at the venv root, so it follows a switch; the prompt names the slot and who switched."""

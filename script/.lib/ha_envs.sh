@@ -337,15 +337,31 @@ ha_envs_prepare_config() {
     cp config/.HA_VERSION "$dir/.HA_VERSION"
 }
 
+# ha_envs_backup_taken DIR SUFFIX ITEM... — whether any ITEM already has a backup named with SUFFIX in DIR.
+ha_envs_backup_taken() {
+    local dir="$1" suffix="$2" item
+    shift 2
+    for item; do
+        [[ -e $dir/$item.$suffix || -L $dir/$item.$suffix ]] && return 0
+    done
+    return 1
+}
+
 # ha_envs_guard_config DIR VERSION — move aside what a newer Home Assistant than VERSION migrated in DIR.
 ha_envs_guard_config() {
-    local dir="$1" version="$2" ran item
+    local dir="$1" version="$2" ran item suffix count=1
+    local items=(.storage home-assistant_v2.db home-assistant_v2.db-shm home-assistant_v2.db-wal)
     [[ -f $dir/.HA_VERSION ]] || return 0
     ran=$(<"$dir/.HA_VERSION")
     ha_version_newer "$ran" "$version" || return 0
     log_warning "$dir was last run by Home Assistant $ran, newer than $version — moving its state aside"
-    for item in .storage home-assistant_v2.db home-assistant_v2.db-shm home-assistant_v2.db-wal; do
-        [[ -e $dir/$item ]] && mv "$dir/$item" "$dir/$item.$ran.bak"
+    # One suffix free for every item: mv would put .storage inside an existing backup of it and overwrite a database.
+    suffix="$ran.bak"
+    while ha_envs_backup_taken "$dir" "$suffix" "${items[@]}"; do
+        suffix="$ran.$((++count)).bak"
+    done
+    for item in "${items[@]}"; do
+        [[ -e $dir/$item ]] && mv "$dir/$item" "$dir/$item.$suffix"
     done
     return 0
 }
