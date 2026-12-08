@@ -350,9 +350,8 @@ ha_envs_guard_config() {
     return 0
 }
 
-# Stop when the activated venv holds a Home Assistant older than the minimum in hacs.json, as after a pull or merge that
-# raised it. Call after activate_venv. A pre-release counts as its whole release train; a venv that records no version
-# passes.
+# Stop when the activated venv holds a Home Assistant older than hacs.json's minimum; call after activate_venv.
+# A pre-release counts as its release train, a venv that records no version passes.
 ha_envs_require_minimum() {
     local venv="${VIRTUAL_ENV:-}" installed minimum have want slot fix
     installed=$(cat "$venv/current/.ha-version" 2>/dev/null || cat "$venv/.ha-version" 2>/dev/null) || return 0

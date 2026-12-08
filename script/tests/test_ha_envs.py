@@ -859,3 +859,32 @@ def test_a_gate_stops_before_it_checks_anything(workdir: Path, gate: str) -> Non
     assert "Run: script/ha-env refresh minimum" in result.stderr.splitlines()[-1]
     assert "==> Running" not in result.stdout
     assert "hassfest validation" not in result.stdout
+
+
+@pytest.mark.unit
+def test_the_single_venv_marker_of_the_old_layout_points_at_bootstrap(workdir: Path) -> None:
+    """A venv root with its own marker and no active slot is older than the minimum like any other."""
+    root = _root(workdir)
+    (root / "bin").mkdir(parents=True)
+    (root / "bin" / "activate").touch()
+    (root / ".ha-version").write_text("2026.10.4\n", encoding="utf-8")
+    (workdir / "hacs.json").write_text('{"homeassistant": "2026.12.0"}\n', encoding="utf-8")
+
+    result = _bash(workdir, "activate_venv; ha_envs_require_minimum")
+
+    assert result.returncode == 1
+    assert "Home Assistant 2026.10.4 is installed here, older than 2026.12.0" in result.stderr
+    assert "Run: script/setup/bootstrap" in result.stderr.splitlines()[-1]
+
+
+@pytest.mark.unit
+def test_a_custom_pin_below_a_raised_minimum_points_at_a_new_pin(workdir: Path) -> None:
+    """Moving a custom pin is a different command from refreshing a slot."""
+    pin = "ha_version_released() { true; }; HA_ENVS_CUSTOM_VERSION=2026.11.2 ha_envs_refresh custom; ha_envs_use custom"
+    assert _bash(workdir, pin).returncode == 0
+    (workdir / "hacs.json").write_text('{"homeassistant": "2026.12.0"}\n', encoding="utf-8")
+
+    result = _bash(workdir, "activate_venv; ha_envs_require_minimum")
+
+    assert result.returncode == 1
+    assert "Run: script/ha-env add custom <version>" in result.stderr.splitlines()[-1]
