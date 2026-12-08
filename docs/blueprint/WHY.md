@@ -157,8 +157,20 @@ The blueprint was not designed first and tried afterwards. It was extracted from
 integration, which has been developed with agents since April 2025 and had agent instructions in its repository within
 the first week. The blueprint's first commit followed in November 2025. That is well before the Marketplace was built
 into Home Assistant and before Core stopped accepting new integrations, so the rules, scripts and checks here are what
-that work kept needing, not what seemed useful in advance. This claims the dates and the order, not how much of any
-code an agent wrote.
+that work kept needing, not what seemed useful in advance. It grew across several generations of models and tools,
+from a time when much more had to be done by hand. This claims the dates and the order, not how much of any code an
+agent wrote.
+
+## Will better agents make this unnecessary?
+
+Partly. The knowledge half shrinks: which API is current, how a coordinator is cut, which pattern Core prefers. A
+better model needs fewer of those rules, and a rule it no longer needs should be removed instead of kept. Some of what
+is written here is fitted to today's models and will age.
+
+The mechanical half does not shrink, because it is not about ability. The same pinned toolchain on every machine, gates
+that fail, a running instance the agent can read, and the same result from every session are properties of the
+environment. A more capable agent starts from them as well, and without them it is just as unable to prove its own
+work, only faster.
 
 ## When this blueprint is the wrong answer
 
