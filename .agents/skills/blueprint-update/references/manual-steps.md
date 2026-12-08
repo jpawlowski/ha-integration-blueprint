@@ -101,15 +101,17 @@ installs HACS into its development instance from `script/hooks/setup/setup.post.
 
 ## `local-bootstrap-in-hook` — 2026-12-07
 
-**Check:** `! grep -q 'only reports a checkout that still' AGENTS.md`
+**Check:** `! grep -q 'only reports a checkout that still' AGENTS.md && ! grep -qsE 'reports a checkout that still|tells the agent when the checkout still needs' docs/development/AI_AGENTS.md docs/development/LOCAL_SETUP.md`
 
 On a developer's own machine the session-start hook now runs `script/setup/bootstrap` in the background for a
 checkout without a venv, such as each new worktree an agent opens, instead of only telling the agent to run it. The
-sync brings the hook; `AGENTS.md` is excluded from it:
+sync brings the hook; `AGENTS.md` and `docs/` are excluded from it:
 
 1. In `AGENTS.md` › _Outside the dev container_, replace the _On someone's own machine_ bullet with the blueprint's,
    which tells the agent to say the setup runs and to wait for `.local/bootstrap.status`; `script/blueprint-update`
    shows its wording.
+2. In `docs/development/AI_AGENTS.md` › _Session start_ and `docs/development/LOCAL_SETUP.md` › _With a coding agent_,
+   replace the text saying that such a checkout is only reported with the blueprint's.
 
 ## `blueprint-ha-floor` — 2026-12-06
 

@@ -52,10 +52,16 @@ Uncomment and customize these badges if you want to use them:
 - **Filter Management**: Monitor filter life and get replacement alerts
 - **Smart Control**: Adjust fan speed, target humidity, and operating modes
 - **Child Lock**: Safety feature to prevent accidental changes
+
+<details>
+<summary><strong>Setup and maintenance features</strong></summary>
+
 - **Diagnostic Info**: View filter life, runtime hours, and device statistics
 - **Reconfigurable**: Change credentials anytime without removing the integration
 - **Options Flow**: Choose when the filter replacement warning turns on
 - **Custom Actions**: Advanced control with built-in actions
+
+</details>
 
 **This integration will set up the following platforms.**
 
@@ -98,9 +104,10 @@ An installation made through HACS earlier carries over to the Marketplace on its
 
 If you prefer not to use the Marketplace:
 
-1. Download the `custom_components/ha_integration_domain/` folder from this repository
-2. Copy it to your Home Assistant's `custom_components/` directory
-3. Restart Home Assistant
+1. Download `ha_integration_domain.zip` from the [latest release][releases]
+2. Create the folder `custom_components/ha_integration_domain/` in your Home Assistant configuration directory
+3. Unpack the ZIP into that folder; its files are at the root of the archive
+4. Restart Home Assistant
 
 </details>
 <!-- ha-marketplace:exclude-end -->
@@ -210,33 +217,41 @@ Find all entities in **Settings** → **Devices & Services** → **Integration B
   - Syncs bidirectionally with the Fan Speed select entity
   - Turn on/off functionality
 
-## Custom Services
+## Custom Actions
 
-The integration provides services for advanced automation:
+The integration provides actions for advanced automation:
 
 ### `ha_integration_domain.example_action`
 
 Perform a custom action (customize this for your needs).
 
-**Example:**
+<details>
+<summary><strong>Example</strong></summary>
 
 ```yaml
-service: ha_integration_domain.example_action
+action: ha_integration_domain.example_action
 data:
   # Add your parameters here
 ```
 
-### `ha_integration_domain.reload_data`
+</details>
+
+### `ha_integration_domain.refresh_data`
 
 Manually refresh data from the API without waiting for the update interval.
 
-**Example:**
+<details>
+<summary><strong>Example</strong></summary>
 
 ```yaml
-service: ha_integration_domain.reload_data
+action: ha_integration_domain.refresh_data
+data:
+  config_entry_id: 01JG3T2Q6Z9K4V8P0N5R7X2M1A # your config entry; the action editor lets you pick it
 ```
 
-Use these services in automations or scripts for more control.
+</details>
+
+Use these actions in automations or scripts for more control.
 
 ## Configuration Options
 
@@ -294,7 +309,10 @@ Monitor your connection status with the **API Connection** binary sensor:
 
 ### Enable Debug Logging
 
-To enable debug logging for this integration, add the following to your `configuration.yaml`:
+To enable debug logging for this integration, add a `logger` entry to your `configuration.yaml`:
+
+<details>
+<summary><strong>Debug logging configuration</strong></summary>
 
 ```yaml
 logger:
@@ -302,6 +320,16 @@ logger:
   logs:
     custom_components.ha_integration_domain: debug
 ```
+
+</details>
+
+<details>
+<summary><strong>Download diagnostics</strong></summary>
+
+1. Go to **Settings** → **Devices & Services** → **Integration Blueprint**
+2. Open the **3 dots menu** and select **Download diagnostics**
+
+</details>
 
 ### Common Issues
 
@@ -321,7 +349,7 @@ If your device is not responding:
 1. Check the **API Connection** binary sensor - it should be "On"
 2. Check your network connection
 3. Verify the device is powered on
-4. Check the integration diagnostics (Settings → Devices & Services → Integration blueprint → 3 dots → Download diagnostics)
+4. Check the integration diagnostics (see **Download diagnostics** above)
 
 <!-- ha-marketplace:exclude-start -->
 
@@ -329,12 +357,12 @@ If your device is not responding:
 
 Contributions are welcome! Please open an issue or pull request if you have suggestions or improvements.
 
-You have two options to set up a development environment — expand below for full details.
+You have three options to set up a development environment — expand below for full details.
 
 <details>
 <summary><strong>Development Setup</strong></summary>
 
-Both options provide the same fully-configured environment with Home Assistant, Python 3.14, Node.js LTS, and all necessary tools.
+Options 1 and 2 provide the same fully-configured dev container with Home Assistant, Python 3.14, Node.js LTS, and all necessary tools. Option 3 sets up the checkout without a container.
 
 ### Option 1: GitHub Codespaces (Recommended) ☁️
 
@@ -344,7 +372,7 @@ Develop directly in your browser without installing anything locally!
 2. Switch to the **"Codespaces"** tab
 3. Click **"Create codespace on main"**
 4. **Wait for setup** (2-3 minutes first time) — everything installs automatically
-5. **Review and commit** your changes in the Source Control panel (`Ctrl+Shift+G`)
+5. **Create a branch** before you change anything, because the codespace starts on `main`: `git switch -c fix/short-description`
 
 > [!TIP]
 > Codespaces gives you **60 hours/month free** for personal accounts. When you start Home Assistant (`script/develop`), port 8123 forwards automatically.
@@ -396,7 +424,7 @@ You'll need these installed locally:
 
 2. Wait for the container to build (2-3 minutes first time)
 
-3. **Review and commit** changes in Source Control (`Ctrl+Shift+G`)
+3. **Create a branch** for your change: `git switch -c fix/short-description`
 
 4. **Start developing**:
 
@@ -414,8 +442,9 @@ cloud environments. When a session starts, the agent's hook prepares the checkou
 installs everything by itself, and Codex cloud picks up the install command from `AGENTS.md`. Nothing has to be
 configured in the cloud environment.
 
-On your own machine, install [mise](https://mise.jdx.dev/getting-started.html) for the pinned tool versions (optional,
-the scripts fall back to what is on your `PATH`) and run:
+On your own machine, the scripts need bash 4.4 or newer (on macOS: `brew install bash`). Install
+[mise](https://mise.jdx.dev/getting-started.html), which provides [uv](https://docs.astral.sh/uv/) and the other tools in
+their pinned versions; without mise you have to install them yourself, and the setup stops when uv is missing. Then run:
 
 ```bash
 script/setup/bootstrap  # Python, the tools from mise.toml, Home Assistant and the test dependencies
