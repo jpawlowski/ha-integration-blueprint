@@ -1359,7 +1359,7 @@ rewrite_blueprint_origin() {
     replace_marked_block README.md "<!-- blueprint-origin:start -->" "<!-- blueprint-origin:end -->" \
         "Would restore the seals in README.md" "Restored the seals in README.md" << 'ORIGIN_BLOCK_EOF'
 <!-- blueprint-origin:start -->
-<!-- Optional: change or delete this block as you like. -->
+<!-- Optional: move or delete this block as you like. -->
 <a href="https://github.com/jpawlowski/ha-integration-blueprint/blob/main/docs/blueprint/BUILT_ON.md#built-to-last">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jpawlowski/ha-integration-blueprint/main/docs/blueprint/assets/built-to-last-dark.svg">
@@ -1812,6 +1812,7 @@ main() {
         print_header "Step 7: README Seals (optional)"
         if [[ -z "$SEALS" ]]; then
             echo "Your README can show two seals, \"Built to last\" and \"Cared for by a person\"."
+            echo "They come with one sentence: \"Every change here is checked. Keeping it working takes someone's time.\""
             echo "Both link to a page in the blueprint repository that says what they mean:"
             echo "https://github.com/jpawlowski/ha-integration-blueprint/blob/main/docs/blueprint/BUILT_ON.md"
             echo ""
