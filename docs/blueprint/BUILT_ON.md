@@ -15,8 +15,9 @@ The integration starts from a template that sets up what keeping it working need
 
 ## Cared for
 
-Checks catch some mistakes. They do not answer a bug report, try a new device model or decide what to do about a Home
-Assistant release. A person does that, often in their own time.
+AI has made writing code faster. It has not taken over the rest: deciding what the integration should do, trying it on
+real devices, reading reports and keeping up with Home Assistant. That is still a lot of work, only different work. A
+person does it, often in their own time.
 
 If this integration is useful to you:
 

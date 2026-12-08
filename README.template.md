@@ -15,7 +15,7 @@
   </picture>
 </a>
 
-Every change here is checked. Keeping it working takes someone's time.
+AI tools help build this. Deciding what goes in and keeping it working still takes a person's time.
 <!-- blueprint-origin:end -->
 
 <!-- ha-marketplace:exclude-start -->

@@ -1373,7 +1373,7 @@ rewrite_blueprint_origin() {
   </picture>
 </a>
 
-Every change here is checked. Keeping it working takes someone's time.
+AI tools help build this. Deciding what goes in and keeping it working still takes a person's time.
 <!-- blueprint-origin:end -->
 ORIGIN_BLOCK_EOF
 }
@@ -1812,7 +1812,7 @@ main() {
         print_header "Step 7: README Seals (optional)"
         if [[ -z "$SEALS" ]]; then
             echo "Your README can show two seals, \"Built to last\" and \"Cared for by a person\"."
-            echo "They come with one sentence: \"Every change here is checked. Keeping it working takes someone's time.\""
+            echo "They come with one sentence: \"AI tools help build this. Deciding what goes in and keeping it working still takes a person's time.\""
             echo "Both link to a page in the blueprint repository that says what they mean:"
             echo "https://github.com/jpawlowski/ha-integration-blueprint/blob/main/docs/blueprint/BUILT_ON.md"
             echo ""
