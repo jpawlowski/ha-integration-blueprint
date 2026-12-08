@@ -71,6 +71,12 @@ configuration files rather than in instruction prose.
 | OpenCode                | Managed policy, [opencode.json](../../opencode.json) and a plugin in [.opencode/plugins/](../../.opencode/plugins/) | [.agents/hooks/](../../.agents/hooks/) | Requires OpenCode 2; version 1 silently ignores both the plugin and the managed `permissions` list.             |
 | Gemini                  | Not configured                                                                                                      | —                                      | Not part of the default devcontainer experience.                                                                |
 
+Codex loads 32 KiB of project instructions unless `project_doc_max_bytes` says otherwise, and cuts off the rest.
+`AGENTS.md` fits, but only just, so [.codex/config.toml](../../.codex/config.toml) raises the limit for a trusted
+project, as do the dev container's Codex defaults and `script/second-review`, whose export is never trusted. Elsewhere
+an untrusted checkout still gets the first 32 KiB only. `script/tests/test_codex_doc_limit.py` holds the three values
+together and `AGENTS.md` below them.
+
 ### Editor extensions
 
 The dev container installs every agent's command-line tool but none of their VS Code extensions.

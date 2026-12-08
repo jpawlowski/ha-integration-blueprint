@@ -4,6 +4,23 @@ What an integration repository has to do by hand because template sync cannot do
 for the `skipped` list in `.agents/blueprint-update.json`, the date it entered the blueprint, and a check that passes
 once it is done. Run the check from the repository root.
 
+## `agents-md-codex-limit` — 2026-12-08
+
+**Check:** `test "$(wc -c < AGENTS.md)" -le 32768`
+
+Codex loads 32 KiB of project instructions and cuts off the rest, so everything after that point of `AGENTS.md` never
+reaches it. Rules that must hold before any skill loads — committing, pushing, breaking changes, posting — usually sit
+in that tail. `.codex/config.toml`, which template sync delivers, raises the limit to 64 KiB, but Codex reads it only
+in a project it trusts. To make the file fit without it:
+
+1. Compare `wc -c AGENTS.md` with 32768. Where it is longer, run `script/second-review` or ask an agent to review the
+   file for text that duplicates a skill, an instructions file or `AI_POLICY.md`, and cut that.
+2. Take the blueprint's `AGENTS.md` as the model: its routing table is two tables, its agent plugins list and the
+   _Outside the dev container_ and _Home Assistant test instance_ sections are short, and long procedures live in the
+   skills they point to. Keep every rule that must hold before a skill loads.
+
+A repository that is content with the raised limit records the step as skipped.
+
 ## `pr-title-body-edit` — 2026-12-08
 
 **Check:** `! grep -qs 'changes\.title' .github/workflows/pr-title.yml`
