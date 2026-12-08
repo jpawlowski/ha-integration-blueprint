@@ -239,3 +239,16 @@ def test_a_rejected_token_without_a_local_instance_names_the_other_one(
     with (tmp_path / ".ha_run.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         assert "--rotate" in str(client.rejected_token("http://127.0.0.1:8123"))
+
+
+@pytest.mark.unit
+def test_a_remote_instance_is_not_answered_with_starting_the_local_one(monkeypatch: pytest.MonkeyPatch) -> None:
+    """With HA_URL pointing elsewhere, script/develop fixes neither a refused connection nor a rejected token."""
+    monkeypatch.syspath_prepend(str(LIB))
+    client = importlib.import_module("ha_cli.client")
+    url = "http://homeassistant.test:8123"
+
+    assert "script/develop" not in str(client.unreachable(url))
+    assert "HA_TOKEN" in str(client.rejected_token(url))
+    assert "script/develop" not in str(client.rejected_token(url))
+    assert "script/develop" in str(client.unreachable("http://127.0.0.1:8124"))
