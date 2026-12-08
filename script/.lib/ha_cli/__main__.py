@@ -145,7 +145,8 @@ def build_parser(domain: str) -> argparse.ArgumentParser:
 
 async def dispatch(args: argparse.Namespace) -> int:
     """Open a client and run the selected command."""
-    async with HaClient(args.url, read_token(args.url), args.timeout) as client:
+    token = "" if args.func is commands.cmd_token else read_token(args.url)
+    async with HaClient(args.url, token, args.timeout) as client:
         return await args.func(client, args)
 
 

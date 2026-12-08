@@ -60,16 +60,29 @@ def test_ha_token_is_used_for_a_remote_target(client: ModuleType, monkeypatch: p
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize("from_env", [False, True])
+@pytest.mark.parametrize("argv", [["states"], ["--url", "http://192.0.2.1:8123", "states"]])
 def test_the_command_checks_the_url_it_connects_to(
-    client: ModuleType, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], from_env: bool
+    client: ModuleType, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], argv: list[str]
 ) -> None:
     """Both --url and HA_URL end in the hint, before anything is sent."""
+    monkeypatch.setenv("HA_URL", "http://192.0.2.1:8123")
     cli = importlib.import_module("ha_cli.__main__")
-    url = "http://192.0.2.1:8123"
-    if from_env:
-        monkeypatch.setenv("HA_URL", url)
-    argv = ["states"] if from_env else ["--url", url, "states"]
 
     assert cli.main(argv) == client.EXIT_AUTH
     assert "set HA_TOKEN" in capsys.readouterr().err
+
+
+@pytest.mark.unit
+def test_token_metadata_needs_no_token(
+    client: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """`script/ha token` only reads a local file, so a remote HA_URL does not block it."""
+    commands = importlib.import_module("ha_cli.commands")
+    meta = tmp_path / "meta.json"
+    meta.write_text('{"expires": "soon"}', encoding="utf-8")
+    monkeypatch.setattr(commands, "META_FILE", meta)
+    monkeypatch.setenv("HA_URL", "http://192.0.2.1:8123")
+    cli = importlib.import_module("ha_cli.__main__")
+
+    assert cli.main(["token"]) == client.EXIT_OK
+    assert "soon" in capsys.readouterr().out
