@@ -36,6 +36,6 @@ issues.
 They are meant for integrations built from the template. Show them unchanged, loaded from this repository and linked to
 this page, so a reader can find out what they mean.
 
-## Building one yourself
+## Starting your own integration
 
 The template is at [jpawlowski/ha-integration-blueprint](https://github.com/jpawlowski/ha-integration-blueprint).
