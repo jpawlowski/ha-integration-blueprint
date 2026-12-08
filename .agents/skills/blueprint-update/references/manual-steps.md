@@ -6,7 +6,7 @@ once it is done. Run the check from the repository root.
 
 ## `readme-action-examples` — 2026-12-08
 
-**Check:** `! grep -qsE '^## Custom Services[[:space:]]*$|(^|[^a-z0-9_])service: [a-z0-9_]+\.(reload_data|example_action)([^a-z0-9_]|$)' README.md && { ! grep -qsE '[a-z0-9_]\.reload_data([^a-z0-9_]|$)' README.md || grep -qs '^reload_data:' custom_components/*/services.yaml; }`
+**Check:** `! grep -qsE '^## Custom Services[[:space:]]*$|(^|[^a-z0-9_])service: [a-z0-9_]+\.(reload_data|example_action)([^a-z0-9_]|$)' README.md && { ! grep -qsE '[a-z0-9_]\.reload_data([^a-z0-9_]|$)' README.md || grep -qs '^reload_data:' custom_components/*/services.yaml; } && { ! grep -qsE '[a-z0-9_]\.example_action([^a-z0-9_]|$)' README.md || grep -qs '^example_action:' custom_components/*/services.yaml; }`
 
 The README template showed action examples that do not work as written, and the Marketplace shows the README to users.
 `README.md` is never synced, so only new repositories get the corrected text:
