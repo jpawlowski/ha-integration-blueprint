@@ -4,6 +4,59 @@ What an integration repository has to do by hand because template sync cannot do
 for the `skipped` list in `.agents/blueprint-update.json`, the date it entered the blueprint, and a check that passes
 once it is done. Run the check from the repository root.
 
+## `readme-seals` — 2026-12-08
+
+**Check:** `grep -qs 'docs/blueprint/BUILT_ON.md' README.md`
+
+The blueprint offers two optional seals, [explained on its own page](https://github.com/jpawlowski/ha-integration-blueprint/blob/main/docs/blueprint/BUILT_ON.md).
+A new repository is asked by `initialize.sh`; an existing one is not, and the sync touches neither file. Ask the
+developer, and say that the seals are self-declared, load from the blueprint's repository and appear under every
+release's notes too. Add them only after a yes; otherwise record the step as skipped.
+
+1. Put this block under the title of `README.md`. The sentence is the developer's to change or drop; the seals stay
+   unchanged:
+
+   <!-- prettier-ignore -->
+   ```html
+   <!-- blueprint-origin:start -->
+   <!-- Optional: move or delete this block. If you keep the seals, leave them unchanged; the sentence is yours.
+        The release notes get them from .github/release-notes/footer.md. -->
+   <a href="https://github.com/jpawlowski/ha-integration-blueprint/blob/main/docs/blueprint/BUILT_ON.md#cared-for">
+     <picture>
+       <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jpawlowski/ha-integration-blueprint/main/docs/blueprint/assets/cared-for-dark.svg">
+       <img src="https://raw.githubusercontent.com/jpawlowski/ha-integration-blueprint/main/docs/blueprint/assets/cared-for-light.svg" alt="Cared for by a person" width="120" height="120" align="right">
+     </picture>
+   </a>
+   <a href="https://github.com/jpawlowski/ha-integration-blueprint/blob/main/docs/blueprint/BUILT_ON.md#built-to-last">
+     <picture>
+       <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jpawlowski/ha-integration-blueprint/main/docs/blueprint/assets/built-to-last-dark.svg">
+       <img src="https://raw.githubusercontent.com/jpawlowski/ha-integration-blueprint/main/docs/blueprint/assets/built-to-last-light.svg" alt="Built to last, HA Blueprint" width="120" height="120" align="right">
+     </picture>
+   </a>
+
+   AI tools help build this. Deciding what goes in and keeping it working still takes a person's time.
+   <!-- blueprint-origin:end -->
+   ```
+
+2. Unless `.github/release-notes/footer.md` shows the seals already, append this to it, after a blank line where the
+   file has text:
+
+   <!-- prettier-ignore -->
+   ```html
+   <a href="https://github.com/jpawlowski/ha-integration-blueprint/blob/main/docs/blueprint/BUILT_ON.md#built-to-last">
+     <picture>
+       <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jpawlowski/ha-integration-blueprint/main/docs/blueprint/assets/built-to-last-dark.svg">
+       <img src="https://raw.githubusercontent.com/jpawlowski/ha-integration-blueprint/main/docs/blueprint/assets/built-to-last-light.svg" alt="Built to last, HA Blueprint" width="96" height="96">
+     </picture>
+   </a>
+   <a href="https://github.com/jpawlowski/ha-integration-blueprint/blob/main/docs/blueprint/BUILT_ON.md#cared-for">
+     <picture>
+       <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jpawlowski/ha-integration-blueprint/main/docs/blueprint/assets/cared-for-dark.svg">
+       <img src="https://raw.githubusercontent.com/jpawlowski/ha-integration-blueprint/main/docs/blueprint/assets/cared-for-light.svg" alt="Cared for by a person" width="96" height="96">
+     </picture>
+   </a>
+   ```
+
 ## `side-by-side-instances` — 2026-12-08
 
 **Check:** `! grep -q 'debugpy\.\*5678' AGENTS.md && { ! grep -qs '^debugpy:' config/configuration.yaml || grep -qs 'HA_DEBUGPY_PORT' config/configuration.yaml; }`

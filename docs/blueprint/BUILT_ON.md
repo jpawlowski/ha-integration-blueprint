@@ -1,11 +1,11 @@
 # The seals on a Blueprint integration
 
-An integration started from [HA Integration Blueprint](https://github.com/jpawlowski/ha-integration-blueprint) can show
+An integration built on [HA Integration Blueprint](https://github.com/jpawlowski/ha-integration-blueprint) can show
 two seals in its README and under its release notes. Both are optional.
 
 ## Built to last
 
-The integration starts from a template that sets up what keeping it working needs:
+The integration is built on a template that sets up what keeping it working needs:
 
 - checks that run before a change lands: lint, types, tests, an architecture check and hassfest
 - a release process that derives versions and the changelog from the commit history
@@ -33,7 +33,7 @@ real device. How well a project is maintained today shows in its releases and is
 
 ## Using the seals
 
-They are meant for integrations built from the template. Show them unchanged, loaded from this repository and linked to
+They are meant for integrations built on the template, whether they started from it or adopted it later. Show them unchanged, loaded from this repository and linked to
 this page, so a reader can find out what they mean. The sentence beside them is the maintainer's own: change or remove it
 where it does not fit. To stop showing the seals, remove them from the README and from `.github/release-notes/footer.md`.
 
