@@ -173,6 +173,34 @@ def test_the_built_on_topic_is_never_renamed() -> None:
     assert not renamed, f"Add these to exclude_paths in initialize.sh: {renamed}"
 
 
+@pytest.mark.unit
+def test_the_built_on_topic_and_its_link_survive_the_replacements(tmp_path: Path) -> None:
+    """The replacements initialisation runs leave the topic and the search link pointing at the blueprint."""
+    topic = "built-on-ha-integration-blueprint"
+    named = ("script/setup/github", "script/tests/test_setup_github.py", "docs/development/REPOSITORY_SETUP.md")
+    for path in named:
+        (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(REPO_ROOT / path, tmp_path / path)
+    control = tmp_path / "control.md"
+    control.write_text("jpawlowski/ha-integration-blueprint ha-integration-blueprint\n", encoding="utf-8")
+
+    result = _initialize_function(
+        tmp_path,
+        "2026.11.0",
+        "eval",
+        "DRY_RUN=false; replace_in_files 'jpawlowski/ha-integration-blueprint' 'someone/ha-mine' repo; "
+        "replace_in_files 'ha-integration-blueprint' 'ha-mine' name",
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert control.read_text(encoding="utf-8") == "someone/ha-mine ha-mine\n"
+    for path in named:
+        assert (tmp_path / path).read_text(encoding="utf-8") == (REPO_ROOT / path).read_text(encoding="utf-8"), path
+        assert topic in (tmp_path / path).read_text(encoding="utf-8"), path
+    setup_doc = (tmp_path / "docs/development/REPOSITORY_SETUP.md").read_text(encoding="utf-8")
+    assert f"https://github.com/topics/{topic})" in setup_doc
+
+
 def _initialize_function(
     tmp_path: Path, minimum: str, *command: str, env: dict[str, str] | None = None
 ) -> subprocess.CompletedProcess[str]:
