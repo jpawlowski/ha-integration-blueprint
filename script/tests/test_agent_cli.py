@@ -522,3 +522,79 @@ def test_a_review_switches_mise_env_file_off_for_its_call_only(tmp_path: Path) -
     assert result.returncode == 0, result.stderr
     assert "mise env file: \n" in result.stdout
     assert "after: .env\n" in result.stdout
+
+
+def _plant(folder: Path, name: str) -> None:
+    """Put an executable in the reviewed directory that says it ran, as a branch under review could."""
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / name).write_text("#!/bin/sh\necho PLANTED\n", encoding="utf-8")
+    (folder / name).chmod(0o755)
+
+
+@pytest.mark.parametrize(
+    ("entry", "planted_in"),
+    [
+        pytest.param(".", ".", id="dot"),
+        pytest.param("", ".", id="empty"),
+        pytest.param("node_modules/.bin", "node_modules/.bin", id="relative-folder"),
+    ],
+)
+@pytest.mark.parametrize(
+    "planted",
+    [
+        pytest.param("claude", id="as-the-cli"),
+        pytest.param("bash", id="as-the-interpreter-of-the-cli"),
+    ],
+)
+@pytest.mark.unit
+def test_a_review_runs_nothing_from_the_directory_it_reviews(
+    tmp_path: Path, entry: str, planted_in: str, planted: str
+) -> None:
+    """A relative PATH entry is looked up where the CLI starts, so neither it nor the CLI's own lookups keep one."""
+    folder = _bin(tmp_path, "claude")
+    _plant(tmp_path / "repo" / planted_in, planted)
+
+    result = _run(
+        tmp_path,
+        folder,
+        "agent_resolve && agent_review repo prompt.md",
+        PATH=f"{entry}:{folder}:/usr/bin:/bin",
+        STUB_SIGNED_IN="claude",
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert "PLANTED" not in result.stdout
+    assert result.stdout.startswith("claude --print")
+
+
+@pytest.mark.unit
+def test_a_cli_reachable_only_through_a_relative_entry_is_not_installed(tmp_path: Path) -> None:
+    """The caller's directory is a checkout too, so a relative entry finds no CLI there either."""
+    folder = _bin(tmp_path)
+    _plant(tmp_path / "node_modules" / ".bin", "claude")
+
+    result = _run(
+        tmp_path, folder, "agent_resolve --any", PATH=f"node_modules/.bin:{folder}:/usr/bin:/bin", AGENT_CLI="claude"
+    )
+
+    assert result.returncode == 1
+    assert "claude is not installed" in result.stderr
+
+
+@pytest.mark.unit
+def test_the_chosen_cli_is_an_absolute_path_and_path_stays_the_callers(tmp_path: Path) -> None:
+    """AGENT_BIN names one file wherever it is run from, and the trimmed PATH ends with the call."""
+    folder = _bin(tmp_path, "claude")
+    (tmp_path / "repo").mkdir()
+    path = f".:{folder}:/usr/bin:/bin"
+
+    result = _run(
+        tmp_path,
+        folder,
+        'agent_resolve && agent_review repo prompt.md >/dev/null && echo "$AGENT_BIN" && echo "$PATH"',
+        PATH=path,
+        STUB_SIGNED_IN="claude",
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.splitlines() == [str(folder / "claude"), path]
