@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+from typing import Any
 
 import pytest
 
@@ -21,8 +22,7 @@ case "$1 $2" in
 esac
 if [[ $1 == api && $2 != -X ]]; then
     case "$2" in
-    repos/owner/repo) echo "$PRIVATE" ;;
-    repos/owner/repo/topics) [[ $TOPICS != unreadable ]] && echo "{\\"names\\": $TOPICS}" || exit 1 ;;
+    repos/owner/repo) echo "{\\"private\\": $PRIVATE, \\"topics\\": $TOPICS}" ;;
     repos/owner/repo/rulesets) echo "${EXISTING:-[]}" ;;
     repos/owner/repo/issues*) [[ $RENOVATE == yes ]] && echo 1 || echo 0 ;;
     */contents/.github/workflows/codeql.yml) [[ $CODEQL == yes ]] || exit 1 ;;
@@ -83,18 +83,8 @@ def _run(
     return result, calls.read_text(encoding="utf-8").splitlines() if calls.exists() else []
 
 
-def _setup(
-    repo: Path,
-    *args: str,
-    private: bool = False,
-    existing: str = "",
-    codeql: bool = False,
-    renovate: bool = False,
-    topics: str = "[]",
-) -> tuple[list[str], str]:
-    result, calls = _run(
-        repo, *args, private=private, existing=existing, codeql=codeql, renovate=renovate, topics=topics
-    )
+def _setup(repo: Path, *args: str, **options: Any) -> tuple[list[str], str]:
+    result, calls = _run(repo, *args, **options)
     assert result.returncode == 0, result.stdout + result.stderr
     return calls, result.stdout
 
@@ -214,9 +204,9 @@ def test_a_dry_run_only_names_the_topics_it_would_set(repository: Path) -> None:
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize("topics", ["unreadable", json.dumps([f"topic-{number}" for number in range(20)])])
+@pytest.mark.parametrize("topics", ["null", json.dumps([f"topic-{number}" for number in range(20)])])
 def test_the_flag_stops_before_any_change_when_it_cannot_keep_the_topics(repository: Path, topics: str) -> None:
-    """Unread topics would be overwritten and a twenty-first is refused, so nothing at all is changed."""
+    """Missing topics would be overwritten and a twenty-first is refused, so nothing at all is changed."""
     result, calls = _run(repository, "--built-on-topic", topics=topics)
 
     assert result.returncode != 0
@@ -224,9 +214,9 @@ def test_the_flag_stops_before_any_change_when_it_cannot_keep_the_topics(reposit
 
 
 @pytest.mark.unit
-def test_unreadable_topics_do_not_stop_a_run_without_the_flag(repository: Path) -> None:
+def test_missing_topics_do_not_stop_a_run_without_the_flag(repository: Path) -> None:
     """The settings do not depend on the topics."""
-    calls, _ = _setup(repository, topics="unreadable")
+    calls, _ = _setup(repository, topics="null")
 
     assert calls
 

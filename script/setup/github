@@ -69,18 +69,17 @@ change() {
     fi
 }
 
-private="$(gh api "repos/$repo" --jq .private)"
+info="$(gh api "repos/$repo")"
+private="$(jq -r .private <<<"$info")"
 log_header "GitHub settings for $repo ($([[ $private == "true" ]] && echo private || echo public))"
 
-# GitHub only replaces the whole list of topics, so read it first, and stop before any change if that cannot work.
-has_topic=0
-if topics="$(gh api "repos/$repo/topics" 2>/dev/null)"; then
-    jq -e --arg topic "$BUILT_ON_TOPIC" '.names | index($topic) != null' <<<"$topics" >/dev/null && has_topic=1
-elif [[ $add_topic -eq 1 ]]; then
-    die "Could not read the topics of $repo, so --built-on-topic cannot keep them"
-fi
-if [[ $add_topic -eq 1 && $has_topic -eq 0 && $(jq '.names | length' <<<"$topics") -ge 20 ]]; then
-    die "$repo already has 20 topics, GitHub's maximum; remove one before --built-on-topic"
+# GitHub only replaces the whole list of topics, so stop before any change if the current one cannot be kept.
+topics="$(jq -c '.topics' <<<"$info")"
+has_topic="$(jq --arg topic "$BUILT_ON_TOPIC" 'index($topic) != null' <<<"$topics")"
+if [[ $add_topic -eq 1 && $has_topic == "false" ]]; then
+    [[ $topics != "null" ]] || die "GitHub did not return the topics of $repo, so --built-on-topic cannot keep them"
+    [[ $(jq length <<<"$topics") -lt 20 ]] ||
+        die "$repo already has 20 topics, GitHub's maximum; remove one before --built-on-topic"
 fi
 
 log_step "Dependabot alerts"
@@ -131,11 +130,11 @@ if [[ $private != "true" ]] && gh api "repos/$repo/contents/.github/workflows/co
 fi
 
 if [[ $add_topic -eq 1 ]]; then
-    if [[ $has_topic -eq 1 ]]; then
+    if [[ $has_topic == "true" ]]; then
         log_step "Topic $BUILT_ON_TOPIC is already set"
     else
         log_step "Topic $BUILT_ON_TOPIC, keeping the others"
-        change PUT "repos/$repo/topics" "$(jq -c --arg topic "$BUILT_ON_TOPIC" '{names: (.names + [$topic])}' <<<"$topics")"
+        change PUT "repos/$repo/topics" "$(jq -c --arg topic "$BUILT_ON_TOPIC" '{names: (. + [$topic])}' <<<"$topics")"
     fi
     [[ $private != "true" ]] || log_info "$repo is private, so only people with access find it under the topic"
 fi
@@ -156,7 +155,7 @@ if [[ ${renovate_active:-0} -eq 0 ]]; then
     log_step "Install the Renovate app for this repository: https://github.com/apps/renovate"
     log_step "Installed already but nothing from Renovate here yet? Check that the app's repository access includes it"
 fi
-if [[ $add_topic -eq 0 && $has_topic -eq 0 && $private != "true" && ! -f initialize.sh ]]; then
+if [[ $add_topic -eq 0 && $has_topic == "false" && $private != "true" && ! -f initialize.sh ]]; then
     log_step "Optional: list it under the topic $BUILT_ON_TOPIC with script/setup/github --built-on-topic"
 fi
 log_step "For workflow updates through the template sync, add a TEMPLATE_SYNC_TARGET_PAT secret (docs/development/CUSTOMIZATION.md)"
