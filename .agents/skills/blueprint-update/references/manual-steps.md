@@ -10,8 +10,8 @@ once it is done. Run the check from the repository root.
 
 From Home Assistant 2026.11 the Marketplace is built in, so the blueprint no longer serves HACS before it. The sync
 removes the HACS install from `script/setup/setup`; these files are yours. A repository that stays below 2026.11
-(`HA_BLUEPRINT_FLOOR_ACCEPTED`) records this step as skipped, and installs HACS into its development instance from
-`script/hooks/setup/setup.post.sh` where it needs it.
+(`HA_BLUEPRINT_FLOOR_ACCEPTED`) does step 3, records this step as skipped, and
+installs HACS into its development instance from `script/hooks/setup/setup.post.sh` where it needs it.
 
 1. Remove the `"hacs"` key from `hacs.json`, and `HA_INSTALL_HACS` from `.devcontainer/.env`.
 2. In `README.md` and `docs/user/`, remove the HACS badge and the instructions for installing through HACS. Keep or
