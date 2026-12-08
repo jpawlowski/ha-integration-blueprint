@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Any, Self
 
 import aiohttp
 
-from .instance import CONFIG_DIR, develop_run
+from .instance import CONFIG_DIR, develop_run, run_state
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -34,6 +34,10 @@ _NO_TOKEN_HINT = (
 _BAD_TOKEN_HINT = (
     "the development token was rejected — rotate it with `script/ha token --rotate` (Home Assistant stopped)"
 )
+_OTHER_INSTANCE_HINT = (
+    "this checkout's Home Assistant is not running, and what answers at {url} rejected its token — start it with "
+    "./script/develop"
+)
 
 
 class HaError(Exception):
@@ -52,6 +56,12 @@ def default_url() -> str:
         return url
     port = develop_run().get("port")
     return f"http://127.0.0.1:{port if isinstance(port, int) else DEFAULT_PORT}"
+
+
+def rejected_token(url: str) -> HaError:
+    """Explain a rejected token: without a local instance, another one answered."""
+    hint = _BAD_TOKEN_HINT if run_state().running else _OTHER_INSTANCE_HINT.format(url=url)
+    return HaError(hint, EXIT_AUTH)
 
 
 def read_token() -> str:
@@ -128,7 +138,7 @@ class HaClient:
             ) as response:
                 body = await response.text()
                 if response.status in (401, 403):
-                    raise HaError(_BAD_TOKEN_HINT, EXIT_AUTH)
+                    raise rejected_token(self.url)
                 if response.status == 404:
                     raise HaError(f"not found: {path}", status=404)
                 if response.status >= 400:
@@ -160,7 +170,7 @@ class HaClient:
         result = await ws.receive_json()
         if result.get("type") != "auth_ok":
             await ws.close()
-            raise HaError(_BAD_TOKEN_HINT, EXIT_AUTH)
+            raise rejected_token(self.url)
         self._ws = ws
         return ws
 

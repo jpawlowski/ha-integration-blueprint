@@ -222,3 +222,20 @@ def test_the_ui_address_fits_where_home_assistant_runs(
     assert lines[0] == url
     assert hint in lines[1] if hint else lines[1] == ""
     assert "192.0.2" not in result.stdout
+
+
+@pytest.mark.unit
+def test_a_rejected_token_without_a_local_instance_names_the_other_one(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Rotating the token would be the wrong advice when another checkout's instance answered."""
+    monkeypatch.syspath_prepend(str(LIB))
+    client = importlib.import_module("ha_cli.client")
+    instance = importlib.import_module("ha_cli.instance")
+    monkeypatch.setattr(instance, "LOCK_FILE", tmp_path / ".ha_run.lock")
+
+    assert "not running" in str(client.rejected_token("http://127.0.0.1:8123"))
+
+    with (tmp_path / ".ha_run.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        assert "--rotate" in str(client.rejected_token("http://127.0.0.1:8123"))

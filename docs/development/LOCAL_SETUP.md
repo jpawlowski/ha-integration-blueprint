@@ -37,8 +37,9 @@ scripts apply it themselves.
 
 ### Several instances on one host
 
-Each checkout — every worktree, and a dev container next to them — can run its own Home Assistant at the same time,
-with its own `config/`. `script/develop` stops only the instance of its own checkout.
+Each checkout, every worktree included, can run its own Home Assistant at the same time, with its own `config/`.
+`script/develop` stops only the instance of its own checkout. A dev container runs beside them when it is opened on
+another checkout; on the same folder it shares that `config/`, so run only one of the two there.
 
 - **HTTP:** 8123 when nothing answers there, otherwise the next free port from 8124 on. The start banner names it,
   `.local/ha-develop.json` records it, and `script/ha` reads it from there. `HA_PORT=8200 script/develop` asks for
