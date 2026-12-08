@@ -175,6 +175,16 @@ ha_actor() {
     fi
 }
 
+# Show the UI login of the account seed-auth created in config directory $1. Only on a developer's terminal: the
+# password is denied to agents, and captured output (preview servers, CI, pipes) outlives the session.
+show_dev_login() {
+    local storage="$1/.storage" user
+    [[ -t 1 && $(ha_actor) == developer && -s $storage/dev_password ]] || return 0
+    user="$(jq -r '.data.users[0].username // empty' "$storage/auth_provider.homeassistant" 2>/dev/null)" || return 0
+    [[ -n $user ]] || return 0
+    log_info "UI login: ${user} / $(<"$storage/dev_password")"
+}
+
 # Print the config directory of the active Home Assistant environment, relative to the repository root:
 # config/ for minimum (and for a venv without environments), its own directory for every other one.
 ha_config_dir() {
