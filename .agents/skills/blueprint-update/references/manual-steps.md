@@ -4,6 +4,20 @@ What an integration repository has to do by hand because template sync cannot do
 for the `skipped` list in `.agents/blueprint-update.json`, the date it entered the blueprint, and a check that passes
 once it is done. Run the check from the repository root.
 
+## `built-on-topic` — 2026-12-08
+
+**Check:** `gh api "repos/{owner}/{repo}/topics" --jq '.names[]' | grep -qx built-on-ha-integration-blueprint`
+
+Integrations built from the blueprint can list themselves under a shared GitHub topic, so people find them among the
+many on GitHub. Ask the developer, and say that the topic is public, self-declared and no quality mark. Add it only
+after a yes; this keeps the topics already there and changes no other setting:
+
+```bash
+gh repo edit --add-topic built-on-ha-integration-blueprint
+```
+
+On a no, or for a private repository, record the step as skipped.
+
 ## `marketplace-only` — 2026-12-07
 
 **Check:** `! grep -qs '^HA_INSTALL_HACS=' .devcontainer/.env && ! grep -q '"hacs":' hacs.json && ! grep -qsE 'hacsbadge|hacs_repository|### Via HACS' README.md docs/user/GETTING_STARTED.md && ! grep -q 'publishing-through-hacs-here' AGENTS.md`

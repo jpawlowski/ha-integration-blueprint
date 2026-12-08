@@ -185,6 +185,9 @@ verification is the developer's to do, not yours to claim.
 - Replace the placeholder images in `custom_components/<domain>/brand/` — the rules are in
   `haci-marketplace`. Ask the developer for the files; do not invent
   artwork.
+- Ask the developer whether the repository should carry the topic that lists integrations built from the blueprint —
+  public, self-declared and no quality mark. Only after a yes: `script/setup/github --built-on-topic`, or the topic
+  alone as `docs/development/REPOSITORY_SETUP.md` shows.
 - Record the library-versus-own-client decision in `docs/development/decisions/` if you have not already.
 - Commit in reviewable pieces, following [`blueprint-release`](../blueprint-release/SKILL.md). Never commit unasked.
 

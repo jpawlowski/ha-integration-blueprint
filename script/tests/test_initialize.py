@@ -18,6 +18,7 @@ import pytest
 REPO_ROOT = Path(__file__).parents[2]
 INITIALIZE = REPO_ROOT / "initialize.sh"
 PRUNE_BLUEPRINT = REPO_ROOT / "script" / "prune-blueprint"
+BUILT_ON_TOPIC = "built-on-ha-integration-blueprint"
 SUBSTITUTED_IDENTIFIERS = re.compile(r"ha_integration_domain|IntegrationBlueprint")
 BLUEPRINT_NAMES = re.compile(
     SUBSTITUTED_IDENTIFIERS.pattern
@@ -75,6 +76,20 @@ def _files_naming(pattern: re.Pattern[str]) -> list[str]:
     ]
 
 
+def _rewritten(paths: list[str]) -> list[str]:
+    """Return the paths whose content initialize.sh replaces."""
+    names = {INITIALIZE.name, *_array("exclude_files")}
+    excluded = {path.removeprefix("./") for path in _array("exclude_paths")}
+    return [path for path in paths if path not in excluded and Path(path).name not in names]
+
+
+def _files_naming_the_topic() -> list[str]:
+    """Tracked files naming the built-on topic that initialisation keeps."""
+    pruned = _array("PRUNE_PATHS", PRUNE_BLUEPRINT)
+    named = _files_naming(re.compile(BUILT_ON_TOPIC))
+    return [path for path in named if path != INITIALIZE.name and not _under(path, pruned)]
+
+
 def _tracked_files() -> list[str]:
     """Tracked regular files, leaving out symlinks and anything beneath a symlinked directory."""
     listing = subprocess.run(
@@ -117,16 +132,10 @@ def _template_sync_ignored(tmp_path: Path, paths: list[str]) -> set[str]:
 @pytest.mark.unit
 def test_synced_files_naming_the_blueprint_are_excluded_from_rewriting(tmp_path: Path) -> None:
     """Every synced file that contains a blueprint name needs an exclusion in initialize.sh."""
-    excluded_names = set(_array("exclude_files"))
-    excluded_paths = {path.removeprefix("./") for path in _array("exclude_paths")}
     candidates = _files_naming(BLUEPRINT_NAMES)
     ignored = _template_sync_ignored(tmp_path, candidates)
 
-    unprotected = sorted(
-        path
-        for path in candidates
-        if path not in ignored and path not in excluded_paths and Path(path).name not in excluded_names
-    )
+    unprotected = sorted(path for path in _rewritten(candidates) if path not in ignored)
 
     assert not unprotected, (
         "Template sync ships these files, they name the blueprint, and initialize.sh would rewrite them. "
@@ -156,6 +165,40 @@ def test_excluded_paths_exist() -> None:
     missing = [path for path in _array("exclude_paths") if not (REPO_ROOT / path).is_file()]
 
     assert not missing, f"exclude_paths in initialize.sh points at files that do not exist: {missing}"
+
+
+@pytest.mark.unit
+def test_the_built_on_topic_is_never_renamed() -> None:
+    """The topic contains the blueprint's repository name, which initialisation would replace with the integration's."""
+    renamed = _rewritten(_files_naming_the_topic())
+
+    assert not renamed, f"Add these to exclude_paths in initialize.sh: {renamed}"
+
+
+@pytest.mark.unit
+def test_the_built_on_topic_and_its_link_survive_the_replacements(tmp_path: Path) -> None:
+    """The replacements initialisation runs leave the topic and the search link pointing at the blueprint."""
+    named = _files_naming_the_topic()
+    for path in named:
+        (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(REPO_ROOT / path, tmp_path / path)
+    control = tmp_path / "control.md"
+    control.write_text("jpawlowski/ha-integration-blueprint ha-integration-blueprint\n", encoding="utf-8")
+
+    result = _initialize_function(
+        tmp_path,
+        "2026.11.0",
+        "eval",
+        "DRY_RUN=false; replace_in_files 'jpawlowski/ha-integration-blueprint' 'someone/ha-mine' repo; "
+        "replace_in_files 'ha-integration-blueprint' 'ha-mine' name",
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert control.read_text(encoding="utf-8") == "someone/ha-mine ha-mine\n"
+    for path in named:
+        assert (tmp_path / path).read_text(encoding="utf-8") == (REPO_ROOT / path).read_text(encoding="utf-8"), path
+    setup_doc = (tmp_path / "docs/development/REPOSITORY_SETUP.md").read_text(encoding="utf-8")
+    assert f"https://github.com/topics/{BUILT_ON_TOPIC})" in setup_doc
 
 
 def _initialize_function(
