@@ -13,16 +13,31 @@
 #
 # Set after agent_resolve:
 #   AGENT_NAME   the chosen CLI's name
-#   AGENT_BIN    the command that runs it
+#   AGENT_BIN    the absolute path that runs it
 
 AGENT_CLIS=(claude codex copilot opencode)
 
-# _agent_bin NAME: print the command for one CLI, or nothing when it is not installed.
+# _agent_path: print PATH with its absolute entries only. A relative or empty one is looked up from the current
+# directory, which for a review holds the code under review. Never prints an empty PATH, which means that directory.
+_agent_path() {
+    local entry entries=() kept=""
+    IFS=: read -r -a entries <<<"$PATH"
+    for entry in ${entries[@]+"${entries[@]}"}; do
+        if [[ "$entry" == /* ]]; then
+            kept="${kept:+$kept:}$entry"
+        fi
+    done
+    echo "${kept:-/usr/bin:/bin}"
+}
+
+# _agent_bin NAME: print the absolute path of one CLI, or nothing when it is not installed.
 _agent_bin() {
+    local path
     if [[ "$1" == copilot && -x "$PWD/node_modules/.bin/copilot" ]]; then
         echo "$PWD/node_modules/.bin/copilot"
-    elif command -v "$1" >/dev/null 2>&1; then
-        echo "$1"
+    else
+        path="$(_agent_path)"
+        PATH="$path" type -P "$1" || true
     fi
 }
 
@@ -204,13 +219,16 @@ agent_resolve() {
 #
 # The answer is collected before any of it is printed, and an answer with nothing but whitespace in it fails instead:
 # a CLI that starts and says nothing leaves a report that reads exactly like a review that found nothing.
+# The CLI inherits PATH from _agent_path, so its own lookups (`#!/usr/bin/env node`) find nothing there either.
 _AGENT_CODEX_NO_SANDBOX='bwrap: .*(namespace|Operation not permitted)'
 _agent_codex_no_sandbox() {
     echo "Codex cannot start its read-only sandbox here (bubblewrap needs unprivileged user namespaces), so it could review nothing — pick another AGENT_CLI" >&2
 }
 
 _agent_run() {
-    local mode="$1" dir="$2" prompt_file work answer status=0
+    local mode="$1" dir="$2" prompt_file work answer path status=0
+    path="$(_agent_path)"
+    local -x PATH="$path"
     prompt_file="$(cd "$(dirname "$3")" && pwd)/$(basename "$3")"
     work="$(mktemp -d)"
     answer="$work/answer.md"
