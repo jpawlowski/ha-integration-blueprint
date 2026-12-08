@@ -165,6 +165,25 @@ The point is not to have an agent, but a Home Assistant development agent: one t
 about this domain. Most of it does not need to be rediscovered by every project, each running into the same mistakes
 first.
 
+## Steps that are easy to forget
+
+Some steps are cheap, find something almost every time, and are skipped anyway because nothing forces them. The
+blueprint makes them part of the routine.
+
+- **A review by someone who did not write the change.** Before a push, the agent has its work read by a fresh agent
+  with none of its reasoning, and on a risky change by an agent of another model family (`script/second-review`). A
+  session that wrote the code reads it through its own intent and confirms itself.
+- **A simplify pass.** Reuse of what the repository already has, dead weight, a simpler shape. In the maintainer's
+  experience it finds something nearly every time, and it is the step a developer in a hurry leaves out first.
+- **Release management.** Conventional commits checked on the pull request title, a release pull request, a changelog
+  and release notes generated from them, and the release archive built the same way each time.
+- **Other machines and other people.** The same pinned tools on macOS, Linux and, through WSL2, Windows, rulesets on
+  `main`, and a template sync that carries blueprint improvements into the project instead of leaving each repository
+  on the version it started from.
+
+The procedures live in skills that ship with the project or from the shared plugins the repository pins, so they work
+without anything from a developer's personal setup.
+
 ## What you still have to bring
 
 Together, the constraints and the environment move the skill this needs from "can write a Home Assistant integration"
