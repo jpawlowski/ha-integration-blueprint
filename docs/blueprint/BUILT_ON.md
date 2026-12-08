@@ -14,6 +14,12 @@ An integration built on this blueprint starts with those things in place:
 - recorded architecture decisions, so a later change knows why something is the way it is
 - agent skills that carry current Home Assistant practice into the work
 
+## How it appears in a README
+
+![Built on HA Integration Blueprint](assets/built-on-blueprint.svg)
+
+The first version of an integration is quick. This one is built to stay maintainable. What that means
+
 ## What the seal does not say
 
 It is not an official Home Assistant or Open Home Foundation mark, and it is not a quality guarantee. It says how the

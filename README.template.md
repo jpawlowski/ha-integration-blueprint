@@ -1,11 +1,15 @@
 # Integration Blueprint
 
+<!-- ha-marketplace:exclude-start -->
+
 [![GitHub Release][releases-shield]][releases]
 [![GitHub Activity][commits-shield]][commits]
 [![License][license-shield]](LICENSE)
 
 ![Project Maintenance][maintenance-shield]
 [![Checks][checks-shield]][checks]
+
+<!-- ha-marketplace:exclude-end -->
 
 <!-- blueprint-origin:start -->
 <!-- blueprint-origin:end -->
