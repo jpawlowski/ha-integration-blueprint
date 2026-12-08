@@ -1343,66 +1343,60 @@ replace_marked_block() {
         return 0
     fi
 
-    local block
+    local block remove=0
     block=$(mktemp)
     cat > "$block"
-    awk -v s="$marker_start" -v e="$marker_end" -v b="$block" '
+    # An empty replacement removes the block together with the blank line after it
+    [[ -s "$block" ]] || remove=1
+    awk -v s="$marker_start" -v e="$marker_end" -v b="$block" -v remove="$remove" '
         $0 == s { while ((getline line < b) > 0) print line; close(b); skip = 1; next }
-        $0 == e { skip = 0; next }
+        $0 == e { skip = 0; after = remove; next }
+        after { after = 0; if ($0 == "") next }
         !skip
     ' "$file" > "$file.tmp" && mv "$file.tmp" "$file"
     rm -f "$block" "$file.tmp"
     print_success "$done_message"
 }
 
-# Restore the seals in README.md so they point at the upstream template.
-# MUST run after all replace_in_files calls, which would point their links and titles at the integration's own repository.
-# README.template.md carries the same block with relative paths.
+SEALS_START="<!-- blueprint-origin:start -->"
+SEALS_END="<!-- blueprint-origin:end -->"
+SEALS_PAGE="https://github.com/jpawlowski/ha-integration-blueprint/blob/main/docs/blueprint/BUILT_ON.md"
+SEALS_ASSETS="https://raw.githubusercontent.com/jpawlowski/ha-integration-blueprint/main/docs/blueprint/assets"
+
+# Point the seals README.md took over from README.template.md at the upstream template.
+# MUST run after all replace_in_files calls, which would point these URLs at the integration's own repository.
 rewrite_blueprint_origin() {
-    replace_marked_block README.md "<!-- blueprint-origin:start -->" "<!-- blueprint-origin:end -->" \
-        "Would restore the seals in README.md" "Restored the seals in README.md" << 'ORIGIN_BLOCK_EOF'
-<!-- blueprint-origin:start -->
-<!-- Optional: move or delete this block. The sentence is yours to change; the seals stay as they are.
-     The release notes get them from .github/release-notes/footer.md. -->
-<a href="https://github.com/jpawlowski/ha-integration-blueprint/blob/main/docs/blueprint/BUILT_ON.md#cared-for">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jpawlowski/ha-integration-blueprint/main/docs/blueprint/assets/cared-for-dark.svg">
-    <img src="https://raw.githubusercontent.com/jpawlowski/ha-integration-blueprint/main/docs/blueprint/assets/cared-for-light.svg" alt="Cared for by a person" width="120" height="120" align="right">
-  </picture>
-</a>
-<a href="https://github.com/jpawlowski/ha-integration-blueprint/blob/main/docs/blueprint/BUILT_ON.md#built-to-last">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jpawlowski/ha-integration-blueprint/main/docs/blueprint/assets/built-to-last-dark.svg">
-    <img src="https://raw.githubusercontent.com/jpawlowski/ha-integration-blueprint/main/docs/blueprint/assets/built-to-last-light.svg" alt="Built to last, HA Blueprint" width="120" height="120" align="right">
-  </picture>
-</a>
-
-AI tools help build this. Deciding what goes in and keeping it working still takes a person's time.
-<!-- blueprint-origin:end -->
-ORIGIN_BLOCK_EOF
-}
-
-# Take the seals out of README.md, with the blank line that follows the block.
-remove_blueprint_origin() {
-    local marker_start="<!-- blueprint-origin:start -->" marker_end="<!-- blueprint-origin:end -->"
-
-    if [[ ! -f README.md ]] || ! grep -qxF "$marker_start" README.md || ! grep -qxF "$marker_end" README.md; then
+    if [[ ! -f README.md ]] || ! grep -qxF "$SEALS_START" README.md || ! grep -qxF "$SEALS_END" README.md; then
         return 0
     fi
 
     if $DRY_RUN; then
-        print_dryrun "Would remove the seals from README.md"
+        print_dryrun "Would link the seals in README.md to the blueprint"
         return 0
     fi
 
-    awk -v s="$marker_start" -v e="$marker_end" '
-        $0 == s { skip = 1; next }
-        $0 == e { skip = 0; after = 1; next }
-        after { after = 0; if ($0 == "") next }
-        !skip
-    ' README.md > README.md.tmp && mv README.md.tmp README.md
-    rm -f README.md.tmp
-    print_success "Left the seals out of README.md"
+    sed -e "/^$SEALS_START\$/,/^$SEALS_END\$/{" \
+        -e "s|\"docs/blueprint/BUILT_ON.md|\"$SEALS_PAGE|g" \
+        -e "s|\"docs/blueprint/assets|\"$SEALS_ASSETS|g" \
+        -e "}" README.md > README.md.tmp && mv README.md.tmp README.md
+    print_success "Linked the seals in README.md to the blueprint"
+}
+
+remove_blueprint_origin() {
+    replace_marked_block README.md "$SEALS_START" "$SEALS_END" \
+        "Would remove the seals from README.md" "Left the seals out of README.md" < /dev/null
+}
+
+# One small seal: NAME ALT
+seal_html() {
+    cat << EOF
+<a href="$SEALS_PAGE#$1">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="$SEALS_ASSETS/$1-dark.svg">
+    <img src="$SEALS_ASSETS/$1-light.svg" alt="$2" width="64" height="64">
+  </picture>
+</a>
+EOF
 }
 
 # Show the seals, small, under the notes of every release (.github/workflows/release-please.yml adds the file).
@@ -1423,20 +1417,10 @@ add_release_notes_seals() {
     if [[ -s "$file" ]]; then
         echo "" >> "$file"
     fi
-    cat >> "$file" << 'FOOTER_SEALS_EOF'
-<a href="https://github.com/jpawlowski/ha-integration-blueprint/blob/main/docs/blueprint/BUILT_ON.md#built-to-last">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jpawlowski/ha-integration-blueprint/main/docs/blueprint/assets/built-to-last-dark.svg">
-    <img src="https://raw.githubusercontent.com/jpawlowski/ha-integration-blueprint/main/docs/blueprint/assets/built-to-last-light.svg" alt="Built to last, HA Blueprint" width="64" height="64">
-  </picture>
-</a>
-<a href="https://github.com/jpawlowski/ha-integration-blueprint/blob/main/docs/blueprint/BUILT_ON.md#cared-for">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jpawlowski/ha-integration-blueprint/main/docs/blueprint/assets/cared-for-dark.svg">
-    <img src="https://raw.githubusercontent.com/jpawlowski/ha-integration-blueprint/main/docs/blueprint/assets/cared-for-light.svg" alt="Cared for by a person" width="64" height="64">
-  </picture>
-</a>
-FOOTER_SEALS_EOF
+    {
+        seal_html built-to-last "Built to last, HA Blueprint"
+        seal_html cared-for "Cared for by a person"
+    } >> "$file"
     print_success "Added the seals to the release notes footer"
 }
 
