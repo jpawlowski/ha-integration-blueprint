@@ -118,8 +118,7 @@ class HaClient:
     def uses_dev_token(self) -> bool:
         """Whether requests carry the token seeded into this checkout's config/.storage.
 
-        An instance that accepts it is this checkout's: the signing key lives in that
-        storage, which neither a URL nor a reported config directory can show.
+        Only an instance holding a copy of that storage accepts it.
         """
         return TOKEN_FILE.is_file() and self._token == TOKEN_FILE.read_text(encoding="utf-8").strip()
 

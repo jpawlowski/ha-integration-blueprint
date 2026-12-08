@@ -162,8 +162,8 @@ Without an id, the target is this integration's only entry. `delete`, `disable`,
 `script/ha --domain <domain> disable <entry_id>`.
 
 **`delete` and `subentries delete` run without further ado only against this checkout's development instance**, which
-they recognise by its development token, not by its URL: only the instance holding this checkout's `config/.storage`
-accepts that token. With any other token, such as `HA_TOKEN` for a real installation behind `HA_URL`, they are refused
+they recognise by two things, not by its URL: it was reached with this checkout's development token, and it reports the
+config directory the command runs against. Any other target, such as a real installation behind `HA_URL`, is refused
 unless `--real-instance` is passed. Nothing prompts, and nothing can be
 restored. `disable` is the reversible way to take an entry out.
 
