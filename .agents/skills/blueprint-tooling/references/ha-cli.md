@@ -2,7 +2,7 @@
 
 Reads and controls the Home Assistant instance started by `script/develop`. It exists so debugging does not depend on
 reading a log file and asking a human to click through the UI: entity states, config entry status, diagnostics, the
-error log, service actions, and config flows are all reachable directly.
+error log, service actions, config flows, and config entry management are all reachable directly.
 
 The debugging procedure that uses these commands is
 `haci-coordinator-debug`. This file is the command reference.
@@ -146,13 +146,34 @@ re-import Python.** After editing any `.py` file, restart:
 There is deliberately no `script/ha restart`: `script/develop` runs Home Assistant in the foreground with no
 supervisor, so a restart request would simply stop it.
 
-## Config, options, and reconfigure flows
+## Managing config entries and subentries
+
+```bash
+script/ha flow start                              # create an entry: see the flows below
+script/ha disable [<entry_id>]                    # unload it and keep its configuration
+script/ha enable [<entry_id>]
+script/ha delete [<entry_id>]                     # remove it with its devices and entities
+script/ha subentries list [<entry_id>]
+script/ha subentries delete <subentry_id> [--entry <entry_id>]
+```
+
+Without an id, the target is this integration's only entry. An entry of another integration is refused until
+`--domain` names it.
+
+**`delete` and `subentries delete` run without further ado only against this checkout's development instance**, which
+they recognise by the config directory the instance reports, not by its URL. Any other target, such as a real
+installation behind `HA_URL`, is refused unless `--real-instance` is passed. Nothing prompts, and nothing can be
+restored. `disable` is the reversible way to take an entry out.
+
+## Config, options, reconfigure, and subentry flows
 
 ```bash
 script/ha flow handlers                           # does this integration offer a config flow at all
 script/ha flow start                              # begin setup
 script/ha flow start --reconfigure                # reconfigure the existing entry
 script/ha flow options                            # open the options flow
+script/ha flow subentry [<type>] [--entry <id>]   # add a subentry
+script/ha flow subentry --reconfigure <subentry_id>
 script/ha flow show <flow_id>                     # current step of a running flow
 script/ha flow step <flow_id> key=value ...       # submit
 script/ha flow abort <flow_id>
@@ -167,7 +188,8 @@ Two behaviours worth knowing:
 - **Fields you do not pass fall back to the step's own defaults**, because Home Assistant validates a step against its
   whole schema and would otherwise reject every field you left out. Pass `--exact` to submit only what you typed.
   A required field with no default must still be given.
-- **A flow id is enough** — config flows and options flows live at different endpoints, and the right one is detected.
+- **A flow id is enough** — config, options, and subentry flows live at different endpoints, and the right one is
+  detected.
 
 Reauth and reconfigure finish by aborting with a reason ending in `_successful`; that counts as success and exits `0`.
 

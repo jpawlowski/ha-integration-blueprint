@@ -1,4 +1,4 @@
-"""Driving config, options, and reconfigure flows from the terminal.
+"""Driving config, options, reconfigure, and subentry flows from the terminal.
 
 A config flow is otherwise only reachable through the browser, which makes it
 the least testable part of an integration during development. These commands
@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Any
 
 from .client import HaError
 from .commands import parse_data, resolve_entry
+from .entries import resolve_own_entry, resolve_subentry
 from .output import emit_json, emit_pairs, emit_table
 
 if TYPE_CHECKING:
@@ -22,15 +23,16 @@ if TYPE_CHECKING:
 
 CONFIG_FLOW = "/api/config/config_entries/flow"
 OPTIONS_FLOW = "/api/config/config_entries/options/flow"
+SUBENTRY_FLOW = "/api/config/config_entries/subentries/flow"
 
 
 async def resolve_flow(client: HaClient, flow_id: str) -> tuple[str, dict[str, Any]]:
     """Return the endpoint family of a running flow, and its current step.
 
-    Config flows and options flows live under different URLs but their ids look
-    identical, so the family is discovered rather than demanded from the caller.
+    Config, options, and subentry flows live under different URLs but their ids
+    look identical, so the family is discovered rather than demanded from the caller.
     """
-    for base in (CONFIG_FLOW, OPTIONS_FLOW):
+    for base in (CONFIG_FLOW, OPTIONS_FLOW, SUBENTRY_FLOW):
         try:
             current = await client.rest("GET", f"{base}/{flow_id}")
         except HaError as err:
@@ -108,7 +110,11 @@ def render_step(result: dict[str, Any], args: argparse.Namespace) -> int:
         # An options flow finishes with the same result type, but carries no
         # entry — it updated one rather than creating it.
         entry = result.get("result") or {}
-        if entry.get("entry_id"):
+        # A subentry flow's handler is [entry_id, subentry_type], and its result
+        # names no id for what it created.
+        if isinstance(handler := result.get("handler"), list):
+            print(f"created subentry {result.get('title', '')} — list it with: script/ha subentries list {handler[0]}")
+        elif entry.get("entry_id"):
             print(f"created config entry {entry.get('title', '')} ({entry['entry_id']})")
         else:
             print(f"flow finished — config entry {result.get('handler', '')} updated")
@@ -175,6 +181,30 @@ async def cmd_flow_options(client: HaClient, args: argparse.Namespace) -> int:
         payload={"handler": entry["entry_id"]},
     )
     return render_step(result, args)
+
+
+async def cmd_flow_subentry(client: HaClient, args: argparse.Namespace) -> int:
+    """Start a flow that adds a subentry to a config entry, or reconfigures one."""
+    entry = await resolve_own_entry(client, args.domain, args.entry)
+    supported = sorted(entry.get("supported_subentry_types") or {})
+    subentry_type = args.subentry_type
+    payload: dict[str, Any] = {}
+    if args.reconfigure:
+        subentry = await resolve_subentry(client, entry, args.reconfigure)
+        if subentry_type and subentry_type != subentry["subentry_type"]:
+            raise HaError(f"subentry {args.reconfigure} is a {subentry['subentry_type']}, not a {subentry_type}")
+        subentry_type = subentry["subentry_type"]
+        payload["subentry_id"] = args.reconfigure
+
+    if not supported:
+        raise HaError(f"{entry['title']} offers no subentry types")
+    if subentry_type is None and len(supported) == 1:
+        subentry_type = supported[0]
+    if subentry_type not in supported:
+        raise HaError(f"pass one of the subentry types {entry['title']} offers: {', '.join(supported)}")
+
+    payload["handler"] = [entry["entry_id"], subentry_type]
+    return render_step(await client.rest("POST", SUBENTRY_FLOW, payload=payload), args)
 
 
 async def cmd_flow_show(client: HaClient, args: argparse.Namespace) -> int:

@@ -41,7 +41,7 @@ async def resolve_entry(client: HaClient, domain: str, entry_id: str | None) -> 
 
     entries = await our_entries(client, domain)
     if not entries:
-        raise HaError(f"{domain} has no config entry — add the integration in the UI first")
+        raise HaError(f"{domain} has no config entry — add one with `script/ha flow start`")
     if len(entries) > 1:
         listed = ", ".join(f"{entry['title']} ({entry['entry_id']})" for entry in entries)
         raise HaError(f"{domain} has several config entries, pass one explicitly: {listed}")
@@ -206,7 +206,7 @@ async def cmd_entries(client: HaClient, args: argparse.Namespace) -> int:
     emit_table(
         entries,
         ["entry_id", "title", "domain", "state", "reason", "source", "disabled_by"],
-        empty=f"{args.domain} has no config entry — add the integration in the UI first",
+        empty=f"{args.domain} has no config entry — add one with `script/ha flow start`",
     )
     return 0
 
