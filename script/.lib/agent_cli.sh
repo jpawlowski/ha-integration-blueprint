@@ -3,8 +3,8 @@
 # shellcheck disable=SC2034  # AGENT_NAME and AGENT_BIN are used by sourcing scripts
 #
 # Runs a one-shot prompt through whichever coding agent CLI is installed and signed in — Claude Code, Codex, GitHub
-# Copilot or OpenCode, all four of which the dev container installs. agent_prompt gives the agent no tools, so
-# everything it needs is in the prompt; agent_review starts it in a directory to read, and lets it run and write
+# Copilot or OpenCode, all four of which the dev container installs. agent_prompt expects no tool use, so
+# everything the agent needs is in the prompt; agent_review starts it in a directory to read, and lets it write
 # nothing.
 #
 # Variables read:
@@ -210,10 +210,11 @@ agent_resolve() {
 #
 # MODE "prompt" runs the CLI in an empty directory (Copilot, which would ask to trust it, with
 # --no-custom-instructions instead) and without tools, so it loads none of this repository's agent instructions or
-# session hooks. MODE "review" runs it in DIR with its agent instructions and lets it read, but run and write
-# nothing: no shell, since git and rg take options that write files or run commands, and for Claude Code none of the
-# project's settings or MCP servers, which would widen that. The caller writes the diff into a file in DIR, and
-# makes DIR no git checkout, so no session-start hook acts there. The directory each mode cds into also goes on
+# session hooks. MODE "review" runs it in DIR with its agent instructions to read, not to write: Claude Code and
+# Copilot get no shell, since git and rg take options that write files or run commands, and Claude Code none of the
+# project's settings or MCP servers, which would widen that. Codex reads through its shell, so its read-only sandbox
+# stops writes there, but not reads outside DIR, and its web search stays on, to check against current documentation.
+# The caller writes the diff into a file in DIR, and makes DIR no git checkout, so no session-start hook acts there. The directory each mode cds into also goes on
 # MISE_IGNORED_CONFIG_PATHS, since a CLI installed as a mise shim loads its working directory's configs first.
 # The CLI inherits PATH from _agent_path, so its own lookups (`#!/usr/bin/env node`) find nothing there either.
 #
@@ -224,8 +225,34 @@ _agent_codex_no_sandbox() {
     echo "Codex cannot start its read-only sandbox here (bubblewrap needs unprivileged user namespaces), so it could review nothing — pick another AGENT_CLI" >&2
 }
 
+# _agent_codex_mcp_enabled DIR ARGS...: print the names of the MCP servers Codex would start in DIR with ARGS.
+_agent_codex_mcp_enabled() {
+    local dir="$1" list
+    shift
+    list="$(cd "$dir" && _agent_bounded 30 "$AGENT_BIN" "$@" mcp list --json </dev/null)" || return 1
+    [[ -n "$list" ]] || return 1
+    jq -r 'if type == "array" then .[] | select(.enabled != false) | .name else error("not a list") end' <<<"$list"
+}
+
+# _agent_codex_no_mcp DIR: set the caller's codex_off to the options that leave Codex no MCP server, or fail.
+# MCP servers run outside Codex's sandbox, and `exec` calls a tool that declares itself read-only without asking, so
+# `--sandbox read-only` does not hold them.
+_agent_codex_no_mcp() {
+    local names name
+    codex_off=(--disable apps --disable plugins)
+    names="$(_agent_codex_mcp_enabled "$1" "${codex_off[@]}")" || return 1
+    while read -r name; do
+        [[ -n "$name" ]] || continue
+        # Anything else would change what the dotted -c path below addresses.
+        [[ "$name" =~ ^[A-Za-z0-9_-]+$ ]] || return 1
+        codex_off+=(-c "mcp_servers.$name.enabled=false")
+    done <<<"$names"
+    names="$(_agent_codex_mcp_enabled "$1" "${codex_off[@]}")" || return 1
+    [[ -z "$names" ]]
+}
+
 _agent_run() {
-    local mode="$1" dir="$2" prompt_file work answer path status=0
+    local mode="$1" dir="$2" prompt_file work answer path status=0 codex_off=()
     path="$(_agent_path)"
     local -x PATH="$path"
     prompt_file="$(cd "$(dirname "$3")" && pwd)/$(basename "$3")"
@@ -258,7 +285,12 @@ _agent_run() {
             rm -rf "$work"
             return 1
         fi
-        (cd "$dir" && "$AGENT_BIN" exec --sandbox read-only --skip-git-repo-check "$@" \
+        if ! _agent_codex_no_mcp "$dir"; then
+            echo "Could not switch off Codex's MCP servers (see \`codex mcp list\`), so nothing was sent — pick another AGENT_CLI" >&2
+            rm -rf "$work"
+            return 1
+        fi
+        (cd "$dir" && "$AGENT_BIN" exec --sandbox read-only --skip-git-repo-check "${codex_off[@]}" "$@" \
             --output-last-message "$answer" -) <"$prompt_file" >/dev/null 2>"$work/log" || status=$?
         cat "$work/log" >&2
         # Codex's Linux sandbox needs unprivileged user namespaces; without them every file read fails, and the
