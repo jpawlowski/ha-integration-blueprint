@@ -18,7 +18,8 @@ tests whether a port is taken, and no inline comment closes the alert. Ask the d
 
 A new workflow comments on each template sync pull request which of these steps are still open. It reaches a repository
 through the sync only with `TEMPLATE_SYNC_TARGET_PAT`; without one, copy it from the blueprint. It follows the sync
-workflow by name, so keep that name, or change it in both. `template-sync.yml` needs no change.
+workflow by name, and finds its pull request by the label `template-sync` and the branch prefix `chore/template_sync`,
+so keep all three, or change them in both. `template-sync.yml` needs no change.
 
 ## `readme-seals` — 2026-12-08
 

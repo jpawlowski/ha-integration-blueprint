@@ -81,8 +81,8 @@ jobs:
       - name: Run the checks
         id: check
         run: |
-          if [[ ! -x script/manual-steps ]]; then
-            echo "The sync branch has no script/manual-steps"
+          if [[ ! -x script/manual-steps || -f initialize.sh ]]; then
+            echo "Nothing to check: no script/manual-steps, or the repository is not initialised"
             exit 0
           fi
           script/manual-steps --ci --ids > "${RUNNER_TEMP}/steps.txt"

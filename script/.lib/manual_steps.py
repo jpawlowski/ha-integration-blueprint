@@ -23,7 +23,8 @@ STEPS_FILE = Path(".agents/skills/blueprint-update/references/manual-steps.md")
 STATE_FILE = Path(".agents/blueprint-update.json")
 TIMEOUT = 120
 
-HEADING = re.compile(r"^## `([a-z0-9-]+)`", re.MULTILINE)
+HEADING = re.compile(r"^## (.*)$", re.MULTILINE)
+STEP_ID = re.compile(r"`([a-z0-9-]+)`")
 CHECK = re.compile(r"^\*\*Check:\*\* `(.+)`[ \t]*$", re.MULTILINE)
 NEEDS_MORE_THAN_A_CHECKOUT = re.compile(r"(?<![\w./-])gh\s|script/(?:markdown|lint|type-check|test)")
 RUNNER_VARIABLES = re.compile(r"^(?:ACTIONS_|GH_|GITHUB_|RUNNER_)")
@@ -35,10 +36,13 @@ def steps(text: str) -> list[tuple[str, str]]:
     found = []
     for index, heading in enumerate(headings):
         end = headings[index + 1].start() if index + 1 < len(headings) else len(text)
+        step = STEP_ID.match(heading.group(1))
+        if step is None:
+            raise SystemExit(f"{STEPS_FILE}: no step id in the heading: {heading.group(1)}")
         check = CHECK.search(text, heading.end(), end)
         if check is None:
-            raise SystemExit(f"{STEPS_FILE}: step {heading.group(1)} has no check")
-        found.append((heading.group(1), check.group(1)))
+            raise SystemExit(f"{STEPS_FILE}: step {step.group(1)} has no check")
+        found.append((step.group(1), check.group(1)))
     return found
 
 
@@ -79,7 +83,9 @@ def main(argv: list[str]) -> int:
     declined = skipped()
     opened: list[str] = []
     unchecked: list[str] = []
-    for step, check in steps(STEPS_FILE.read_text(encoding="utf-8")):
+    # A repository that switched the blueprint-update skill off has no list.
+    listed = STEPS_FILE.read_text(encoding="utf-8") if STEPS_FILE.is_file() else ""
+    for step, check in steps(listed):
         if step in declined:
             continue
         result = None if ci and NEEDS_MORE_THAN_A_CHECKOUT.search(check) else passes(check, env)
