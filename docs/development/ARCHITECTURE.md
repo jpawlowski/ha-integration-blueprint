@@ -190,7 +190,7 @@ Platform entities inherit from both:
          │
          ▼
 ┌─────────────────┐
-│   Coordinator   │ ← Fetches data from API every 5 min
+│   Coordinator   │ ← Fetches data from API every hour
 └────────┬────────┘
          │
          ▼
