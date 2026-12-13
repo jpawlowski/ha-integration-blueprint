@@ -73,8 +73,8 @@ if [[ "$VENV_IS_EXTERNAL" == "true" ]]; then
     # DevContainer: Create symlink from workspace to external venv
     log_step "Creating workspace symlink for IDE type checking"
     mkdir -p .local
-    # .local/ha-venv → /home/vscode/ha-venv (absolute path - simpler and more reliable)
     ha_envs_set_aside_host_root .local/ha-venv
+    # .local/ha-venv → /home/vscode/ha-venv (absolute path - simpler and more reliable)
     if [[ -d .local/ha-venv && ! -L .local/ha-venv ]]; then
         log_warning "Skipping .local/ha-venv: directory already exists (not a symlink)"
     else

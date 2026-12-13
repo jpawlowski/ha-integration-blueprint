@@ -825,6 +825,18 @@ def test_a_host_venv_root_in_the_workspace_is_moved_aside_in_the_container(workd
 
 
 @pytest.mark.unit
+def test_a_second_host_venv_root_in_the_same_second_is_not_moved_into_the_first(workdir: Path) -> None:
+    """Moving onto a name already taken would nest the second root inside the first."""
+    script = "for n in 1 2 3; do mkdir -p .local/ha-venv/versions/$n; ha_envs_set_aside_host_root .local/ha-venv; done"
+
+    result = _bash(workdir, script)
+
+    assert result.returncode == 0, result.stderr
+    asides = sorted((workdir / ".local").glob("ha-venv.host-*"))
+    assert [sorted(p.name for p in (aside / "versions").iterdir()) for aside in asides] == [["1"], ["2"], ["3"]]
+
+
+@pytest.mark.unit
 def test_an_empty_directory_in_place_of_the_link_is_removed(workdir: Path) -> None:
     """Nothing in it to keep, so the link can take its place without a warning."""
     link = workdir / ".local" / "ha-venv"
