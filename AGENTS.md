@@ -171,10 +171,11 @@ Full "do not use → use instead" table: `haci-modern-apis` (`references/device-
 **Package organization — do not create packages outside this list:**
 
 - `api/` — API client and exceptions (absent when the integration fetches nothing)
-- `coordinator/` — data update coordinator
+- `coordinator/` — data update coordinator; with several sources, one adapter each in `coordinator/sources/`
 - `config_flow_handler/` — config flow, options, `validators/`, `schemas/`
 - `entity/` — base entity classes
 - `entity_utils/` — entity helpers (device info, state formatting)
+- `logic/` — data model and computation, without `homeassistant` (only when the integration computes)
 - `<platform>/` — entity platforms (sensor, switch, …), one entity class per file
 - `service_actions/` — service action implementations
 - `utils/` — integration-wide utilities

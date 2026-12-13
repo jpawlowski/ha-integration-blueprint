@@ -49,6 +49,11 @@ custom_components/ha_integration_domain/
 [`AGENTS.md`](../../AGENTS.md) but do not exist until something needs them — an entity helper
 used by three or more entity classes, or an integration-wide utility.
 
+Two more appear only for integrations that need them: `logic/`, for a data model and computation that need no Home
+Assistant, and `coordinator/sources/`, for one adapter per source once the integration reads the same data from two
+or more sources. Both are designed so that code can leave the integration later without being restructured first:
+see [Moving code into a library](#moving-code-into-a-library).
+
 ## Core Components
 
 ### Data Update Coordinator
@@ -86,7 +91,27 @@ Handles all communication with external APIs or devices. Implements:
 - Authentication handling
 - Error translation to custom exceptions
 
+It imports nothing from `homeassistant` — `script/architecture-check` rejects it — so the package is already the
+shape of the PyPI library Home Assistant Core requires for all communication with devices and services.
+
 **Key class:** `IntegrationBlueprintApiClient`
+
+### Logic
+
+**Directory:** `logic/` (only when the integration computes something)
+
+The data model the coordinator hands to the entities, and every computation on it. No `homeassistant` import and no
+I/O, so it is tested without a running instance and can be shared with another integration as a library. The
+coordinator and the service actions call it; entities read its results through `coordinator.data`.
+
+### Sources
+
+**Directory:** `coordinator/sources/` (only with two or more sources)
+
+When the same data comes from interchangeable sources, each raw client lives in `api/<source>/`, and one adapter per
+source translates it into the `logic/` model behind a `Protocol` in `coordinator/sources/base.py`. The coordinator
+calls only the protocol. A config entry uses exactly one source, chosen in the first step of the config flow. A source
+that is another integration — its action or its entities — is an adapter without a client.
 
 ### Config Flow
 
@@ -214,6 +239,14 @@ To add new functionality:
 1. Create service action handler in `service_actions/<service_name>.py`
 2. Define service action in `services.yaml` (legacy filename) with schema
 3. Register service action in `__init__.py:async_setup()` (NOT `async_setup_entry`)
+
+### Moving code into a library
+
+Nothing here has to be a separate package from the start. When it should be — Home Assistant Core accepts only
+integrations whose device and service communication is a PyPI library, and two integrations may want the same
+computation — `api/` and `logic/` move out as they are: neither imports Home Assistant, and `logic/` classes carry no
+class prefix to rename. The integration then lists the library in `manifest.json` → `requirements` and imports it in
+place of the package.
 
 ### Modifying Data Structure
 

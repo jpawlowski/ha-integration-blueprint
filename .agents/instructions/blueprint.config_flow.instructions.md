@@ -39,6 +39,10 @@ config_flow_handler/
   creates `options_flow.py` and `schemas/options.py` with its first real option.
 - Its `data` and `data_description` strings go into `translations/en.json` only
   (`haci-translations`).
+- With several sources ([`blueprint.coordinator`](blueprint.coordinator.instructions.md#several-sources)), the `user`
+  step chooses one, and the next step is that source's: its fields in `schemas/<source>.py`, its connection check in
+  `validators/<source>.py`. The choice is stored in `entry.data`; one entry has one source, and a second source is a
+  second entry.
 
 ## Unique IDs
 

@@ -7,6 +7,7 @@ importing the integration or requiring Home Assistant to start:
 - EntityDescription constructors and subclasses do not set ``name=`` or ``icon=`` directly.
 - The integration does not ship frozen device automation platform files.
 - DeviceRegistry instances use entry-scoped device lookups instead of ``async_get_device()``.
+- The ``api/`` and ``logic/`` packages import nothing from ``homeassistant``, so they can become a library unchanged.
 
 The checker deliberately does not claim to prove arbitrary dynamic code. Import aliases, local
 subclasses, direct aliases, and literal ``**{...}`` metadata are resolved; factories and values
@@ -30,6 +31,7 @@ BANNED_FILENAMES = {
 DESCRIPTION_SUFFIX = "EntityDescription"
 DESCRIPTION_METADATA_FIELDS = {"icon", "name"}
 DEVICE_REGISTRY_MODULE = "homeassistant.helpers.device_registry"
+HOME_ASSISTANT_FREE_PACKAGES = ("api", "logic")
 
 
 @dataclass(frozen=True, slots=True)
@@ -402,6 +404,33 @@ def check_unscoped_device_lookup(tree: ast.Module, file: Path, symbols: SourceSy
     return findings
 
 
+def check_home_assistant_free(tree: ast.Module, file: Path) -> list[Finding]:
+    """Flag a ``homeassistant`` import in a package that must stay movable into a library."""
+    parts = file.parts
+    if len(parts) < 4 or parts[0] != "custom_components" or parts[2] not in HOME_ASSISTANT_FREE_PACKAGES:
+        return []
+    package = parts[2]
+    findings: list[Finding] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            modules = [alias.name for alias in node.names]
+        elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+            modules = [node.module]
+        else:
+            continue
+        findings.extend(
+            Finding(
+                str(file),
+                node.lineno,
+                f"`{package}/` imports `{module}` — it must not depend on Home Assistant; what needs `hass` belongs in "
+                "the coordinator",
+            )
+            for module in modules
+            if module == "homeassistant" or module.startswith("homeassistant.")
+        )
+    return findings
+
+
 def check_file(file: Path) -> list[Finding]:
     """Run every AST-based check against one source file."""
     if not file.is_file():
@@ -415,6 +444,7 @@ def check_file(file: Path) -> list[Finding]:
     return [
         *check_entity_description_metadata(tree, file, symbols),
         *check_unscoped_device_lookup(tree, file, symbols),
+        *check_home_assistant_free(tree, file),
     ]
 
 

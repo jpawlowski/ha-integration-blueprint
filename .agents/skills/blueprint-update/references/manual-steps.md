@@ -4,6 +4,20 @@ What an integration repository has to do by hand because template sync cannot do
 for the `skipped` list in `.agents/blueprint-update.json`, the date it entered the blueprint, and a check that passes
 once it is done. Run the check from the repository root.
 
+## `logic-and-sources-layout` — 2026-12-13
+
+**Check:** `grep -qs '^- .logic/. ' AGENTS.md && grep -qs 'coordinator/sources/' AGENTS.md && script/architecture-check >/dev/null`
+
+The package list gained `logic/`, for a data model and computation without Home Assistant, and `coordinator/sources/`,
+for one adapter per source in an integration with several. Both are optional, and `api/` and `logic/` must now import
+nothing from `homeassistant`, which `script/architecture-check` enforces. `AGENTS.md` is not synced:
+
+1. In _Integration Structure_, add the `logic/` line and the `coordinator/sources/` note from the blueprint's
+   `AGENTS.md`. Keep the file within 32 KiB (`agents-md-codex-limit`).
+2. Run `script/architecture-check`. A client in `api/` that imports Home Assistant moves that code into the
+   coordinator; computation found in `coordinator/` or `utils/` that needs no Home Assistant can move to `logic/` now
+   or later.
+
 ## `readme-marketplace-page` — 2026-12-13
 
 **Check:** `awk 'NF { print; exit }' README.md | grep -q 'ha-marketplace:exclude-start'`
