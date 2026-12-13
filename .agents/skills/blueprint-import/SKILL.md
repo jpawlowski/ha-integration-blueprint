@@ -151,7 +151,8 @@ later instead. Commit separately from phase 5.
 ## Phase 5 — Restructure into the blueprint layout
 
 Only now move code into `api/`, `coordinator/`, `entity/`, `config_flow_handler/`, `<platform>/`, `service_actions/`,
-`utils/` and, where the integration computes, `logic/`, as described in `docs/development/ARCHITECTURE.md` and the "Integration Structure" section of
+`utils/` and, where the integration computes, `logic/`, as described in `docs/development/ARCHITECTURE.md` and the
+"Integration Structure" section of
 [`AGENTS.md`](../../../AGENTS.md).
 
 This is file movement and import rewriting, not redesign. Three things to be deliberate about:

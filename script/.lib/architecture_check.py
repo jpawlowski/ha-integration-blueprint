@@ -417,7 +417,8 @@ def check_home_assistant_free(tree: ast.Module, file: Path) -> list[Finding]:
         if isinstance(node, ast.Import):
             modules = [alias.name for alias in node.names]
         elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
-            modules = [node.module]
+            parent = node.module == own.rpartition(".")[0]
+            modules = [f"{node.module}.{alias.name}" for alias in node.names] if parent else [node.module]
         else:
             continue
         for module in modules:

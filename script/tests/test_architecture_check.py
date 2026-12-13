@@ -269,6 +269,7 @@ def test_a_rejected_icon_names_fallback_icon(tmp_path: Path) -> None:
         ("api/provider/client.py", "def f():\n    from homeassistant.helpers import aiohttp_client\n"),
         ("logic/periods.py", "from custom_components.example.const import DOMAIN\n"),
         ("api/client.py", "import custom_components.example.coordinator\n"),
+        ("logic/periods.py", "from custom_components.example import const\n"),
     ],
 )
 def test_detects_home_assistant_in_a_library_package(tmp_path: Path, filename: str, source: str) -> None:
@@ -285,6 +286,7 @@ def test_detects_home_assistant_in_a_library_package(tmp_path: Path, filename: s
     [
         ("api/client.py", "import aiohttp\nfrom .exceptions import ClientError\n"),
         ("api/provider/client.py", "from custom_components.example.api.exceptions import ClientError\n"),
+        ("api/provider/client.py", "from custom_components.example import api\n"),
         ("coordinator/base.py", "from homeassistant.core import HomeAssistant\n"),
         ("coordinator/sources/other_integration.py", "from homeassistant.core import HomeAssistant\n"),
         ("api.py", "from homeassistant.core import HomeAssistant\n"),

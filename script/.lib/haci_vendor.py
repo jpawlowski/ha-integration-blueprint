@@ -4,9 +4,9 @@ Copy the rules of the pinned haci skills into path-scoped instructions files.
 A haci skill keeps its rules in ``references/rules.md``. A plugin cannot ship path-scoped rules, so this writes each one
 to ``.agents/instructions/haci.<topic>.instructions.md`` with the patterns from ``TOPICS`` — they are this repository's
 layout, not the skill's — and the marketplace tag ``.claude/settings.json`` pins. The patterns also match the flat
-modules an imported integration keeps until it is restructured. A major tag such as ``v1`` is resolved to the release it points at,
-which the files are copied from and their marker names. Copilot, VS Code and Claude Code then load the rules whenever
-an agent opens a matching file, with or without the skill.
+modules an imported integration keeps until it is restructured. A major tag such as ``v1`` is resolved to the release
+it points at, which the files are copied from and their marker names. Copilot, VS Code and Claude Code then load the
+rules whenever an agent opens a matching file, with or without the skill.
 
 The tag is read from the settings and nowhere else; the run stops when the Copilot, Codex or OpenCode settings pin
 another one.
