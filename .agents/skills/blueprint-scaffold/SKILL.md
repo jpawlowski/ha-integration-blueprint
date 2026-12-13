@@ -99,8 +99,9 @@ above it exists.
    Translate API exceptions into `ConfigEntryAuthFailed`, `UpdateFailed` or — when the failure will never resolve by
    itself, such as a closed account — `ConfigEntryError`, there and only there
    (`haci-coordinator-debug`). If the values are produced rather than fetched, this
-   is where the computation lives, driven by a state listener or a timer instead of a poll — and a coordinator that
-   would only re-run a local calculation on a timer should be replaced by the listener outright. The polling interval
+   is where the computation lives. Set `update_interval=None` and recompute when an input changes — a state listener,
+   or a time listener for values that depend on the clock — handing the result over with `async_set_updated_data()`;
+   a polling interval would re-run the calculation whether or not anything changed. The polling interval
    is a constant, never a config field ([`blueprint.config_flow`](../../instructions/blueprint.config_flow.instructions.md)).
 3. **`data.py` / `const.py`** — the runtime data container and the constants the platforms share.
 
