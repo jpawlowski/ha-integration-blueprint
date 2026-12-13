@@ -768,45 +768,84 @@ def test_install_falls_back_to_the_pinned_fixtures_on_the_same_or_a_newer_releas
     assert f"homeassistant=={version}" in (workdir / "uv.calls").read_text(encoding="utf-8")
 
 
-@pytest.mark.unit
-def test_a_venv_root_linked_into_an_environment_that_is_gone_is_dropped(workdir: Path) -> None:
-    """A checkout bootstrapped in the dev container leaves that link behind, and `mkdir -p` cannot get past it."""
-    root = _root(workdir)
-    root.parent.mkdir(parents=True)
-    root.symlink_to("/home/vscode/ha-venv")
-
-    result = _bash(workdir, 'ha_envs_drop_dead_root; mkdir -p "$(ha_venv_preferred_path)"')
-
-    assert result.returncode == 0, result.stderr
-    assert root.is_dir() and not root.is_symlink()
-    assert "/home/vscode/ha-venv" in result.stdout
+def _host_root(workdir: Path) -> Path:
+    return workdir / ".local" / "ha-venv-host"
 
 
 @pytest.mark.unit
-def test_a_venv_root_whose_target_exists_is_left_alone(workdir: Path) -> None:
-    """In the dev container that link is the intended result, so only a target that is gone makes it wrong."""
-    target = workdir / "elsewhere" / "ha-venv"
-    target.mkdir(parents=True)
-    root = _root(workdir)
-    root.parent.mkdir(parents=True)
-    root.symlink_to(target)
-
-    result = _bash(workdir, "ha_envs_drop_dead_root")
+def test_a_local_checkout_keeps_its_environments_where_the_dev_container_does_not_look(workdir: Path) -> None:
+    """The dev container points .local/ha-venv at its volume, so the host's root must sit under another name."""
+    result = _bash(workdir, "ha_envs_link_host_root")
 
     assert result.returncode == 0, result.stderr
-    assert root.is_symlink() and root.readlink() == target
+    assert _root(workdir).readlink() == Path("ha-venv-host")
+    assert _host_root(workdir).is_dir()
 
 
 @pytest.mark.unit
-def test_a_venv_root_that_is_a_directory_is_left_alone(workdir: Path) -> None:
-    """The ordinary case: the root holds the environments, and dropping it would delete every one of them."""
-    root = _root(workdir)
-    (root / "versions" / "2026.11.2").mkdir(parents=True)
+def test_the_link_back_from_the_dev_container_is_repointed_without_a_rebuild(workdir: Path) -> None:
+    """Switching back moves nothing: the host's root was never touched, only the link pointed at the volume."""
+    assert _bash(workdir, "ha_envs_link_host_root; ha_envs_refresh minimum; ha_envs_use minimum").returncode == 0
+    _root(workdir).unlink()
+    _root(workdir).symlink_to("/home/vscode/ha-venv")
 
-    result = _bash(workdir, "ha_envs_drop_dead_root")
+    result = _bash(workdir, "resolve_venv_path")
 
     assert result.returncode == 0, result.stderr
-    assert (root / "versions" / "2026.11.2").is_dir()
+    assert _root(workdir).readlink() == Path("ha-venv-host")
+    assert (_host_root(workdir) / "versions" / "2026.11.2" / "installs").read_text(encoding="utf-8") == "2026.11.2\n"
+
+
+@pytest.mark.unit
+def test_a_root_an_older_bootstrap_kept_at_the_link_is_taken_over(workdir: Path) -> None:
+    """Moved once, not rebuilt: the venvs inside name .local/ha-venv, which leads to them again through the link."""
+    (_root(workdir) / "versions" / "2026.11.2").mkdir(parents=True)
+
+    result = _bash(workdir, "ha_envs_link_host_root")
+
+    assert result.returncode == 0, result.stderr
+    assert _root(workdir).is_symlink()
+    assert (_root(workdir) / "versions" / "2026.11.2").is_dir()
+
+
+@pytest.mark.unit
+def test_a_root_the_dev_container_set_aside_is_taken_back(workdir: Path) -> None:
+    """The container moved an older host root aside; the host's next bootstrap needs no hand to move it back."""
+    (workdir / ".local" / "ha-venv.host-20261213-120000" / "versions" / "2026.11.2").mkdir(parents=True)
+    _root(workdir).symlink_to("/home/vscode/ha-venv")
+
+    result = _bash(workdir, "ha_envs_link_host_root")
+
+    assert result.returncode == 0, result.stderr
+    assert list((workdir / ".local").glob("ha-venv.host-*")) == []
+    assert (_host_root(workdir) / "versions" / "2026.11.2").is_dir()
+
+
+@pytest.mark.unit
+def test_a_root_at_the_link_beside_an_existing_host_root_is_set_aside(workdir: Path) -> None:
+    """Two roots for one checkout: .local/ha-venv-host wins, the other is kept under a free name."""
+    (_host_root(workdir) / "versions" / "2026.11.2").mkdir(parents=True)
+    (_root(workdir) / "versions" / "2026.12.0").mkdir(parents=True)
+
+    result = _bash(workdir, "ha_envs_link_host_root")
+
+    assert result.returncode == 0, result.stderr
+    assert (_root(workdir) / "versions" / "2026.11.2").is_dir()
+    [aside] = (workdir / ".local").glob("ha-venv.host-*")
+    assert (aside / "versions" / "2026.12.0").is_dir()
+
+
+@pytest.mark.unit
+def test_a_directory_at_the_link_that_is_no_root_stays_on_the_host(workdir: Path) -> None:
+    """Someone put it there on purpose; bootstrap warns and leaves the link out."""
+    (_root(workdir) / "notes.txt").parent.mkdir(parents=True)
+    (_root(workdir) / "notes.txt").write_text("mine\n", encoding="utf-8")
+
+    result = _bash(workdir, "ha_envs_link_host_root")
+
+    assert result.returncode == 0, result.stderr
+    assert (_root(workdir) / "notes.txt").is_file()
+    assert "Skipping" in result.stdout + result.stderr
 
 
 @pytest.mark.unit
