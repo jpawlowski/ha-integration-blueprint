@@ -49,6 +49,11 @@ custom_components/ha_integration_domain/
 [`AGENTS.md`](../../AGENTS.md) but do not exist until something needs them — an entity helper
 used by three or more entity classes, or an integration-wide utility.
 
+Two more appear only for integrations that need them: `logic/`, for a data model and computation that need no Home
+Assistant, and `coordinator/sources/`, for one adapter per source once the integration reads the same data from two
+or more sources. Both are designed so that code can leave the integration later without being restructured first:
+see [Moving code into a library](#moving-code-into-a-library).
+
 ## Core Components
 
 ### Data Update Coordinator
@@ -75,6 +80,19 @@ The coordinator is a package rather than a single file so that transform helpers
 push listener can be added as separate modules once they are needed — each staying under the
 200–400 line guideline and testable on its own.
 
+### Computed values
+
+An integration that derives its values from other entities' states or from the clock has no `api/`, but it keeps the
+coordinator: entities still read `coordinator.data`, and nothing else changes for them. The coordinator is created
+with `update_interval=None`, and its `_async_update_data` computes the first value, which
+`async_config_entry_first_refresh()` needs at setup. From then on a state-change listener
+(`async_track_state_change_event`) or a time listener (`async_track_point_in_utc_time`, `async_track_time_change`) —
+registered through `entry.async_on_unload()` so it goes away with the entry — calls the computation in `logic/` and
+passes the result to `async_set_updated_data()`.
+
+Polling instead would recompute on a timer whether or not an input changed, and replacing the coordinator with the
+listener alone would leave every entity reaching for its own copy of the inputs.
+
 ### API Client
 
 **Directory:** `api/`
@@ -86,7 +104,27 @@ Handles all communication with external APIs or devices. Implements:
 - Authentication handling
 - Error translation to custom exceptions
 
+It imports nothing from `homeassistant` or the rest of the integration, so it can become a library unchanged
+([Moving code into a library](#moving-code-into-a-library)).
+
 **Key class:** `IntegrationBlueprintApiClient`
+
+### Logic
+
+**Directory:** `logic/` (only when the integration computes something)
+
+The data model the coordinator hands to the entities, and every computation on it. No `homeassistant` import and no
+I/O, so it is tested without a running instance and can be shared with another integration as a library. The
+coordinator and the service actions call it; entities read its results through `coordinator.data`.
+
+### Sources
+
+**Directory:** `coordinator/sources/` (only with two or more sources)
+
+When the same data comes from interchangeable sources, one adapter per source translates it into the `logic/` model
+behind a single interface, so the coordinator and the entities never learn which source an entry uses. The adapters
+sit beside the coordinator rather than in `api/` because they may need `hass`; the clients may not. The shape is in
+[`blueprint.coordinator`](../../.agents/instructions/blueprint.coordinator.instructions.md#several-sources).
 
 ### Config Flow
 
@@ -154,7 +192,7 @@ Platform entities inherit from both:
          │
          ▼
 ┌─────────────────┐
-│   Coordinator   │ ← Fetches data from API every 5 min
+│   Coordinator   │ ← Fetches data from API every hour
 └────────┬────────┘
          │
          ▼
@@ -214,6 +252,14 @@ To add new functionality:
 1. Create service action handler in `service_actions/<service_name>.py`
 2. Define service action in `services.yaml` (legacy filename) with schema
 3. Register service action in `__init__.py:async_setup()` (NOT `async_setup_entry`)
+
+### Moving code into a library
+
+Nothing here has to be a separate package from the start. When it should be — Home Assistant Core accepts only
+integrations whose device and service communication is a PyPI library, and two integrations may want the same
+computation — `api/` and `logic/` move out as they are: neither imports Home Assistant, and `logic/` classes carry no
+class prefix to rename. The integration then lists the library in `manifest.json` → `requirements` and imports it in
+place of the package.
 
 ### Modifying Data Structure
 
