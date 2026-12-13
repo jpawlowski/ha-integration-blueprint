@@ -416,6 +416,8 @@ def check_home_assistant_free(tree: ast.Module, file: Path) -> list[Finding]:
     findings: list[Finding] = []
     for node in ast.walk(tree):
         if isinstance(node, ast.ImportFrom) and node.level > above_package:
+            if node.level == above_package + 1 and not node.module and {a.name for a in node.names} == {package}:
+                continue
             modules = ["." * node.level + (node.module or "")]
         elif isinstance(node, ast.Import):
             modules = [alias.name for alias in node.names]

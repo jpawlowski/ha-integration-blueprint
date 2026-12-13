@@ -290,6 +290,7 @@ def test_detects_home_assistant_in_a_library_package(tmp_path: Path, filename: s
         ("api/provider/client.py", "from custom_components.example.api.exceptions import ClientError\n"),
         ("api/provider/client.py", "from custom_components.example import api\n"),
         ("api/provider/client.py", "from ..exceptions import ClientError\n"),
+        ("api/provider/client.py", "from ... import api\n"),
         ("coordinator/base.py", "from homeassistant.core import HomeAssistant\n"),
         ("coordinator/sources/other_integration.py", "from homeassistant.core import HomeAssistant\n"),
         ("api.py", "from homeassistant.core import HomeAssistant\n"),
