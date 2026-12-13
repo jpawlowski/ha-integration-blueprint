@@ -295,6 +295,21 @@ ha_envs_drop_dead_root() {
     rm -f "$root"
 }
 
+# ha_envs_set_aside_host_root LINK — in the dev container, LINK is to point at the venv root in $HOME. A venv root a
+# host bootstrap left there instead holds environments for the host's OS: move it aside, never delete it.
+ha_envs_set_aside_host_root() {
+    local link="$1" aside
+    [[ -d $link && ! -L $link ]] || return 0
+    if [[ -d $link/versions || -d $link/slots || -f $link/pyvenv.cfg ]]; then
+        aside="$link.host-$(date +%Y%m%d-%H%M%S)"
+        mv "$link" "$aside"
+        log_warning "Moved the host's environments from $link to $aside — they do not run here"
+        log_info "Back on the host: rm $link && mv $aside $link — or delete it once the host no longer needs it"
+    else
+        rmdir "$link" 2>/dev/null || true
+    fi
+}
+
 # Clear a venv root that still holds the single venv of the old layout; the slots are rebuilt from scratch.
 ha_envs_migrate() {
     local root
