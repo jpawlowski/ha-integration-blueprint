@@ -809,6 +809,59 @@ def test_a_venv_root_that_is_a_directory_is_left_alone(workdir: Path) -> None:
     assert (root / "versions" / "2026.11.2").is_dir()
 
 
+@pytest.mark.unit
+def test_a_host_venv_root_in_the_workspace_is_moved_aside_in_the_container(workdir: Path) -> None:
+    """A host-first checkout keeps its environments, but the container no longer runs the host's interpreter."""
+    link = workdir / ".local" / "ha-venv"
+    (link / "versions" / "2026.11.2").mkdir(parents=True)
+
+    result = _bash(workdir, "ha_envs_set_aside_host_root .local/ha-venv")
+
+    assert result.returncode == 0, result.stderr
+    assert not link.exists()
+    [aside] = (workdir / ".local").glob("ha-venv.host-*")
+    assert (aside / "versions" / "2026.11.2").is_dir()
+    assert aside.name in result.stdout
+
+
+@pytest.mark.unit
+def test_a_second_host_venv_root_in_the_same_second_is_not_moved_into_the_first(workdir: Path) -> None:
+    """Moving onto a name already taken would nest the second root inside the first."""
+    script = "for n in 1 2 3; do mkdir -p .local/ha-venv/versions/$n; ha_envs_set_aside_host_root .local/ha-venv; done"
+
+    result = _bash(workdir, script)
+
+    assert result.returncode == 0, result.stderr
+    asides = sorted((workdir / ".local").glob("ha-venv.host-*"))
+    assert [sorted(p.name for p in (aside / "versions").iterdir()) for aside in asides] == [["1"], ["2"], ["3"]]
+
+
+@pytest.mark.unit
+def test_an_empty_directory_in_place_of_the_link_is_removed(workdir: Path) -> None:
+    """Nothing in it to keep, so the link can take its place without a warning."""
+    link = workdir / ".local" / "ha-venv"
+    link.mkdir(parents=True)
+
+    result = _bash(workdir, "ha_envs_set_aside_host_root .local/ha-venv")
+
+    assert result.returncode == 0, result.stderr
+    assert not link.exists()
+    assert list((workdir / ".local").glob("ha-venv.host-*")) == []
+
+
+@pytest.mark.unit
+def test_a_directory_that_is_no_venv_root_is_left_where_it_is(workdir: Path) -> None:
+    """Someone put it there on purpose; bootstrap only warns and skips the link."""
+    link = workdir / ".local" / "ha-venv"
+    link.mkdir(parents=True)
+    (link / "notes.txt").write_text("mine\n", encoding="utf-8")
+
+    result = _bash(workdir, "ha_envs_set_aside_host_root .local/ha-venv")
+
+    assert result.returncode == 0, result.stderr
+    assert (link / "notes.txt").is_file()
+
+
 def _require_minimum(workdir: Path, slot: str, installed: str, minimum: str) -> subprocess.CompletedProcess[str]:
     """Run ha_envs_require_minimum with installed in the active slot and minimum in hacs.json."""
     stubs = {f"STUB_{slot.upper()}": installed}
