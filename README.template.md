@@ -1,4 +1,26 @@
+<!-- ha-marketplace:exclude-start -->
+
 # Integration Blueprint
+
+[![GitHub Release][releases-shield]][releases]
+[![GitHub Activity][commits-shield]][commits]
+[![License][license-shield]](LICENSE)
+
+![Project Maintenance][maintenance-shield]
+[![Checks][checks-shield]][checks]
+
+<!--
+Uncomment and customize these badges if you want to use them:
+
+[![BuyMeCoffee][buymecoffeebadge]][buymecoffee]
+[![Discord][discord-shield]][discord]
+-->
+
+**✨ Develop in the cloud:** Want to contribute or customize this integration? Open it directly in GitHub Codespaces - no local setup required!
+
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/jpawlowski/ha-integration-blueprint?quickstart=1)
+
+<!-- ha-marketplace:exclude-end -->
 
 <!-- blueprint-origin:start -->
 <!-- Optional: move or delete this block. If you keep the seals, leave them unchanged; the sentence is yours.
@@ -18,32 +40,6 @@
 
 AI tools help build this. Deciding what goes in and keeping it working still takes a person's time.
 <!-- blueprint-origin:end -->
-
-<!-- ha-marketplace:exclude-start -->
-
-[![GitHub Release][releases-shield]][releases]
-[![GitHub Activity][commits-shield]][commits]
-[![License][license-shield]](LICENSE)
-
-![Project Maintenance][maintenance-shield]
-[![Checks][checks-shield]][checks]
-
-<!-- ha-marketplace:exclude-end -->
-
-<!--
-Uncomment and customize these badges if you want to use them:
-
-[![BuyMeCoffee][buymecoffeebadge]][buymecoffee]
-[![Discord][discord-shield]][discord]
--->
-
-<!-- ha-marketplace:exclude-start -->
-
-**✨ Develop in the cloud:** Want to contribute or customize this integration? Open it directly in GitHub Codespaces - no local setup required!
-
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/jpawlowski/ha-integration-blueprint?quickstart=1)
-
-<!-- ha-marketplace:exclude-end -->
 
 ## ✨ Features
 
@@ -80,6 +76,8 @@ Uncomment and customize these badges if you want to use them:
 > Press the **Reset Filter Timer** button to see **Filter Life Remaining** update to 100%.
 > Changing the **Air Purifier** fan speed syncs the **Fan Speed** select, and vice versa.
 
+<!-- ha-marketplace:exclude-start -->
+
 ## 🚀 Quick Start
 
 ### Step 1: Install the Integration
@@ -87,8 +85,6 @@ Uncomment and customize these badges if you want to use them:
 **Prerequisites:** Home Assistant 2026.12 or newer, which has the Marketplace built in (**Settings** → **Marketplace**).
 
 In the Marketplace, open this repository and select **Download**. It loads right away, without a restart.
-
-<!-- ha-marketplace:exclude-start -->
 
 Click the button below to open this repository in the Marketplace:
 
@@ -109,7 +105,6 @@ If you prefer not to use the Marketplace:
 3. Restart Home Assistant
 
 </details>
-<!-- ha-marketplace:exclude-end -->
 
 ### Step 2: Add and Configure the Integration
 
@@ -161,6 +156,8 @@ The integration creates several entities for your air purifier:
 - **Fan**: Air purifier fan control
 
 Find all entities in **Settings** → **Devices & Services** → **Integration Blueprint** → click on the device.
+
+<!-- ha-marketplace:exclude-end -->
 
 ## Available Entities
 
@@ -479,9 +476,13 @@ script/develop          # Home Assistant runs at http://localhost:8123
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
+<!-- ha-marketplace:exclude-start -->
+
 ---
 
 **Made with ❤️ by [@jpawlowski][user_profile]**
+
+<!-- ha-marketplace:exclude-end -->
 
 ---
 

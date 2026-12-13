@@ -429,13 +429,14 @@ def test_a_declined_offer_of_the_seals_is_not_repeated(
 
 
 def test_declined_seals_leave_no_trace_in_the_readme(tmp_path: Path) -> None:
-    """Without the seals the title is followed by the badges, with a single blank line between them."""
+    """Without the seals the header the Marketplace leaves out is followed by the features, one blank line between."""
     target = tmp_path / "README.md"
     target.write_text((REPO_ROOT / "README.template.md").read_text(encoding="utf-8"), encoding="utf-8")
     result = _initialize_function(tmp_path, "2026.11.0", "eval", "DRY_RUN=false; remove_blueprint_origin")
     assert result.returncode == 0, result.stderr
     text = target.read_text(encoding="utf-8")
-    assert text.startswith("# Integration Blueprint\n\n<!-- ha-marketplace:exclude-start -->\n")
+    assert text.startswith("<!-- ha-marketplace:exclude-start -->\n\n# Integration Blueprint\n")
+    assert "<!-- ha-marketplace:exclude-end -->\n\n## ✨ Features\n" in text
     assert "blueprint-origin" not in text and "BUILT_ON" not in text
 
 
