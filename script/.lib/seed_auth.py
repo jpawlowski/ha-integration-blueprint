@@ -223,8 +223,10 @@ def host_location() -> tuple[str, str | None]:
     return time_zone, country_of(time_zone)
 
 
-async def create_owner(hass: HomeAssistant, username: str) -> User:
+async def create_owner(hass: HomeAssistant, username: str) -> tuple[User, bool]:
     """Create the owner account the onboarding's user step would, and mark the onboarding done.
+
+    Returns the user and whether the location came from this machine rather than a stored core.config.
 
     The password is random and lands only in PASSWORD_FILE: the instance may be reachable from the network.
     """
@@ -240,10 +242,11 @@ async def create_owner(hass: HomeAssistant, username: str) -> User:
     write_private(PASSWORD_FILE, password + "\n")
     await Store(hass, ONBOARDING_VERSION, ONBOARDING_KEY, private=True).async_save({"done": list(ONBOARDING_STEPS)})
     await asyncio.gather(hass.config.async_load(), ir.async_load(hass))
-    if hass.config.config_source is not ConfigSource.STORAGE:
-        time_zone, country = await hass.async_add_executor_job(host_location)
-        await hass.config.async_update(time_zone=time_zone, country=country)
-    return user
+    if hass.config.config_source is ConfigSource.STORAGE:
+        return user, False
+    time_zone, country = await hass.async_add_executor_job(host_location)
+    await hass.config.async_update(time_zone=time_zone, country=country)
+    return user, True
 
 
 async def run(client_name: str, lifespan_days: int, revoke: bool, dev_user: str | None) -> int:
@@ -252,9 +255,11 @@ async def run(client_name: str, lifespan_days: int, revoke: bool, dev_user: str 
     try:
         user = await pick_user(hass)
         created = None
+        location_set = False
         users = await hass.auth.async_get_users()
         if user is None and not revoke and dev_user and all(other.system_generated for other in users):
-            user = created = await create_owner(hass, dev_user)
+            user, location_set = await create_owner(hass, dev_user)
+            created = user
         if user is None:
             print("no active administrator account in the auth store")
             return EXIT_NOT_ONBOARDED
@@ -304,7 +309,8 @@ async def run(client_name: str, lifespan_days: int, revoke: bool, dev_user: str 
         verb = "Rotated" if removed else "Minted"
         if created is not None:
             print(f"Created the owner account {dev_user} (password in {PASSWORD_FILE}) and skipped the onboarding")
-            print(f"Set the time zone to {hass.config.time_zone} and the country to {hass.config.country or 'none'}")
+            location = f"time zone {hass.config.time_zone} and country {hass.config.country or 'none'}"
+            print(f"Set the {location}" if location_set else f"Kept the stored {location}")
         print(f"{verb} development token for {user.name}, valid until {expires_at:%Y-%m-%d %H:%M} UTC")
         return EXIT_MINTED
     finally:

@@ -141,6 +141,7 @@ def test_a_stored_location_survives_the_owner_being_created(tmp_path: Path) -> N
     assert result.returncode == 0, result.stdout + result.stderr
     core = _store(tmp_path, "core.config")
     assert (core["time_zone"], core["country"]) == ("Pacific/Auckland", "NZ")
+    assert "Kept the stored time zone Pacific/Auckland and country NZ" in result.stdout
 
 
 @pytest.mark.unit
