@@ -8,7 +8,6 @@ import pytest
 
 REPO = Path(__file__).parents[2]
 NOT_RUN_BY_PATH = ("script/.lib/", "script/hooks/", "script/tests/")
-REGULAR_FILE_MODES = ("100644", "100755")
 
 
 def _has_shebang(path: Path) -> bool:
@@ -33,10 +32,7 @@ def test_every_script_is_executable() -> None:
     not_executable = [
         path
         for meta, path in entries
-        if (mode := meta.split()[0]) in REGULAR_FILE_MODES
-        and not path.startswith(NOT_RUN_BY_PATH)
-        and _has_shebang(REPO / path)
-        and mode != "100755"
+        if meta.split()[0] == "100644" and not path.startswith(NOT_RUN_BY_PATH) and _has_shebang(REPO / path)
     ]
 
     assert not_executable == []

@@ -205,6 +205,8 @@ def country_of(time_zone: str) -> str | None:
         row = line.split("\t")
         if not line.startswith("#") and len(row) > 2:
             countries.setdefault(row[2], row[0])
+    if time_zone in countries:
+        return countries[time_zone]
     links = {
         fields[2]: fields[1]
         for fields in (line.split() for line in tzdata_text("tzdata.zi").splitlines())

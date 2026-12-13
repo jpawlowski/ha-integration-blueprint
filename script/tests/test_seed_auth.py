@@ -28,6 +28,16 @@ def _store(config: Path, key: str) -> dict:
     return json.loads((config / ".storage" / key).read_text(encoding="utf-8"))["data"]
 
 
+def _prime(config: Path, script: str) -> None:
+    """Run script with seed_auth importable against config, to set up a store before seeding."""
+    subprocess.run(
+        [sys.executable, "-c", script],
+        env={**os.environ, "PYTHONPATH": str(LIB), "HA_CONFIG_DIR": str(config)},
+        check=True,
+        timeout=120,
+    )
+
+
 @pytest.mark.unit
 def test_a_fresh_config_gets_an_owner_a_password_and_a_token(tmp_path: Path) -> None:
     """script/ha works on a new instance without anyone completing the onboarding in a browser."""
@@ -100,12 +110,7 @@ asyncio.run(main())
 @pytest.mark.unit
 def test_a_started_but_never_onboarded_config_still_gets_an_owner(tmp_path: Path) -> None:
     """Home Assistant creates system users on its first start; they are no one who onboarded."""
-    subprocess.run(
-        [sys.executable, "-c", SYSTEM_USER],
-        env={**os.environ, "PYTHONPATH": str(LIB), "HA_CONFIG_DIR": str(tmp_path)},
-        check=True,
-        timeout=120,
-    )
+    _prime(tmp_path, SYSTEM_USER)
 
     result = _seed(tmp_path)
 
@@ -129,12 +134,7 @@ asyncio.run(main())
 @pytest.mark.unit
 def test_a_stored_location_survives_the_owner_being_created(tmp_path: Path) -> None:
     """An auth store reset beside a configured core.config keeps the developer's time zone and country."""
-    subprocess.run(
-        [sys.executable, "-c", STORED_LOCATION],
-        env={**os.environ, "PYTHONPATH": str(LIB), "HA_CONFIG_DIR": str(tmp_path)},
-        check=True,
-        timeout=120,
-    )
+    _prime(tmp_path, STORED_LOCATION)
 
     result = _seed(tmp_path, TZ="UTC")
 
