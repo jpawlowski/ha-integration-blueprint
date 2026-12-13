@@ -8,16 +8,16 @@ once it is done. Run the check from the repository root.
 
 **Check:** `awk 'NF { print; exit }' README.md | grep -q 'ha-marketplace:exclude-start'`
 
-The Marketplace's repository page already shows the name, icon, description, author, minimum Home Assistant version and
-a download button, so a README that repeats them shows everything twice. `README.md` is never synced; copy the
-placement from the blueprint's `README.template.md`:
+The Marketplace's repository page already shows the name, description and author and installs the integration itself,
+so the README leaves those parts out there. `README.md` is never synced; copy the placement from the blueprint's
+`README.template.md`:
 
 1. Put the H1, a header logo and any intro paragraph that only repeats the repository description inside the first
    exclude block, so the README starts with `<!-- ha-marketplace:exclude-start -->`.
 2. Mark the whole Quick Start section, or the install section under its own name, as one block, and the
    "Made with ❤️ by" line as another.
 3. A prerequisite only Quick Start names, such as an access token or a specific device, goes into a visible section,
-   for example the _During Setup_ table. Visible text must not refer to anything now excluded.
+   for example the _During Setup_ table.
 
 Keep the AI development note, affiliation notices and documentation links visible.
 

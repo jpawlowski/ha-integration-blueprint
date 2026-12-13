@@ -28,8 +28,8 @@ and `**bold**`.
 
 The Marketplace shows `README.md` without what lies between `<!-- ha-marketplace:exclude-start -->` and
 `<!-- ha-marketplace:exclude-end -->`. Every start has its end (`tests/test_readme_markers.py`), and visible text never
-refers to excluded text. What the repository page already shows stays out as well: the H1, the Quick Start and the
-author line. What goes where: `haci-marketplace`.
+refers to excluded text. The H1, the install section (Quick Start in the template) and the author line go inside
+exclude blocks too: the repository page already shows them. What goes where: `haci-marketplace`.
 
 With a minimum of 2026.11 or later in `hacs.json`, name and link only the Marketplace as the way to install:
 `my.home-assistant.io/redirect/marketplace_repository/`, never `hacs_repository`, and no text that switches the store
