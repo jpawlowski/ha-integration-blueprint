@@ -103,11 +103,6 @@ resolve_venv_path() {
     local preferred candidate
     preferred="$(ha_venv_preferred_path)"
 
-    # Back from the dev container, the link still points at its volume; the host's root beside it is intact.
-    if ha_venv_is_host && [[ -L $preferred && ! -f $preferred/bin/activate && -f $preferred-host/bin/activate ]]; then
-        ha_venv_link_host
-    fi
-
     if [[ -f "$preferred/bin/activate" ]]; then
         printf '%s' "$preferred"
         return 0
@@ -146,6 +141,10 @@ ha_venv_preferred_path() {
     elif [[ -n ${GITHUB_ACTIONS:-} ]]; then
         printf '%s' "${GITHUB_WORKSPACE:-$PWD}/.local/ha-venv"
     else
+        # Back from the dev container, the link still points at its volume; the host's root beside it is intact.
+        if [[ -L .local/ha-venv && ! -e .local/ha-venv && -d .local/ha-venv-host ]]; then
+            ha_venv_link_host
+        fi
         printf '%s' "$PWD/.local/ha-venv"
     fi
 }

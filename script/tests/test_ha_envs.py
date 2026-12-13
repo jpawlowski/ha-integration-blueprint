@@ -797,6 +797,19 @@ def test_the_link_back_from_the_dev_container_is_repointed_without_a_rebuild(wor
 
 
 @pytest.mark.unit
+def test_script_ha_env_finds_the_host_root_first_thing_back_from_the_dev_container(workdir: Path) -> None:
+    """script/ha-env never resolves the venv itself; it goes straight to the slots behind the preferred path."""
+    assert _bash(workdir, "ha_envs_link_host_root; ha_envs_refresh minimum").returncode == 0
+    _root(workdir).unlink()
+    _root(workdir).symlink_to("/home/vscode/ha-venv")
+
+    result = _bash(workdir, "ha_envs_version_of minimum")
+
+    assert result.returncode == 0, result.stderr
+    assert result.stdout == "2026.11.2\n"
+
+
+@pytest.mark.unit
 def test_a_root_an_older_bootstrap_kept_at_the_link_is_taken_over(workdir: Path) -> None:
     """Moved once, not rebuilt: the venvs inside name .local/ha-venv, which leads to them again through the link."""
     (_root(workdir) / "versions" / "2026.11.2").mkdir(parents=True)
