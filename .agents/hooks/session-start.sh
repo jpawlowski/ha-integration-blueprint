@@ -23,6 +23,8 @@
 # link to that one, and nothing else of its directory, first on PATH for the session and for what it starts. mise is
 # kept from reading configs above the checkout, such as the main checkout's around a nested worktree.
 #
+# A checkout without symlinks is reported with its repair, and native Windows as unsupported, where nothing is set up.
+#
 # A run already in progress, such as the dev container's own setup, is waited for rather than started again. Plain
 # stdout becomes context for the agent; everything else goes to stderr. Never fails a session: exits 0.
 #
@@ -81,6 +83,29 @@ if [[ ! -x script/setup/bootstrap ]]; then
     note "$top has no script/setup/bootstrap; nothing to do"
     exit 0
 fi
+
+# A checkout made without symlink support holds a one-line text file naming the target instead of each link. git status
+# stays clean, and the agent silently has neither the skills nor the path-scoped rules.
+placeholders=()
+for link in .claude/skills .claude/rules/instructions .github/instructions; do
+    if [[ -f $link && ! -L $link ]]; then
+        placeholders+=("$link")
+    fi
+done
+if ((${#placeholders[@]})); then
+    echo "This checkout has no symlinks: ${placeholders[*]} should be links and are plain files, so skills and" \
+        "path-scoped rules do not load. Tell the developer. Repair (on Windows, turn on Developer Mode first):" \
+        "git config core.symlinks true && rm ${placeholders[*]} && git checkout -- ${placeholders[*]}"
+fi
+
+case "$(uname -s)" in
+MINGW* | MSYS* | CYGWIN*)
+    echo "This session runs natively on Windows, which this repository does not support: the scripts under" \
+        "script/ and Home Assistant need Linux or macOS. Tell the developer to open the repository in WSL2 or" \
+        "the dev container (docs/development/LOCAL_SETUP.md). Nothing was set up."
+    exit 0
+    ;;
+esac
 
 if ! bash_is_current; then
     echo "The scripts under script/ need bash 4.4 or newer, the bash running this hook is $BASH_VERSION, and" \
