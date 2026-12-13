@@ -80,6 +80,17 @@ The coordinator is a package rather than a single file so that transform helpers
 push listener can be added as separate modules once they are needed — each staying under the
 200–400 line guideline and testable on its own.
 
+### Computed values
+
+An integration that derives its values from other entities' states or from the clock has no `api/`, but it keeps the
+coordinator: entities still read `coordinator.data`, and nothing else changes for them. The coordinator is created
+with `update_interval=None`. A state-change listener (`async_track_state_change_event`) or a time listener
+(`async_track_point_in_utc_time`, `async_track_time_change`) — registered through `entry.async_on_unload()` so it goes
+away with the entry — calls the computation in `logic/` and passes the result to `async_set_updated_data()`.
+
+Polling instead would recompute on a timer whether or not an input changed, and replacing the coordinator with the
+listener alone would leave every entity reaching for its own copy of the inputs.
+
 ### API Client
 
 **Directory:** `api/`

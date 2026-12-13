@@ -19,6 +19,9 @@ this file; what follows is only what this project adds. Running and reading the 
 - Entities in the `<platform>/` packages read `coordinator.data`; only `coordinator/` calls `api/`.
 - `api/` imports nothing from `homeassistant`; `script/architecture-check` rejects it. What needs `hass` is the
   coordinator's job.
+- An integration that computes from other entities or the clock fetches nothing: `update_interval=None`, a state or
+  time listener registered with `entry.async_on_unload()` that calls `logic/` and hands the result over with
+  `async_set_updated_data()`. A polling interval would recompute whether or not an input changed.
 - The `aiohttp` session comes from `async_get_clientsession(hass)` in `__init__.py`, which also calls
   `async_config_entry_first_refresh()` in `async_setup_entry()`.
 - The exception hierarchy is defined in `api/__init__.py`: `{ClassPrefix}ApiClientError`,

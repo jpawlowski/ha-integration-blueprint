@@ -28,7 +28,8 @@ Two kinds of repository are in this state, and they are byte-identical — nothi
 - **A fresh copy** made with GitHub's "Use this template" button, which still has to be initialised. **Do not write
   integration code first** — `initialize.sh` would overwrite it. Run `./initialize.sh`, then
   [`blueprint-scaffold`](.agents/skills/blueprint-scaffold/SKILL.md); when existing integration code is being migrated
-  in, [`blueprint-import`](.agents/skills/blueprint-import/SKILL.md) covers the order instead.
+  in, [`blueprint-import`](.agents/skills/blueprint-import/SKILL.md) covers the order instead. The example
+  integration is disposable; the package layout below is not — every rule's `paths` matches it.
 
 When the request does not make clear which of the two this is, ask. **Do not infer it from the git remote** — a
 contributor's fork of the template is not a copy awaiting initialisation.
@@ -136,7 +137,8 @@ These are the ones an agent typically breaks _before_ it realises a skill or ins
   upstream — existing ones keep working, new ones are not accepted. Older integrations are full of them; do not copy
   them. Use the trigger and condition platform instead (`haci-service-action`).
 - **A unique ID is a serial number, MAC, device ID or account ID** — never an IP address, hostname, URL, an email
-  address, a username, or a name the user chose. Normalise a MAC with `format_mac()`.
+  address, a username, or a name the user chose. Normalise a MAC with `format_mac()`. Without any of them:
+  `blueprint.config_flow`.
 - **Entity metadata comes from `EntityDescription` + `translation_key`** — never a hardcoded `name=` or `icon=`. The
   narrow exceptions are listed in `blueprint.entities`.
 - **Coordinator failures raise**: `ConfigEntryAuthFailed` (triggers reauth), `UpdateFailed` (retry),
