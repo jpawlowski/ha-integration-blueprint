@@ -55,7 +55,8 @@ not load them, read the `SKILL.md` before starting that kind of task.
 ### Routing table
 
 Style rules are `.agents/instructions/<name>.instructions.md`. A `haci-*` skill's own rules sit beside the
-`blueprint.*` ones as `haci.<topic>`, so list that directory.
+`blueprint.*` ones as `haci.<topic>` — `haci.entities`, `haci.tests`, `haci.repairs` and more — so list that
+directory.
 
 | Working on                                                      | Skill                    | Style rules                                            |
 | --------------------------------------------------------------- | ------------------------ | ------------------------------------------------------ |
