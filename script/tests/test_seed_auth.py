@@ -47,7 +47,17 @@ def test_a_fresh_config_gets_an_owner_a_password_and_a_token(tmp_path: Path) -> 
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize(("tz", "country"), [("Europe/Berlin", "DE"), (":America/New_York", "US"), ("UTC", None)])
+@pytest.mark.parametrize(
+    ("tz", "country"),
+    [
+        ("Europe/Berlin", "DE"),
+        (":America/New_York", "US"),
+        ("US/Eastern", "US"),
+        ("Asia/Calcutta", "IN"),
+        ("Europe/Kiev", "UA"),
+        ("UTC", None),
+    ],
+)
 def test_the_location_step_follows_the_host_time_zone(
     monkeypatch: pytest.MonkeyPatch, tz: str, country: str | None
 ) -> None:
@@ -101,6 +111,36 @@ def test_a_started_but_never_onboarded_config_still_gets_an_owner(tmp_path: Path
 
     assert result.returncode == 0, result.stdout + result.stderr
     assert [entry["username"] for entry in _store(tmp_path, "auth_provider.homeassistant")["users"]] == ["dev"]
+
+
+STORED_LOCATION = """
+import asyncio
+import seed_auth
+
+async def main():
+    hass = await seed_auth.load_hass()
+    await hass.config.async_update(time_zone="Pacific/Auckland", country="NZ")
+    await hass.async_stop(force=True)
+
+asyncio.run(main())
+"""
+
+
+@pytest.mark.unit
+def test_a_stored_location_survives_the_owner_being_created(tmp_path: Path) -> None:
+    """An auth store reset beside a configured core.config keeps the developer's time zone and country."""
+    subprocess.run(
+        [sys.executable, "-c", STORED_LOCATION],
+        env={**os.environ, "PYTHONPATH": str(LIB), "HA_CONFIG_DIR": str(tmp_path)},
+        check=True,
+        timeout=120,
+    )
+
+    result = _seed(tmp_path, TZ="UTC")
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    core = _store(tmp_path, "core.config")
+    assert (core["time_zone"], core["country"]) == ("Pacific/Auckland", "NZ")
 
 
 @pytest.mark.unit
