@@ -18,7 +18,8 @@ this file; what follows is only what this project adds. Running and reading the 
   fetches nothing has no `api/` package; the layering is unchanged.
 - Entities in the `<platform>/` packages read `coordinator.data`; only `coordinator/` calls `api/`.
 - `api/` imports nothing from `homeassistant` or the rest of the integration; `script/architecture-check` rejects it.
-  What needs `hass` is the coordinator's job.
+  What needs `hass` is the coordinator's job, and it hands the client the result: a URL from `get_url()`, a webhook
+  ID. This overrides `haci.coordinator` where it places those helpers in the client.
 - An integration that computes from other entities or the clock fetches nothing: `update_interval=None`,
   `_async_update_data` computes the first value for `async_config_entry_first_refresh()`, and a state or time listener
   registered with `entry.async_on_unload()` recomputes and hands the result over with `async_set_updated_data()`. A
@@ -29,7 +30,8 @@ this file; what follows is only what this project adds. Running and reading the 
   `{ClassPrefix}ApiClientCommunicationError`, `{ClassPrefix}ApiClientAuthenticationError` and
   `{ClassPrefix}ApiClientRateLimitError(retry_after)`.
 - A debug line that masks a key, token or account ID follows `partial_redact` in
-  [`blueprint.python`](blueprint.python.instructions.md#error-handling).
+  [`blueprint.python`](blueprint.python.instructions.md#error-handling); in `api/`, which cannot import it, a small
+  helper of the client's own does the same.
 
 ## API client or PyPI library
 

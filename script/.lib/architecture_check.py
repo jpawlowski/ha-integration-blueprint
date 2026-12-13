@@ -412,9 +412,12 @@ def check_home_assistant_free(tree: ast.Module, file: Path) -> list[Finding]:
         return []
     package = parts[2]
     own = f"custom_components.{parts[1]}.{package}"
+    above_package = len(parts) - 3
     findings: list[Finding] = []
     for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
+        if isinstance(node, ast.ImportFrom) and node.level > above_package:
+            modules = ["." * node.level + (node.module or "")]
+        elif isinstance(node, ast.Import):
             modules = [alias.name for alias in node.names]
         elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
             parent = node.module == own.rpartition(".")[0]
@@ -423,7 +426,11 @@ def check_home_assistant_free(tree: ast.Module, file: Path) -> list[Finding]:
             continue
         for module in modules:
             root = module.partition(".")[0]
-            if root == "homeassistant" or (root == "custom_components" and not f"{module}.".startswith(f"{own}.")):
+            if (
+                module.startswith(".")
+                or root == "homeassistant"
+                or (root == "custom_components" and not f"{module}.".startswith(f"{own}."))
+            ):
                 findings.append(
                     Finding(
                         str(file),
