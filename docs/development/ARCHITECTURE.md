@@ -102,8 +102,8 @@ Handles all communication with external APIs or devices. Implements:
 - Authentication handling
 - Error translation to custom exceptions
 
-It imports nothing from `homeassistant` — `script/architecture-check` rejects it — so the package is already the
-shape of the PyPI library Home Assistant Core requires for all communication with devices and services.
+It imports nothing from `homeassistant` or the rest of the integration, so it can become a library unchanged
+([Moving code into a library](#moving-code-into-a-library)).
 
 **Key class:** `IntegrationBlueprintApiClient`
 
@@ -119,10 +119,10 @@ coordinator and the service actions call it; entities read its results through `
 
 **Directory:** `coordinator/sources/` (only with two or more sources)
 
-When the same data comes from interchangeable sources, each raw client lives in `api/<source>/`, and one adapter per
-source translates it into the `logic/` model behind a `Protocol` in `coordinator/sources/base.py`. The coordinator
-calls only the protocol. A config entry uses exactly one source, chosen in the first step of the config flow. A source
-that is another integration — its action or its entities — is an adapter without a client.
+When the same data comes from interchangeable sources, one adapter per source translates it into the `logic/` model
+behind a single interface, so the coordinator and the entities never learn which source an entry uses. The adapters
+sit beside the coordinator rather than in `api/` because they may need `hass`; the clients may not. The shape is in
+[`blueprint.coordinator`](../../.agents/instructions/blueprint.coordinator.instructions.md#several-sources).
 
 ### Config Flow
 

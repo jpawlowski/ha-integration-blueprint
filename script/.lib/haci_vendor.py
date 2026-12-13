@@ -3,8 +3,8 @@ Copy the rules of the pinned haci skills into path-scoped instructions files.
 
 A haci skill keeps its rules in ``references/rules.md``. A plugin cannot ship path-scoped rules, so this writes each one
 to ``.agents/instructions/haci.<topic>.instructions.md`` with the patterns from ``TOPICS`` — they are this repository's
-layout, plus the flat modules an imported integration keeps until it is restructured, not the skill's — and the
-marketplace tag ``.claude/settings.json`` pins. A major tag such as ``v1`` is resolved to the release it points at,
+layout, not the skill's — and the marketplace tag ``.claude/settings.json`` pins. The patterns also match the flat
+modules an imported integration keeps until it is restructured. A major tag such as ``v1`` is resolved to the release it points at,
 which the files are copied from and their marker names. Copilot, VS Code and Claude Code then load the rules whenever
 an agent opens a matching file, with or without the skill.
 
@@ -72,40 +72,64 @@ class Topic:
 
 
 ENTITY_PACKAGES = (
+    "ai_task",
+    "air_quality",
     "alarm_control_panel",
+    "assist_satellite",
     "binary_sensor",
     "button",
+    "calendar",
     "camera",
     "climate",
+    "conversation",
     "cover",
     "date",
     "datetime",
     "device_tracker",
     "event",
     "fan",
+    "geo_location",
     "humidifier",
     "image",
+    "image_processing",
+    "infrared",
     "lawn_mower",
     "light",
     "lock",
     "media_player",
     "notify",
     "number",
+    "radio_frequency",
+    "remote",
     "scene",
     "select",
     "sensor",
     "siren",
+    "stt",
     "switch",
     "text",
     "time",
+    "timer_list",
     "todo",
+    "tts",
     "update",
     "vacuum",
     "valve",
+    "wake_word",
     "water_heater",
+    "weather",
     "entity",
 )
-"""The entity platforms, then the base entity: each is a package in this layout and a module in a flat one."""
+"""Every value of ``homeassistant.const.Platform``, then the base entity."""
+
+
+def _layout(*names: str) -> tuple[str, ...]:
+    """Return the patterns for each name as a package in this layout and as the flat module it starts as."""
+    return (
+        *(f"custom_components/**/{name}/**/*.py" for name in names),
+        *(f"custom_components/*/{name}.py" for name in names),
+    )
+
 
 TOPICS = (
     Topic(
@@ -121,12 +145,7 @@ TOPICS = (
         "coordinator",
         "haci-build",
         "haci-coordinator-debug",
-        (
-            "custom_components/**/coordinator/**/*.py",
-            "custom_components/**/api/**/*.py",
-            "custom_components/*/coordinator.py",
-            "custom_components/*/api.py",
-        ),
+        _layout("coordinator", "api"),
     ),
     Topic(
         "diagnostics",
@@ -139,11 +158,7 @@ TOPICS = (
         "entities",
         "haci-build",
         "haci-entity-platform",
-        (
-            *(f"custom_components/**/{package}/**/*.py" for package in ENTITY_PACKAGES),
-            "custom_components/**/entity_utils/**/*.py",
-            *(f"custom_components/*/{package}.py" for package in ENTITY_PACKAGES),
-        ),
+        (*_layout(*ENTITY_PACKAGES), "custom_components/**/entity_utils/**/*.py"),
     ),
     Topic("manifest", "haci-build", "haci-config-flow", ("**/manifest.json",), rules="rules.manifest"),
     Topic("repairs", "haci-quality", "haci-breaking-changes", ("custom_components/**/repairs.py",)),

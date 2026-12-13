@@ -135,6 +135,15 @@ def test_the_committed_rules_files_follow_the_topics_and_the_pin() -> None:
         assert re.fullmatch(rf"{re.escape(source['ref'])}(\.\d+\.\d+)?", marker[1]), marker[1]
 
 
+def test_the_entity_packages_are_every_platform_and_match_blueprint_entities() -> None:
+    """ENTITY_PACKAGES follows Home Assistant's Platform, and blueprint.entities scopes the same packages."""
+    platform = pytest.importorskip("homeassistant.const").Platform
+    assert set(haci_vendor.ENTITY_PACKAGES) == {member.value for member in platform} | {"entity"}
+    text = (ROOT / ".agents/instructions/blueprint.entities.instructions.md").read_text(encoding="utf-8")
+    packages = [f"custom_components/**/{name}/**/*.py" for name in haci_vendor.ENTITY_PACKAGES]
+    assert f'applyTo: "{", ".join([*packages, "custom_components/**/entity_utils/**/*.py"])}"' in text
+
+
 @pytest.mark.skipif(not (ROOT / "initialize.sh").exists(), reason="initialize.sh only exists before initialization")
 def test_initialize_leaves_every_rules_file_alone() -> None:
     """initialize.sh would rewrite the marker's repository name and break its digest, so it skips every topic's file."""

@@ -159,9 +159,8 @@ This is file movement and import rewriting, not redesign. Three things to be del
 - The blueprint keeps a thin `config_flow.py` shim at the top level and the real flow in `config_flow_handler/`.
   Home Assistant discovers the flow through the shim, so it must stay.
 - One entity class per file. Splitting a large platform module is the main real work of this phase.
-- `api/` and `logic/` import nothing from `homeassistant`, and `script/architecture-check` fails on one that does.
-  Computation that needs `hass` only for the current time takes the time as a parameter; what needs `hass` for more
-  stays in `coordinator/`.
+- `api/` and `logic/` must stay free of Home Assistant, which `script/architecture-check` enforces
+  ([`blueprint.logic`](../../instructions/blueprint.logic.instructions.md)); what cannot be stays in `coordinator/`.
 
 After moving, re-run the full validation and re-verify the phase 0 contract. Unique IDs and translation keys are the
 things most easily lost in a bulk rename.

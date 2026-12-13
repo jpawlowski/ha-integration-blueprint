@@ -7,7 +7,8 @@ importing the integration or requiring Home Assistant to start:
 - EntityDescription constructors and subclasses do not set ``name=`` or ``icon=`` directly.
 - The integration does not ship frozen device automation platform files.
 - DeviceRegistry instances use entry-scoped device lookups instead of ``async_get_device()``.
-- The ``api/`` and ``logic/`` packages import nothing from ``homeassistant``, so they can become a library unchanged.
+- The ``api/`` and ``logic/`` packages import nothing from ``homeassistant`` or the rest of the integration, so they
+  can become a library unchanged.
 
 The checker deliberately does not claim to prove arbitrary dynamic code. Import aliases, local
 subclasses, direct aliases, and literal ``**{...}`` metadata are resolved; factories and values
@@ -405,11 +406,12 @@ def check_unscoped_device_lookup(tree: ast.Module, file: Path, symbols: SourceSy
 
 
 def check_home_assistant_free(tree: ast.Module, file: Path) -> list[Finding]:
-    """Flag a ``homeassistant`` import in a package that must stay movable into a library."""
+    """Flag an import that ties a package meant to move into a library to Home Assistant or the integration."""
     parts = file.parts
     if len(parts) < 4 or parts[0] != "custom_components" or parts[2] not in HOME_ASSISTANT_FREE_PACKAGES:
         return []
     package = parts[2]
+    own = f"custom_components.{parts[1]}.{package}"
     findings: list[Finding] = []
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
@@ -418,16 +420,17 @@ def check_home_assistant_free(tree: ast.Module, file: Path) -> list[Finding]:
             modules = [node.module]
         else:
             continue
-        findings.extend(
-            Finding(
-                str(file),
-                node.lineno,
-                f"`{package}/` imports `{module}` — it must not depend on Home Assistant; what needs `hass` belongs in "
-                "the coordinator",
-            )
-            for module in modules
-            if module == "homeassistant" or module.startswith("homeassistant.")
-        )
+        for module in modules:
+            root = module.partition(".")[0]
+            if root == "homeassistant" or (root == "custom_components" and not f"{module}.".startswith(f"{own}.")):
+                findings.append(
+                    Finding(
+                        str(file),
+                        node.lineno,
+                        f"`{package}/` imports `{module}` — it must depend on neither Home Assistant nor the rest of "
+                        "the integration; what needs either belongs in the coordinator",
+                    )
+                )
     return findings
 
 

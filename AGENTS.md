@@ -29,7 +29,7 @@ Two kinds of repository are in this state, and they are byte-identical — nothi
   integration code first** — `initialize.sh` would overwrite it. Run `./initialize.sh`, then
   [`blueprint-scaffold`](.agents/skills/blueprint-scaffold/SKILL.md); when existing integration code is being migrated
   in, [`blueprint-import`](.agents/skills/blueprint-import/SKILL.md) covers the order instead. The example
-  integration is disposable; the package layout below is not — every rule's `paths` matches it.
+  integration is disposable; the package layout below is not.
 
 When the request does not make clear which of the two this is, ask. **Do not infer it from the git remote** — a
 contributor's fork of the template is not a copy awaiting initialisation.

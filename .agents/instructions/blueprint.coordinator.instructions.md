@@ -17,7 +17,7 @@ this file; what follows is only what this project adds. Running and reading the 
 - **Applies to** `custom_components/<domain>/coordinator/` and `custom_components/<domain>/api/`. An integration that
   fetches nothing has no `api/` package; the layering is unchanged.
 - Entities in the `<platform>/` packages read `coordinator.data`; only `coordinator/` calls `api/`.
-- `api/` imports nothing from `homeassistant`; `script/architecture-check` rejects it. What needs `hass` is the
+- `api/` imports nothing from `homeassistant` or the rest of the integration; `script/architecture-check` rejects it. What needs `hass` is the
   coordinator's job.
 - An integration that computes from other entities or the clock fetches nothing: `update_interval=None`, a state or
   time listener registered with `entry.async_on_unload()` that calls `logic/` and hands the result over with
@@ -65,4 +65,3 @@ When the integration reads the same kind of data from two or more interchangeabl
   and nothing in the coordinator. Falling back to another source is not part of this shape.
 - A source that is another integration — its action, its entities — is an adapter with no client: adapters may use
   `hass`, clients may not.
-- A single-source integration has no `coordinator/sources/`; the coordinator calls its client directly.

@@ -54,8 +54,8 @@ sources, and the unique ID, reauth and diagnostics would no longer belong to one
 - The rules are in `AGENTS.md` › Integration Structure, `blueprint.logic`, `blueprint.coordinator`,
   `blueprint.config_flow` and `blueprint.python`; they carry no `Source:` line, because `initialize.sh` deletes this
   folder downstream.
-- `script/architecture-check` rejects a `homeassistant` import under `logic/` and `api/`. An integration whose client
-  imports Home Assistant today gets a failing lint with the template-sync pull request that brings the check; a manual
+- `script/architecture-check` rejects an import of `homeassistant`, or of the integration outside the package itself,
+  under `logic/` and `api/`. An integration whose client imports Home Assistant or its `const.py` today gets a failing lint with the template-sync pull request that brings the check; a manual
   step says so.
 - `AGENTS.md` is not synced: a manual step carries the package-list change downstream.
 - An integration with one source pays nothing; one that adds a second source later moves its client's translation

@@ -98,11 +98,11 @@ above it exists.
 2. **`coordinator/`** — replace `_async_update_data` with the real call and return the shape the entities will read.
    Translate API exceptions into `ConfigEntryAuthFailed`, `UpdateFailed` or — when the failure will never resolve by
    itself, such as a closed account — `ConfigEntryError`, there and only there
-   (`haci-coordinator-debug`). If the values are produced rather than fetched, this
-   is where the computation lives. Set `update_interval=None` and recompute when an input changes — a state listener,
-   or a time listener for values that depend on the clock — handing the result over with `async_set_updated_data()`;
-   a polling interval would re-run the calculation whether or not anything changed. The polling interval
-   is a constant, never a config field ([`blueprint.config_flow`](../../instructions/blueprint.config_flow.instructions.md)).
+   (`haci-coordinator-debug`). If the values are produced rather than fetched, the coordinator still delivers them,
+   driven by a listener instead of an interval
+   ([`blueprint.coordinator`](../../instructions/blueprint.coordinator.instructions.md)). Where it polls, the
+   interval is a constant, never a config field
+   ([`blueprint.config_flow`](../../instructions/blueprint.config_flow.instructions.md)).
 3. **`data.py` / `const.py`** — the runtime data container and the constants the platforms share.
 
 If one response stays true for a defined period — a day's prices, a published forecast — decide **now** whether the

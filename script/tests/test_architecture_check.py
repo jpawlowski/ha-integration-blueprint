@@ -267,14 +267,16 @@ def test_a_rejected_icon_names_fallback_icon(tmp_path: Path) -> None:
         ("logic/periods.py", "import homeassistant.util.dt as dt_util\n"),
         ("logic/periods.py", "from typing import TYPE_CHECKING\nif TYPE_CHECKING:\n    import homeassistant\n"),
         ("api/provider/client.py", "def f():\n    from homeassistant.helpers import aiohttp_client\n"),
+        ("logic/periods.py", "from custom_components.example.const import DOMAIN\n"),
+        ("api/client.py", "import custom_components.example.coordinator\n"),
     ],
 )
 def test_detects_home_assistant_in_a_library_package(tmp_path: Path, filename: str, source: str) -> None:
-    """api/ and logic/ may not import Home Assistant, wherever in the module the import sits."""
+    """api/ and logic/ may not import Home Assistant or the rest of the integration, wherever the import sits."""
     result = _run_checker(tmp_path, source, filename=filename)
 
     assert result.returncode == 1
-    assert "must not depend on Home Assistant" in result.stdout
+    assert "must depend on neither Home Assistant nor the rest of the integration" in result.stdout
 
 
 @pytest.mark.unit
@@ -282,6 +284,7 @@ def test_detects_home_assistant_in_a_library_package(tmp_path: Path, filename: s
     ("filename", "source"),
     [
         ("api/client.py", "import aiohttp\nfrom .exceptions import ClientError\n"),
+        ("api/provider/client.py", "from custom_components.example.api.exceptions import ClientError\n"),
         ("coordinator/base.py", "from homeassistant.core import HomeAssistant\n"),
         ("coordinator/sources/other_integration.py", "from homeassistant.core import HomeAssistant\n"),
         ("api.py", "from homeassistant.core import HomeAssistant\n"),

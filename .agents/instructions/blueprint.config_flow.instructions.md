@@ -49,8 +49,8 @@ config_flow_handler/
 - **Never** use an email address or a username, not even for a cloud service where Core's docs accept them — the user
   can change both at the provider. Use the account ID the API returns.
 - A source with no device and no account — a market zone, a weather station, a value computed from other entities —
-  takes the provider's fixed code for what it covers, or its coordinates, prefixed with the source key: one entry has
-  one source, so two sources for the same zone are two entries. Never the zone's display name.
+  takes the provider's fixed code for what it covers, or its coordinates, prefixed with the source key. Never the
+  zone's display name.
 - Where nothing stable exists, set no unique ID and stop duplicates with `self._async_abort_entries_match()` on the
   fields that identify the entry.
 
