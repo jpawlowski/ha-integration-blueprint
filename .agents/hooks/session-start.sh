@@ -84,19 +84,10 @@ if [[ ! -x script/setup/bootstrap ]]; then
     exit 0
 fi
 
-# A checkout made without symlink support holds a one-line text file naming the target instead of each link. git status
-# stays clean, and the agent silently has neither the skills nor the path-scoped rules.
-placeholders=()
-for link in .claude/skills .claude/rules/instructions .github/instructions; do
-    if [[ -f $link && ! -L $link ]]; then
-        placeholders+=("$link")
-    fi
-done
-if ((${#placeholders[@]})); then
-    echo "This checkout has no symlinks: ${placeholders[*]} should be links and are plain files, so skills and" \
-        "path-scoped rules do not load. Tell the developer. Repair (on Windows, turn on Developer Mode first):" \
-        "git config core.symlinks true && rm ${placeholders[*]} && git checkout -- ${placeholders[*]}"
-fi
+# Without its links the agent silently has neither the skills nor the path-scoped rules.
+# shellcheck source=script/.lib/symlinks.sh
+source script/.lib/symlinks.sh
+report_missing_symlinks
 
 case "$(uname -s)" in
 MINGW* | MSYS* | CYGWIN*)

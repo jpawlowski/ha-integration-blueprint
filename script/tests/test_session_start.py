@@ -47,6 +47,7 @@ def repository(tmp_path: Path) -> Path:
     (repo / "script" / ".lib").mkdir(parents=True)
     (repo / "script" / "setup").mkdir()
     shutil.copy(ROOT / "script" / ".lib" / "output.sh", repo / "script" / ".lib" / "output.sh")
+    shutil.copy(ROOT / "script" / ".lib" / "symlinks.sh", repo / "script" / ".lib" / "symlinks.sh")
     _stub(repo, "bootstrap", "mkdir -p .local/ha-venv/bin && touch .local/ha-venv/bin/activate")
     _stub(repo, "toolchain", "true")
     subprocess.run(["git", "init", "--quiet"], cwd=repo, check=True)
@@ -524,6 +525,12 @@ def test_a_checkout_without_symlinks_names_the_files_and_the_repair(
     _make_venv(repository)
     (repository / ".claude").mkdir()
     (repository / ".claude" / "skills").write_text("../.agents/skills", encoding="utf-8")
+    blob = subprocess.run(
+        ["git", "hash-object", "-w", ".claude/skills"], cwd=repository, capture_output=True, text=True, check=True
+    ).stdout.strip()
+    subprocess.run(
+        ["git", "update-index", "--add", "--cacheinfo", f"120000,{blob},.claude/skills"], cwd=repository, check=True
+    )
 
     result = _run(repository, tmp_path, system_path)
 

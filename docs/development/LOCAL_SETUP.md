@@ -6,7 +6,8 @@ cloud sessions of coding agents, with the same tool versions, because `mise.toml
 ## Windows
 
 Work inside WSL2 or the dev container. The scripts and Home Assistant need Linux or macOS, so a native Windows checkout
-is not supported: `initialize.sh` stops there, and an agent session reports it where Git Bash is installed. Clone inside
+is not supported: `initialize.sh` and the scripts under `script/` stop there, and an agent session reports it where Git Bash
+is installed. Clone inside
 the WSL2 distribution rather than opening a folder on the Windows drive.
 
 In Claude Desktop, choose the distribution under **WSL** in the environment selector of the Code tab; it does not install
@@ -15,7 +16,8 @@ WSL or switch to it on its own. It needs WSL 2 with `git` in the distribution. A
 skills out; VS Code with the dev container and the Claude Code CLI in WSL2 do not have that limit.
 
 The repository contains symlinks. A checkout made by Git for Windows with `core.symlinks=false` holds small text files
-instead, while `git status` stays clean. Turn on Windows Developer Mode, then:
+instead, while `git status` stays clean. Developer Mode only permits links; Git needs `core.symlinks` as well, which its
+installer leaves off unless it could create links at install time. Turn on Windows Developer Mode, then:
 
 ```bash
 git config core.symlinks true
