@@ -3,7 +3,7 @@
 # script/python: Format and lint Python files
 #
 # Runs Ruff format (auto-format) and Ruff check with auto-fix enabled.
-# Targets the integration, its tests, and synchronized Python tooling tests.
+# Targets the integration, its tests, synchronized Python tooling tests, and project hooks.
 #
 # Usage:
 #   ./script/python
@@ -26,6 +26,9 @@ run_hook "python" "pre"
 PYTHON_PATHS=(custom_components/ tests/ script/.lib/)
 if [[ -d script/tests ]]; then
     PYTHON_PATHS+=(script/tests/)
+fi
+if [[ -d script/hooks ]]; then
+    PYTHON_PATHS+=(script/hooks/)
 fi
 
 log_header "Running Ruff format"

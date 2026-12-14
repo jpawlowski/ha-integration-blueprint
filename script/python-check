@@ -3,7 +3,7 @@
 # script/python-check: Check Python formatting and linting without making changes
 #
 # Runs Ruff format in check-only mode and Ruff check without auto-fix.
-# Targets the integration, its tests, and synchronized Python tooling tests.
+# Targets the integration, its tests, synchronized Python tooling tests, and project hooks.
 # Useful for CI/CD and targeted validation after Python changes.
 #
 # Usage:
@@ -27,6 +27,9 @@ run_hook "python-check" "pre"
 PYTHON_PATHS=(custom_components/ tests/ script/.lib/)
 if [[ -d script/tests ]]; then
     PYTHON_PATHS+=(script/tests/)
+fi
+if [[ -d script/hooks ]]; then
+    PYTHON_PATHS+=(script/hooks/)
 fi
 
 log_header "Checking Python format (Ruff)"
