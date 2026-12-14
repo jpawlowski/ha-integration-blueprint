@@ -186,8 +186,9 @@ as git's pre-push hook. It accepts only the checked-out HEAD of a clean worktree
 gate cannot see. It reads the git commands a shell call actually runs, including those inside `bash -c`, `$(…)` and
 subshells, and blocks `--no-verify` and `core.hooksPath`, pushes of several refs, tags or deletions, and pushes from a
 repository whose `.pre-commit-config.yaml` does not install the hook. Commit messages, here-documents and searches
-that merely mention such a push pass. A person who needs any of that pushes with `--no-verify` deliberately. After pulling this change, run `prek install` once (`script/setup/bootstrap` does
-it) so the hook exists in your clone.
+that merely mention such a push pass. A person who needs any of that pushes with `--no-verify` deliberately. Run `script/setup/bootstrap` once so the hook exists in your clone
+(`BOOTSTRAP_HOOKS=1` in a linked worktree). It asks prek for hook files: a plain `prek install` can register the hooks
+in git's config instead, which the agent hook does not count and a git before 2.54 never runs.
 
 ### Work reaches `main` through a pull request
 

@@ -20,6 +20,8 @@ cd "$SCRIPT_DIR/.."
 
 # shellcheck source=script/.lib/output.sh
 source "$SCRIPT_DIR/.lib/output.sh"
+# shellcheck source=script/.lib/git_hooks.sh
+source "$SCRIPT_DIR/.lib/git_hooks.sh"
 
 NEIGHBOURS=(
     jpawlowski/ha-custom-integration-skills
@@ -38,6 +40,6 @@ for repo in "${NEIGHBOURS[@]}"; do
         continue
     fi
     if [[ -f $target/.pre-commit-config.yaml && ! -e $target/.git/hooks/pre-push ]] && command -v prek >/dev/null 2>&1; then
-        (cd "$target" && prek install --quiet) || log_warning "Could not install the git hooks in $target; run prek install there"
+        (cd "$target" && install_git_hooks) || log_warning "Could not install the git hooks in $target"
     fi
 done
