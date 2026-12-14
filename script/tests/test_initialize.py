@@ -514,3 +514,27 @@ def test_a_namespace_pytest_would_collect_is_rejected(tmp_path: Path, namespace:
 
     assert (result.returncode == 0) is valid, result.stdout + result.stderr
     assert ("must not start with 'Test'" in result.stdout + result.stderr) is not valid
+
+
+@pytest.mark.unit
+def test_native_windows_is_refused_before_anything_changes(tmp_path: Path, system_path: str) -> None:
+    """The script rewrites the whole repository, which a native Windows checkout could not use afterwards."""
+    (tmp_path / "uname").write_text("#!/usr/bin/env bash\necho MINGW64_NT-10.0-26100\n", encoding="utf-8")
+    (tmp_path / "uname").chmod(0o755)
+    shutil.copy(INITIALIZE, tmp_path / "initialize.sh")
+    bash = shutil.which("bash")
+    assert bash is not None
+
+    result = subprocess.run(
+        [bash, "initialize.sh", "--dry-run"],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        env={"PATH": f"{tmp_path}:{system_path}", "HOME": str(tmp_path)},
+        check=False,
+        timeout=30,
+    )
+
+    assert result.returncode == 1
+    assert "natively on Windows" in result.stderr
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["initialize.sh", "uname"]

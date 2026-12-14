@@ -138,6 +138,15 @@ EOF
     esac
 done
 
+# The script rewrites the whole repository, so it stops before the first change where the result cannot be used.
+case "$(uname -s)" in
+    MINGW* | MSYS* | CYGWIN*)
+        echo "ERROR: initialize.sh does not run natively on Windows. Clone the repository inside WSL2 or open it in" >&2
+        echo "the dev container, then run it there (docs/development/LOCAL_SETUP.md)." >&2
+        exit 1
+        ;;
+esac
+
 # Validate unattended mode
 if $UNATTENDED && ! $FORCE && ! $DRY_RUN; then
     echo "ERROR: Unattended mode requires --force flag for safety"
