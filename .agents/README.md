@@ -85,8 +85,7 @@ knowledge:
 | A lesson from a bug or a repeated correction      | [`blueprint-lessons`](skills/blueprint-lessons/SKILL.md) |
 
 **Add your own skills — nothing to configure.** A directory the blueprint does not have is never overwritten and never
-deleted by the template sync. Create
-`.agents/skills/<your-prefix>-<topic>/SKILL.md` and it is yours.
+deleted by the template sync. Create `.agents/skills/<your-prefix>-<topic>/SKILL.md` and it is yours.
 
 A companion skill is usually better than a fork. Skills do not exclude each other, so yours can extend a blueprint
 skill instead of replacing it — say so in its description:
@@ -112,16 +111,13 @@ including the job of keeping it current:
 .agents/instructions/blueprint.python.instructions.md
 ```
 
-**Switch a skill off — delete it _and_ ignore it.** A deleted directory comes back the next time the blueprint changes
-that skill, so both steps are needed:
+**Switch a skill off — delete it _and_ ignore it.** A deleted directory comes back with the next sync, so both steps are
+needed:
 
 ```bash
 rm -r .agents/skills/blueprint-release
 printf '.agents/skills/blueprint-release/\n' >> .templatesyncignore
 ```
-
-If you find yourself re-applying the same edit after every sync PR, that is the signal to take ownership of the file
-rather than fixing it again each week.
 
 ## Validation
 

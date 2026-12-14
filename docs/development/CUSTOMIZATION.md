@@ -12,7 +12,8 @@ Every Monday at 07:00 UTC, the workflow checks whether the upstream blueprint (`
 
 The workflow is configured to update an existing open template-sync PR when possible (force-push + PR edit) instead of closing it and opening a new one each run.
 
-You review the PR and merge anything you want to adopt. Changes you don't want can simply be dismissed or partially merged.
+You review the PR before merging. A change you decline comes back in the next run unless the file is excluded — see
+[What the sync does with your changes](#what-the-sync-does-with-your-changes).
 
 ### Prerequisites (important)
 
@@ -106,7 +107,7 @@ git commit -m "chore: restore local changes after template sync"
 
 ### Excluding files from sync
 
-Files listed in [`.templatesyncignore`](../../.templatesyncignore) are never touched by the sync PR, even if they changed upstream.
+Files listed in [`.templatesyncignore`](../../.templatesyncignore) are never touched by the sync PR.
 
 The syntax follows `.gitignore` glob patterns. To exclude an additional file or directory, add a line:
 
@@ -139,9 +140,6 @@ Files already excluded by default:
 | `release-please-config.json`, `.release-please-manifest.json`, `.github/release-notes/` | Release management, release header and footer, release notes prompt                             |
 | `.github/workflows/template-sync.yml`                                                   | Sync workflow itself                                                                            |
 | `uv.lock`                                                                               | Your pinned dependency lockfile                                                                 |
-
-> [!TIP]
-> If a sync PR keeps reverting a file you changed, add it to `.templatesyncignore`.
 
 `.gitignore` is synced, so an ignore pattern only your integration needs does not belong there — the next sync removes it. Put it into `.git/info/exclude`, which Git reads like a `.gitignore` but never commits, or propose it upstream when every integration would need it.
 
