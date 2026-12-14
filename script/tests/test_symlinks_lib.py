@@ -52,3 +52,27 @@ def test_real_links_and_ordinary_files_are_not_reported(repository: Path, system
     _git(repository, "add", "file", "link")
 
     assert _report(repository, system_path) == ""
+
+
+@pytest.mark.unit
+def test_a_link_replaced_with_other_content_is_left_alone(
+    repository: Path, system_path: str, record_as_link: Callable[[Path, str], None]
+) -> None:
+    """The repair deletes what it names, so a file somebody wrote there is not a placeholder."""
+    (repository / "own-link").write_text("target", encoding="utf-8")
+    record_as_link(repository, "own-link")
+    (repository / "own-link").write_text("my own notes", encoding="utf-8")
+
+    assert _report(repository, system_path) == ""
+
+
+@pytest.mark.unit
+def test_a_path_with_a_space_or_an_umlaut_is_quoted_in_the_repair(
+    repository: Path, system_path: str, record_as_link: Callable[[Path, str], None]
+) -> None:
+    """A project names its own links, and the repair is meant to be pasted."""
+    name = "my n\u00f6tes"
+    (repository / name).write_text("target", encoding="utf-8")
+    record_as_link(repository, name)
+
+    assert "git checkout -- my\\ n" in _report(repository, system_path)
