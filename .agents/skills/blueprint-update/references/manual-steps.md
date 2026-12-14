@@ -11,9 +11,10 @@ once it is done. Run the check from the repository root.
 Every script under `script/` now stops on native Windows, and the session hook and bootstrap report a checkout that
 holds plain files where the repository has symlinks. `AGENTS.md` and `docs/` are not synced:
 
-1. In _Outside the dev container_ in `AGENTS.md`, replace the bullet about Windows with the blueprint's
-   **No native Windows** line. Keep the file within 32 KiB (`agents-md-codex-limit`).
-2. Where `docs/development/LOCAL_SETUP.md` exists, take over its _Windows_ section from the blueprint.
+1. In _Outside the dev container_ in `AGENTS.md`, add the blueprint's **No native Windows** line. Keep the file
+   within 32 KiB (`agents-md-codex-limit`).
+2. Where `docs/development/LOCAL_SETUP.md` exists, take over its _Windows_ section from the blueprint and drop the
+   older sentence about WSL2 under _On your own machine_.
 
 ## `logic-and-sources-layout` — 2026-12-13
 
