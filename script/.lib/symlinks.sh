@@ -20,6 +20,6 @@ report_missing_symlinks() {
     if ((${#placeholders[@]})); then
         echo "This checkout has no symlinks: ${placeholders[*]} should be links and are plain files, so skills," \
             "path-scoped rules and whatever else reads them are missing. Agents: tell the developer. Repair (on Windows, turn on Developer Mode first): git config core.symlinks true &&" \
-            "rm ${placeholders[*]} && git checkout -- ${placeholders[*]}"
+            "rm ${placeholders[*]} && git --literal-pathspecs checkout -- ${placeholders[*]}"
     fi
 }

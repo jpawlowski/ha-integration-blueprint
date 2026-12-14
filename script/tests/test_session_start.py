@@ -529,7 +529,7 @@ def test_a_checkout_without_symlinks_names_the_files_and_the_repair(
 
     result = _run(repository, tmp_path, system_path)
 
-    assert "rm .claude/skills && git checkout -- .claude/skills" in result.stdout
+    assert "rm .claude/skills && git --literal-pathspecs checkout -- .claude/skills" in result.stdout
 
 
 @pytest.mark.unit

@@ -6,9 +6,8 @@ cloud sessions of coding agents, with the same tool versions, because `mise.toml
 ## Windows
 
 Work inside WSL2 or the dev container. The scripts and Home Assistant need Linux or macOS, so a native Windows checkout
-is not supported: `initialize.sh` and the scripts under `script/` stop there, and an agent session reports it where Git Bash
-is installed. Clone inside
-the WSL2 distribution rather than opening a folder on the Windows drive.
+is not supported: `initialize.sh` and the scripts under `script/` stop there, and an agent session reports it where Git
+Bash is installed. Clone inside the WSL2 distribution rather than opening a folder on the Windows drive.
 
 In Claude Desktop, choose the distribution under **WSL** in the environment selector of the Code tab; it does not install
 WSL or switch to it on its own. It needs WSL 2 with `git` in the distribution. Anthropic lists
@@ -21,9 +20,11 @@ installer leaves off unless it could create links at install time. Turn on Windo
 
 ```bash
 git config core.symlinks true
-rm .claude/skills .claude/rules/instructions .github/instructions
-git checkout -- .claude/skills .claude/rules/instructions .github/instructions
 ```
+
+Look at `.claude/skills`, `.claude/rules/instructions` and `.github/instructions`. A placeholder holds one path and
+nothing else. Delete each placeholder and restore it with `git checkout -- <path>`; leave a file that holds your own
+content.
 
 ## On your own machine
 
