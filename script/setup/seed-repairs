@@ -49,10 +49,10 @@ from homeassistant.helpers import issue_registry as ir
 async def ignore_issue(domain: str, issue_id: str) -> None:
     """Store the issue as ignored through Home Assistant's own registry."""
     hass = HomeAssistant(str(CONFIG_DIR.resolve()))
-    # The registry waits for these when a stored issue belongs to a config entry.
     hass.config_entries = ConfigEntries(hass, {})
-    await hass.config_entries.async_initialize()
-    await ir.async_load(hass)
+    # Together and in this order, as in bootstrap: the registry waits for the config entries, and an issue they
+    # create before the registry has read its store would replace everything stored.
+    await asyncio.gather(ir.async_load(hass), hass.config_entries.async_initialize())
     if ir.async_get(hass).async_get_issue(domain, issue_id) is None:
         ir.async_create_issue(
             hass, domain, issue_id, is_fixable=False, severity=ir.IssueSeverity.WARNING, translation_key=issue_id
