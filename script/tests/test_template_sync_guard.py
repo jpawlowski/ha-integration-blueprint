@@ -11,8 +11,17 @@ RENOVATE_CONFIG = Path(__file__).parents[2] / ".github" / "renovate.json"
 SHA_OLD = "a" * 40
 SHA_NEW = "b" * 40
 
+
+def _dry_run_task(node: str, renovate: str) -> str:
+    """A mise task that brings its own tools in an inline table, as the blueprint's mise.toml writes it."""
+    excludes = 'trust_policy_excludes = ["@yarnpkg/libzip@3.2.2"]'
+    tools = f'node = "{node}", "npm:renovate" = {{ version = "{renovate}", {excludes} }}'
+    return f"\n[tasks.renovate-dry-run]\ntools = {{ {tools} }}\n"
+
+
 BASE = {
-    "mise.toml": 'min_version = "2026.10.22"\n\n[tools]\npython = "3.14.9"\nuv = "0.14.0"\n',
+    "mise.toml": 'min_version = "2026.10.22"\n\n[tools]\npython = "3.14.9"\nuv = "0.14.0"\n'
+    + _dry_run_task("24.24.0", "45.28.5"),
     "requirements_test.txt": "pytest-homeassistant==2026.11.4\n",
     "package.json": '{\n  "devDependencies": {\n    "prettier": "3.9.0",\n    "pyright": "1.1.408"\n  }\n}\n',
     ".devcontainer/devcontainer.json": (
@@ -28,7 +37,8 @@ BASE = {
 }
 
 SYNCED = {
-    "mise.toml": 'min_version = "2026.10.1"\n\n[tools]\npython = "3.14.9"\nuv = "0.13.7"\nfd = "10.5.0"\n',
+    "mise.toml": 'min_version = "2026.10.1"\n\n[tools]\npython = "3.14.9"\nuv = "0.13.7"\nfd = "10.5.0"\n'
+    + _dry_run_task("24.23.0", "45.14.2"),
     "requirements_test.txt": "pytest-homeassistant==2026.11.2\n",
     "package.json": '{\n  "devDependencies": {\n    "prettier": "3.8.2",\n    "pyright": "1.1.409"\n  }\n}\n',
     ".devcontainer/devcontainer.json": (
@@ -167,3 +177,33 @@ def test_a_renamed_package_is_neither_restored_nor_dropped(synced: Path) -> None
     _guard(synced)
 
     assert _read(synced, "requirements_test.txt") == "pytest-homeassistant==2026.11.2\n"
+
+
+@pytest.mark.unit
+def test_restores_pins_inside_inline_tables(synced: Path) -> None:
+    """A task's own tools are pins too, the nested ``{ version = "…" }`` form included."""
+    result = _guard(synced)
+
+    mise = _read(synced, "mise.toml")
+    assert _dry_run_task("24.24.0", "45.28.5") in mise
+    assert "| `mise.toml` | `node` | 24.23.0 | 24.24.0 |" in result.stdout
+    assert "| `mise.toml` | `npm:renovate` | 45.14.2 | 45.28.5 |" in result.stdout
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("path", ["mise.devcontainer.toml", ".config/mise/conf.d/extra.toml"])
+def test_mise_pins_are_compared_within_their_table(synced: Path, path: str) -> None:
+    """A tool the template adds elsewhere does not shift which pins of the same name are compared."""
+    base = '[tools.node]\nversion = "24.1.0"\n\n[tools.uv]\nversion = "0.14.0"\n' + _dry_run_task("24.24.0", "45.28.5")
+    _write(synced, {path: base})
+    subprocess.run(["git", "add", "."], cwd=synced, check=True)
+    subprocess.run(["git", "commit", "--quiet", "-m", "test: tables"], cwd=synced, check=True)
+    new_table = '[tools]\nnode = "22.0.0"\n\n'
+    lowered = '[tools.node]\nversion = "24.0.0"\n\n[tools.uv]\nversion = "0.14.0"\n' + _dry_run_task(
+        "24.23.0", "45.28.5"
+    )
+    _write(synced, {path: new_table + lowered})
+
+    _guard(synced)
+
+    assert _read(synced, path) == new_table + base
