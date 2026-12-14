@@ -213,8 +213,23 @@ def test_mise_pins_are_compared_within_their_table(synced: Path, path: str) -> N
 @pytest.mark.unit
 def test_a_commented_example_is_not_a_pin(synced: Path) -> None:
     """An inline table in a comment does not shift which pins are compared."""
-    _write(synced, {"mise.toml": '# e.g. tools = { node = "20.0.0" }\n' + SYNCED["mise.toml"]})
+    header = "[tasks.renovate-dry-run]\n"
+    commented = SYNCED["mise.toml"].replace(header, header + '# e.g. tools = { node = "20.0.0" }\n')
+    _write(synced, {"mise.toml": commented})
 
     _guard(synced)
 
-    assert _dry_run_task("24.24.0", "45.28.5") in _read(synced, "mise.toml")
+    assert '\ntools = { node = "24.24.0"' in _read(synced, "mise.toml")
+
+
+@pytest.mark.unit
+def test_restores_a_pin_under_a_literal_string_key(synced: Path) -> None:
+    """A TOML key in single quotes names a pin like any other."""
+    _write(synced, {"mise.toml": "[tools]\n'npm:prettier' = \"3.9.0\"\n"})
+    subprocess.run(["git", "commit", "--quiet", "-am", "test: literal key"], cwd=synced, check=True)
+    _write(synced, {**SYNCED, "mise.toml": "[tools]\n'npm:prettier' = \"3.8.2\"\n"})
+
+    result = _guard(synced)
+
+    assert "'npm:prettier' = \"3.9.0\"" in _read(synced, "mise.toml")
+    assert "| `mise.toml` | `npm:prettier` | 3.8.2 | 3.9.0 |" in result.stdout

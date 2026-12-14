@@ -26,7 +26,7 @@ MANAGERS: dict[str, tuple[list[str], re.Pattern[str]]] = {
         # A key starts its line or follows the brace or comma of an inline table; its version is the string itself
         # or the `version` entry of a table, `key = { version = "1" }`.
         re.compile(
-            r"""(?:^|[{,])[ \t]*(?P<key>"[^"\n]+"|[A-Za-z0-9_.:@/-]+)[ \t]*=[ \t]*"""
+            r"""(?:^|[{,])[ \t]*(?P<key>"[^"\n]+"|'[^'\n]+'|[A-Za-z0-9_.:@/-]+)[ \t]*=[ \t]*"""
             r"""(?:\{[^{}\n]*?\bversion[ \t]*=[ \t]*)?(?P<value>"(?P<version>\d[^"\n]*)")""",
             re.MULTILINE,
         ),
@@ -145,9 +145,9 @@ def pins(text: str, reader: Reader) -> dict[str, list[Occurrence]]:
             if "#" in TOML_STRING.sub("", before):
                 continue
             table = next((header["table"] for header in reversed(tables) if header.start() < match.start()), "")
-            key = key.strip('"')
+            key = key.strip("\"'")
             if key == "version" and table.startswith("tools."):
-                key = table.removeprefix("tools.").strip('"')
+                key = table.removeprefix("tools.").strip("\"'")
             key = f"{table}\n{key}"
         found.setdefault(key, []).append((match[version], match.span(value), match[value]))
     return found
