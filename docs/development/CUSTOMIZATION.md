@@ -12,7 +12,8 @@ Every Monday at 07:00 UTC, the workflow checks whether the upstream blueprint (`
 
 The workflow is configured to update an existing open template-sync PR when possible (force-push + PR edit) instead of closing it and opening a new one each run.
 
-You review the PR and merge anything you want to adopt. Changes you don't want can simply be dismissed or partially merged.
+You review the PR before merging. A change you decline comes back in the next run unless the file is excluded — see
+[What the sync does with your changes](#what-the-sync-does-with-your-changes).
 
 ### Prerequisites (important)
 
@@ -50,16 +51,25 @@ You have two options:
 
 When skipping happens, the workflow writes a short notice to the run summary so it is visible why workflow-file changes are not part of the sync PR.
 
-### How conflicts are handled
+### What the sync does with your changes
 
-The sync workflow uses `-X theirs` when preparing the PR branch — **the template version always wins** when both you and upstream changed the same file. The PR is always clean and mergeable; there are no conflict markers to resolve.
+The sync does not merge your changes with the blueprint's. It has no common starting point to compare against, so it
+cannot tell which side changed a line. It lays the blueprint's current state over yours with `-X theirs`: **wherever a
+synced file of yours differs from the blueprint, the blueprint wins** — also in a file the blueprint has not touched
+since your last sync.
 
 In practice:
 
-- If a synced file changed both locally and upstream, the PR diff shows your changes being replaced by the template version.
-- If you changed a synced file that upstream did not touch, the PR contains nothing for that file — your local changes are unaffected.
+- A local change to a synced file shows up in the sync PR as being reverted, and does so again in every later run.
+- A file you deleted comes back.
+- A file the blueprint deleted stays in your repository.
+- Files only you have, and files listed in `.templatesyncignore`, are left alone.
 
-Review the PR diff before merging. If it would overwrite something you want to keep, close the PR and manually apply the changes you actually want.
+The exception to the last two is what the blueprint has retired: `script/prune-blueprint` removes the paths in its
+`RETIRED_PATHS` on the sync branch, unless `.templatesyncignore` lists them.
+
+The PR is always mergeable and has no conflict markers, so the diff is the only place a lost change shows. Review it
+before merging.
 
 **Versions are the exception.** Where your Dependabot or Renovate raised a pin further than the blueprint has, `-X theirs` would lower it again. After the sync, the workflow runs [`script/template-sync-guard`](../../script/template-sync-guard): it compares every pin the dependency bots raise — the managers and patterns in [`.github/renovate.json`](../../.github/renovate.json), so `mise.toml`, the requirements files, `package.json` (regenerating `package-lock.json` to match), the workflows and the mise version pins — with your default branch, restores each occurrence the sync lowered (a release still replaces its own pre-release), commits the higher version back to the sync branch, and comments the list on the PR. A repository made from the blueprint before this step existed does not get it through the sync, since `template-sync.yml` is excluded; copy the _Keep this repository's newer versions_ step from the blueprint's workflow.
 
@@ -74,13 +84,16 @@ The [Template Sync Manual Steps](../../.github/workflows/template-sync-manual-st
 
 ### Modifying synced files locally
 
-You can freely modify any synced file. Template sync only affects a file if it changed upstream since the last sync — a file you changed locally but that upstream did not touch is never overwritten.
+A change to a synced file lasts only if the sync leaves that file alone. Two ways to handle it:
 
-When the same file changes on both sides, the sync PR replaces your version with the template version. Two strategies:
+**Option A — Exclude the file permanently (the only lasting one):** Add it to
+[`.templatesyncignore`](../../.templatesyncignore). The sync workflow then skips it entirely, so you also stop receiving
+the blueprint's changes to it. The entry counts for runs that start once it is on your default branch: a sync PR that is
+already open still reverts the file, so restore it on that PR's branch before merging.
 
-**Option A — Exclude the file permanently:** Add it to [`.templatesyncignore`](../../.templatesyncignore). The sync workflow then skips it entirely. Use this when you fully own the file's content and don't want upstream changes (for example `requirements.txt` for your integration's dependencies).
-
-**Option B — Handle conflicts case by case:** Review the PR diff before merging. If the PR would overwrite a local change you want to keep, edit the file on the PR branch first — then merge.
+**Option B — Restore your change in the pull request:** Edit the file on the PR branch and merge before the workflow runs
+again, because each run rebuilds that branch and discards your edit. The next sync PR reverts the change again, so this
+suits a one-off, not a change you want to keep.
 
 **Via GitHub web UI (no command line needed):** Open the PR → _Files changed_ → click `…` next to the file → _Edit file_. The online editor opens on the PR branch. Blend in the upstream changes you want, keep what you want to preserve, and commit directly to the PR branch. Then merge the PR as normal.
 
@@ -94,11 +107,11 @@ git commit -m "chore: restore local changes after template sync"
 ```
 
 > [!TIP]
-> If you find yourself editing the same file after every sync PR, switch to Option A and add it to `.templatesyncignore`.
+> Restoring a file after a merge holds only until the next sync. Add it to `.templatesyncignore` in the same commit.
 
 ### Excluding files from sync
 
-Files listed in [`.templatesyncignore`](../../.templatesyncignore) are never touched by the sync PR, even if they changed upstream.
+Files listed in [`.templatesyncignore`](../../.templatesyncignore) are skipped by every run that starts with the entry in place.
 
 The syntax follows `.gitignore` glob patterns. To exclude an additional file or directory, add a line:
 
@@ -131,9 +144,6 @@ Files already excluded by default:
 | `release-please-config.json`, `.release-please-manifest.json`, `.github/release-notes/` | Release management, release header and footer, release notes prompt                             |
 | `.github/workflows/template-sync.yml`                                                   | Sync workflow itself                                                                            |
 | `uv.lock`                                                                               | Your pinned dependency lockfile                                                                 |
-
-> [!TIP]
-> If a file keeps causing conflicts in every sync PR, add it to `.templatesyncignore` instead of resolving the conflict every week.
 
 `.gitignore` is synced, so an ignore pattern only your integration needs does not belong there — the next sync removes it. Put it into `.git/info/exclude`, which Git reads like a `.gitignore` but never commits, or propose it upstream when every integration would need it.
 

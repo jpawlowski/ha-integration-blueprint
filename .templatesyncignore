@@ -80,9 +80,10 @@ CLAUDE.md
 # Skills under .agents/skills/ use generic placeholders and ARE safely synced,
 # so you keep receiving blueprint improvements.
 #
-# Skills YOU add are never touched — template sync only overwrites files that
-# changed upstream, and a directory the blueprint does not have is not one of
-# them. No entry needed.
+# Skills YOU add are never touched — the blueprint does not have them, so the
+# sync brings nothing that could replace them. No entry needed.
+# The exception is a name the blueprint retired: RETIRED_PATHS in script/prune-blueprint.
+# A blueprint file you edit without listing it here is reverted by the next sync.
 #
 # To take ownership of a blueprint skill (your edits win, and you keep it
 # current yourself), or to switch one off, uncomment and adjust:
@@ -90,7 +91,7 @@ CLAUDE.md
 # .agents/skills/blueprint-tooling/
 # .agents/skills/blueprint-scaffold/
 #
-# See .agents/skills/README.md → "Customizing in your own repository".
+# See .agents/README.md → "Customizing in your own repository".
 
 # ── Project governance ────────────────────────────────────────
 # Shipped once with the blueprint, then owned by the integration maintainer.
