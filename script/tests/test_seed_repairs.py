@@ -24,8 +24,11 @@ def _checkout(root: Path) -> Path:
 
 def _seed(root: Path) -> None:
     """Run seed-repairs with this interpreter standing in for the activated virtual environment."""
+    # CI, a dev container and HOME would otherwise decide which environment's config directory is written.
+    hidden = {"REMOTE_CONTAINERS", "CODESPACES", "GITHUB_ACTIONS", "HA_ENV_ROOT"}
     env = {
-        **os.environ,
+        **{key: value for key, value in os.environ.items() if key not in hidden},
+        "HOME": str(root),
         "VIRTUAL_ENV": str(root / "venv"),
         "PATH": f"{Path(sys.executable).parent}{os.pathsep}{os.environ['PATH']}",
     }
@@ -44,7 +47,9 @@ def test_the_core_installation_repair_is_ignored_and_other_issues_stay(tmp_path:
     _seed(root)
     store = json.loads((root / STORE).read_text(encoding="utf-8"))
     other = {**store["data"]["issues"][0], "issue_id": "other", "dismissed_version": None}
-    store["data"]["issues"] = [other]
+    # An issue of a config entry makes the registry wait for the config entries while it loads.
+    linked = {**other, "issue_id": "linked", "config_entry_id": "removed"}
+    store["data"]["issues"] = [other, linked]
     (root / STORE).write_text(json.dumps(store), encoding="utf-8")
 
     _seed(root)

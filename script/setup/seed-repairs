@@ -41,6 +41,7 @@ import sys
 
 from ha_cli.instance import CONFIG_DIR, run_lock
 
+from homeassistant.config_entries import ConfigEntries
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 
@@ -48,6 +49,9 @@ from homeassistant.helpers import issue_registry as ir
 async def ignore_issue(domain: str, issue_id: str) -> None:
     """Store the issue as ignored through Home Assistant's own registry."""
     hass = HomeAssistant(str(CONFIG_DIR.resolve()))
+    # The registry waits for these when a stored issue belongs to a config entry.
+    hass.config_entries = ConfigEntries(hass, {})
+    await hass.config_entries.async_initialize()
     await ir.async_load(hass)
     if ir.async_get(hass).async_get_issue(domain, issue_id) is None:
         ir.async_create_issue(
