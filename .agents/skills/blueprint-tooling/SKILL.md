@@ -282,10 +282,10 @@ A weekly workflow opens a pull request with upstream blueprint changes. It does 
 ancestor and `-X theirs`, **the template version wins wherever a synced file differs**, even one the template has not
 touched. The PR is always mergeable, so only its diff shows what gets reverted. Review before merging.
 
-- To keep a local change, add the file to `.templatesyncignore` (gitignore glob syntax). A change restored by hand is
-  reverted again by the next sync.
-- A file deleted locally comes back; a file the template deleted stays.
+- To keep a local change, add the file to `.templatesyncignore` (gitignore glob syntax) and, where an open sync PR
+  already reverts it, restore it on that PR's branch before merging. Restoring without the entry lasts until the next sync.
 - Do not add generated or personal files — untracked files are never touched by sync anyway.
+- A file deleted locally comes back; a file the template deleted stays.
 - Workflow files under `.github/workflows/` only sync when a `TEMPLATE_SYNC_TARGET_PAT` secret with `workflows: write`
   exists; otherwise those updates are skipped with a notice in the run summary.
 - A version pin the repository's own bots raised further than the template survives the sync:

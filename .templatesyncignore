@@ -90,7 +90,7 @@ CLAUDE.md
 # .agents/skills/blueprint-tooling/
 # .agents/skills/blueprint-scaffold/
 #
-# See .agents/skills/README.md → "Customizing in your own repository".
+# See .agents/README.md → "Customizing in your own repository".
 
 # ── Project governance ────────────────────────────────────────
 # Shipped once with the blueprint, then owned by the integration maintainer.
