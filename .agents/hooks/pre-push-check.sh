@@ -292,13 +292,16 @@ def missing_hook(directory):
         return (
             "this repository does not install git's pre-push hook; add pre-push to default_install_hook_types and a "
             "pre-push hook running script/push-gate to .pre-commit-config.yaml (see the blueprint's), then run "
-            "prek install"
+            "prek install --git-dir .git"
         )
     hook = subprocess.run(
         ["git", "-C", str(root), "rev-parse", "--git-path", "hooks/pre-push"], capture_output=True, text=True
     )
     if not (root / hook.stdout.strip()).is_file():
-        return "git's pre-push hook is not installed; run prek install (script/setup/bootstrap does it)"
+        return (
+            "git's pre-push hook is not installed; run script/setup/bootstrap (a plain prek install can register "
+            "the hooks in git's config, which this guard does not count)"
+        )
     return None
 
 
