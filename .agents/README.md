@@ -84,8 +84,8 @@ knowledge:
 | A correction or contradiction of a blueprint file | Take ownership of that file via `.templatesyncignore`    |
 | A lesson from a bug or a repeated correction      | [`blueprint-lessons`](skills/blueprint-lessons/SKILL.md) |
 
-**Add your own skills — nothing to configure.** Template sync is a merge, not a mirror: it only touches files that
-changed _upstream_. A directory the blueprint does not have is never overwritten and never deleted. Create
+**Add your own skills — nothing to configure.** A directory the blueprint does not have is never overwritten and never
+deleted by the template sync. Create
 `.agents/skills/<your-prefix>-<topic>/SKILL.md` and it is yours.
 
 A companion skill is usually better than a fork. Skills do not exclude each other, so yours can extend a blueprint
@@ -102,8 +102,8 @@ description: >-
 > to them, and `SKILL.md` is owned by the blueprint — so the link would be overwritten at the next sync. If you need
 > the blueprint skill itself to change, take ownership of it or contribute the change upstream.
 
-**Change a blueprint file — add it to `.templatesyncignore`.** Without an entry, the next sync that touches it
-replaces your version, because the workflow resolves conflicts in the template's favour. With one, the file is yours —
+**Change a blueprint file — add it to `.templatesyncignore`.** Without an entry, the next sync replaces your version,
+whether or not the blueprint changed the file. With one, the file is yours —
 including the job of keeping it current:
 
 ```text

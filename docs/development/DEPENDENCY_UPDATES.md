@@ -52,7 +52,7 @@ Home Assistant beta.
 
 ## Template sync never lowers a version
 
-The weekly template sync lets the blueprint win where both sides changed the same line, so a pin your bots raised
+The weekly template sync lets the blueprint win wherever your file differs from its own, so a pin your bots raised
 further than the blueprint would go back down. After the sync, `script/template-sync-guard` compares every pin the bots
 manage — the managers and patterns in `.github/renovate.json` — with your default branch, restores each one the sync
 lowered, and lists them in a comment on the sync pull request.
