@@ -23,63 +23,50 @@ run_hook "setup/seed-repairs" "pre"
 
 activate_venv
 
-PYTHONPATH="$SCRIPT_DIR/.lib" python3 <<'PY'
-import json
+# A virtualenv instance reports this on every start; it says nothing about the integration.
+ISSUE_DOMAIN=homeassistant
+ISSUE_ID=deprecated_method
 
-from ha_cli.instance import CONFIG_DIR
-from seed_auth import run_lock, write_private
+# The usual start has nothing to do, and importing Home Assistant takes a second.
+if jq -e --arg domain "$ISSUE_DOMAIN" --arg id "$ISSUE_ID" \
+    'any(.data.issues[]; .domain == $domain and .issue_id == $id and .dismissed_version != null)' \
+    "$HA_CONFIG_DIR/.storage/repairs.issue_registry" >/dev/null 2>&1; then
+    log_info "Repair issue $ISSUE_DOMAIN/$ISSUE_ID is already ignored"
+else
+    mkdir -p "$HA_CONFIG_DIR"
+    message=$(
+        PYTHONPATH="$SCRIPT_DIR/.lib" python3 - "$ISSUE_DOMAIN" "$ISSUE_ID" <<'PY'
+import asyncio
+import sys
 
-from homeassistant.const import __version__ as ha_version
+from ha_cli.instance import CONFIG_DIR, run_lock
+
+from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
-from homeassistant.util import dt as dt_util
-
-# (domain, issue_id) pairs that say nothing about a development instance.
-IGNORED = [("homeassistant", "deprecated_method")]
-
-path = CONFIG_DIR / ".storage" / ir.STORAGE_KEY
 
 
-def ignore_issues() -> None:
-    """Add the ignored issues to the registry store, keeping all other records."""
-    if path.is_file():
-        payload = json.loads(path.read_text(encoding="utf-8"))
-    else:
-        payload = {
-            "version": ir.STORAGE_VERSION_MAJOR,
-            "minor_version": ir.STORAGE_VERSION_MINOR,
-            "key": ir.STORAGE_KEY,
-            "data": {"issues": []},
-        }
-    issues = payload["data"]["issues"]
-    changed = False
-    for domain, issue_id in IGNORED:
-        issue = next((i for i in issues if (i["domain"], i["issue_id"]) == (domain, issue_id)), None)
-        if issue is None:
-            issue = {
-                "config_entry_id": None,
-                "config_subentry_id": None,
-                "created": dt_util.utcnow().isoformat(),
-                "dismissed_version": None,
-                "domain": domain,
-                "is_persistent": False,
-                "issue_id": issue_id,
-            }
-            issues.append(issue)
-        if issue["dismissed_version"] is None:
-            issue["dismissed_version"] = ha_version
-            changed = True
-    if changed:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        write_private(path, json.dumps(payload, indent=2))
-        print("Ignored the repair issues that are expected in development")
+async def ignore_issue(domain: str, issue_id: str) -> None:
+    """Store the issue as ignored through Home Assistant's own registry."""
+    hass = HomeAssistant(str(CONFIG_DIR.resolve()))
+    await ir.async_load(hass)
+    if ir.async_get(hass).async_get_issue(domain, issue_id) is None:
+        ir.async_create_issue(
+            hass, domain, issue_id, is_fixable=False, severity=ir.IssueSeverity.WARNING, translation_key=issue_id
+        )
+    ir.async_ignore_issue(hass, domain, issue_id, True)
+    # force=True flushes the delayed registry save.
+    await hass.async_stop(force=True)
 
 
-CONFIG_DIR.mkdir(parents=True, exist_ok=True)
 with run_lock() as acquired:
     if acquired:
-        ignore_issues()
+        asyncio.run(ignore_issue(*sys.argv[1:]))
+        print(f"Ignored the repair issue {sys.argv[1]}/{sys.argv[2]}")
     else:
         print("Home Assistant is running - repair issues left as they are")
 PY
+    )
+    log_info "$message"
+fi
 
 run_hook "setup/seed-repairs" "post"
