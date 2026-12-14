@@ -208,3 +208,13 @@ def test_mise_pins_are_compared_within_their_table(synced: Path, path: str) -> N
     _guard(synced)
 
     assert _read(synced, path) == new_table + base
+
+
+@pytest.mark.unit
+def test_a_commented_example_is_not_a_pin(synced: Path) -> None:
+    """An inline table in a comment does not shift which pins are compared."""
+    _write(synced, {"mise.toml": '# e.g. tools = { node = "20.0.0" }\n' + SYNCED["mise.toml"]})
+
+    _guard(synced)
+
+    assert _dry_run_task("24.24.0", "45.28.5") in _read(synced, "mise.toml")

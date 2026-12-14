@@ -49,6 +49,7 @@ MANAGERS: dict[str, tuple[list[str], re.Pattern[str]]] = {
 PRE_RELEASE = re.compile(r"[-._]?(dev|a|alpha|b|beta|c|rc|pre|preview)[-._]?(\d*)", re.IGNORECASE)
 PRE_RELEASE_ORDER = {"dev": 0, "a": 1, "alpha": 1, "b": 2, "beta": 2, "c": 3, "rc": 3, "pre": 3, "preview": 3}
 
+TOML_STRING = re.compile(r""""[^"\n]*"|'[^'\n]*'""")
 TOML_TABLE = re.compile(r"^\[+(?P<table>[^\[\]\s].*?)\]+[ \t]*(?:#.*)?$", re.MULTILINE)
 
 Occurrence = tuple[str, tuple[int, int], str]
@@ -140,6 +141,9 @@ def pins(text: str, reader: Reader) -> dict[str, list[Occurrence]]:
     for match in reader.pattern.finditer(text):
         key = reader.key or match["key" if "key" in groups else "depName"]
         if reader.toml:
+            before = text[text.rfind("\n", 0, match.start()) + 1 : match.start()]
+            if "#" in TOML_STRING.sub("", before):
+                continue
             table = next((header["table"] for header in reversed(tables) if header.start() < match.start()), "")
             key = key.strip('"')
             if key == "version" and table.startswith("tools."):
