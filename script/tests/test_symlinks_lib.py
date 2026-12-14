@@ -67,12 +67,17 @@ def test_a_link_replaced_with_other_content_is_left_alone(
 
 
 @pytest.mark.unit
-def test_a_path_with_a_space_or_an_umlaut_is_quoted_in_the_repair(
+def test_the_repair_restores_a_path_with_a_space_and_an_umlaut(
     repository: Path, system_path: str, record_as_link: Callable[[Path, str], None]
 ) -> None:
-    """A project names its own links, and the repair is meant to be pasted."""
+    """A project names its own links, and the repair is meant to be pasted, however the locale quotes them."""
     name = "my n\u00f6tes"
     (repository / name).write_text("target", encoding="utf-8")
     record_as_link(repository, name)
 
-    assert "git checkout -- my\\ n" in _report(repository, system_path)
+    repair = _report(repository, system_path).split("first): ", 1)[1]
+    subprocess.run(
+        ["bash", "-c", repair], cwd=repository, env={"HOME": str(repository), "PATH": system_path}, check=True
+    )
+
+    assert (repository / name).is_symlink()
