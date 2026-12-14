@@ -72,3 +72,39 @@ def test_a_running_instance_is_left_alone(tmp_path: Path) -> None:
         _seed(root)
 
     assert not (root / STORE).exists()
+
+
+@pytest.mark.unit
+def test_an_issue_raised_by_the_config_entries_does_not_replace_the_store(tmp_path: Path) -> None:
+    """Two entries with one unique id raise an issue while loading, which must not overwrite what is stored."""
+    root = _checkout(tmp_path)
+    _seed(root)
+    store = json.loads((root / STORE).read_text(encoding="utf-8"))
+    store["data"]["issues"] = [{**store["data"]["issues"][0], "issue_id": "other", "dismissed_version": None}]
+    (root / STORE).write_text(json.dumps(store), encoding="utf-8")
+    entry = {
+        "created_at": "2026-01-01T00:00:00+00:00",
+        "data": {},
+        "disabled_by": None,
+        "discovery_keys": {},
+        "domain": "demo",
+        "minor_version": 1,
+        "modified_at": "2026-01-01T00:00:00+00:00",
+        "options": {},
+        "pref_disable_new_entities": False,
+        "pref_disable_polling": False,
+        "source": "user",
+        "subentries": [],
+        "title": "Demo",
+        "unique_id": "same",
+        "version": 1,
+    }
+    entries = [{**entry, "entry_id": entry_id} for entry_id in ("first", "second")]
+    (root / "config" / ".storage" / "core.config_entries").write_text(
+        json.dumps({"version": 1, "minor_version": 5, "key": "core.config_entries", "data": {"entries": entries}}),
+        encoding="utf-8",
+    )
+
+    _seed(root)
+
+    assert {"other", "deprecated_method"} <= _issues(root).keys()
