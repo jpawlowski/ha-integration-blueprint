@@ -223,13 +223,17 @@ def test_a_commented_example_is_not_a_pin(synced: Path) -> None:
 
 
 @pytest.mark.unit
-def test_restores_a_pin_under_a_literal_string_key(synced: Path) -> None:
-    """A TOML key in single quotes names a pin like any other."""
-    _write(synced, {"mise.toml": "[tools]\n'npm:prettier' = \"3.9.0\"\n"})
-    subprocess.run(["git", "commit", "--quiet", "-am", "test: literal key"], cwd=synced, check=True)
-    _write(synced, {**SYNCED, "mise.toml": "[tools]\n'npm:prettier' = \"3.8.2\"\n"})
+@pytest.mark.parametrize(
+    ("key", "name"),
+    [("'npm:prettier'", "npm:prettier"), ('tools."npm:prettier"', "tools.npm:prettier")],
+)
+def test_restores_a_pin_under_a_quoted_key(synced: Path, key: str, name: str) -> None:
+    """A TOML key quoted with either mark, or dotted with a quoted part, names a pin like any other."""
+    _write(synced, {"mise.toml": f'{key} = "3.9.0"\n'})
+    subprocess.run(["git", "commit", "--quiet", "-am", "test: quoted key"], cwd=synced, check=True)
+    _write(synced, {**SYNCED, "mise.toml": f'{key} = "3.8.2"\n'})
 
     result = _guard(synced)
 
-    assert "'npm:prettier' = \"3.9.0\"" in _read(synced, "mise.toml")
-    assert "| `mise.toml` | `npm:prettier` | 3.8.2 | 3.9.0 |" in result.stdout
+    assert _read(synced, "mise.toml") == f'{key} = "3.9.0"\n'
+    assert f"| `mise.toml` | `{name}` | 3.8.2 | 3.9.0 |" in result.stdout
