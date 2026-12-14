@@ -94,7 +94,8 @@ def test_restores_every_lowered_pin(synced: Path) -> None:
 
     assert result.returncode == 0, result.stderr
     mise = _read(synced, "mise.toml")
-    assert 'min_version = "2026.10.22"' in mise
+    # Two readers find min_version; restoring both would leave a stray quote behind.
+    assert mise.startswith('min_version = "2026.10.22"\n')
     assert 'uv = "0.14.0"' in mise
     assert 'fd = "10.5.0"' in mise
     assert "==2026.11.4" in _read(synced, "requirements_test.txt")

@@ -184,8 +184,12 @@ def guard(base: str, *, fix: bool) -> list[Restore]:
                         restores.append(Restore(path, key.rpartition("\n")[2], version, old_version))
                         replacements.add((span, old_value))
         if fix and replacements:
+            untouched = len(text)
             for (start, end), value in sorted(replacements, reverse=True):
-                text = text[:start] + value + text[end:]
+                # Two readers can find one pin, one with the quotes and one without: the inner value is enough.
+                if end <= untouched:
+                    text = text[:start] + value + text[end:]
+                    untouched = start
             Path(path).write_text(text, encoding="utf-8")
     return list(dict.fromkeys(restores))
 
