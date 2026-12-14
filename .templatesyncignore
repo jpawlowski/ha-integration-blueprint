@@ -82,6 +82,7 @@ CLAUDE.md
 #
 # Skills YOU add are never touched — the blueprint does not have them, so the
 # sync brings nothing that could replace them. No entry needed.
+# The exception is a name the blueprint retired: RETIRED_PATHS in script/prune-blueprint.
 # A blueprint file you edit without listing it here is reverted by the next sync.
 #
 # To take ownership of a blueprint skill (your edits win, and you keep it

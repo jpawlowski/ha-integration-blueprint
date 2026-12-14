@@ -85,7 +85,8 @@ knowledge:
 | A lesson from a bug or a repeated correction      | [`blueprint-lessons`](skills/blueprint-lessons/SKILL.md) |
 
 **Add your own skills — nothing to configure.** A directory the blueprint does not have is never overwritten and never
-deleted by the template sync. Create `.agents/skills/<your-prefix>-<topic>/SKILL.md` and it is yours.
+deleted by the template sync, unless it takes a name the blueprint retired (`RETIRED_PATHS` in `script/prune-blueprint`).
+Create `.agents/skills/<your-prefix>-<topic>/SKILL.md` and it is yours.
 
 A companion skill is usually better than a fork. Skills do not exclude each other, so yours can extend a blueprint
 skill instead of replacing it — say so in its description:
@@ -103,7 +104,8 @@ description: >-
 
 **Change a blueprint file — add it to `.templatesyncignore`.** Without an entry, the next sync replaces your version,
 whether or not the blueprint changed the file. With one, the file is yours —
-including the job of keeping it current:
+including the job of keeping it current. A sync pull request that is already open still carries the old version, so
+restore your file on its branch before merging:
 
 ```text
 # I maintain my own version of these
@@ -112,7 +114,7 @@ including the job of keeping it current:
 ```
 
 **Switch a skill off — delete it _and_ ignore it.** A deleted directory comes back with the next sync, so both steps are
-needed:
+needed. Where an open sync pull request already brings it back, delete it on that branch too:
 
 ```bash
 rm -r .agents/skills/blueprint-release

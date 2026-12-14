@@ -65,6 +65,9 @@ In practice:
 - A file the blueprint deleted stays in your repository.
 - Files only you have, and files listed in `.templatesyncignore`, are left alone.
 
+The exception to the last two is what the blueprint has retired: `script/prune-blueprint` removes the paths in its
+`RETIRED_PATHS` on the sync branch, unless `.templatesyncignore` lists them.
+
 The PR is always mergeable and has no conflict markers, so the diff is the only place a lost change shows. Review it
 before merging.
 
@@ -85,7 +88,8 @@ A change to a synced file lasts only if the sync leaves that file alone. Two way
 
 **Option A — Exclude the file permanently (the only lasting one):** Add it to
 [`.templatesyncignore`](../../.templatesyncignore). The sync workflow then skips it entirely, so you also stop receiving
-the blueprint's changes to it.
+the blueprint's changes to it. The entry counts for runs that start once it is on your default branch: a sync PR that is
+already open still reverts the file, so restore it on that PR's branch before merging.
 
 **Option B — Restore your change in the pull request:** Edit the file on the PR branch and merge before the workflow runs
 again, because each run rebuilds that branch and discards your edit. The next sync PR reverts the change again, so this
@@ -107,7 +111,7 @@ git commit -m "chore: restore local changes after template sync"
 
 ### Excluding files from sync
 
-Files listed in [`.templatesyncignore`](../../.templatesyncignore) are never touched by the sync PR.
+Files listed in [`.templatesyncignore`](../../.templatesyncignore) are skipped by every run that starts with the entry in place.
 
 The syntax follows `.gitignore` glob patterns. To exclude an additional file or directory, add a line:
 
