@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+
+# script/seed-repairs: Ignore repair issues that are expected in development
+#
+# A virtualenv instance is a "Core" installation, which Home Assistant reports
+# as unsupported in Repairs after every start. This script stores the issue as
+# already ignored, the same record the "Ignore" button leaves behind.
+#
+# Home Assistant must be stopped; the script skips itself otherwise.
+#
+# Usage:
+#   ./script/setup/seed-repairs
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$SCRIPT_DIR/.."
+
+# shellcheck source=script/.lib/output.sh
+source "$SCRIPT_DIR/.lib/output.sh"
+
+run_hook "setup/seed-repairs" "pre"
+
+activate_venv
+
+PYTHONPATH="$SCRIPT_DIR/.lib" python3 <<'PY'
+import json
+
+from ha_cli.instance import CONFIG_DIR
+from seed_auth import run_lock, write_private
+
+from homeassistant.const import __version__ as ha_version
+from homeassistant.helpers import issue_registry as ir
+from homeassistant.util import dt as dt_util
+
+# (domain, issue_id) pairs that say nothing about a development instance.
+IGNORED = [("homeassistant", "deprecated_method")]
+
+path = CONFIG_DIR / ".storage" / ir.STORAGE_KEY
+
+
+def ignore_issues() -> None:
+    """Add the ignored issues to the registry store, keeping all other records."""
+    if path.is_file():
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    else:
+        payload = {
+            "version": ir.STORAGE_VERSION_MAJOR,
+            "minor_version": ir.STORAGE_VERSION_MINOR,
+            "key": ir.STORAGE_KEY,
+            "data": {"issues": []},
+        }
+    issues = payload["data"]["issues"]
+    changed = False
+    for domain, issue_id in IGNORED:
+        issue = next((i for i in issues if (i["domain"], i["issue_id"]) == (domain, issue_id)), None)
+        if issue is None:
+            issue = {
+                "config_entry_id": None,
+                "config_subentry_id": None,
+                "created": dt_util.utcnow().isoformat(),
+                "dismissed_version": None,
+                "domain": domain,
+                "is_persistent": False,
+                "issue_id": issue_id,
+            }
+            issues.append(issue)
+        if issue["dismissed_version"] is None:
+            issue["dismissed_version"] = ha_version
+            changed = True
+    if changed:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        write_private(path, json.dumps(payload, indent=2))
+        print("Ignored the repair issues that are expected in development")
+
+
+CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+with run_lock() as acquired:
+    if acquired:
+        ignore_issues()
+    else:
+        print("Home Assistant is running - repair issues left as they are")
+PY
+
+run_hook "setup/seed-repairs" "post"
