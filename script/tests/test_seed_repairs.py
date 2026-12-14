@@ -1,0 +1,69 @@
+"""Tests for script/setup/seed-repairs against Home Assistant's real issue registry, in a throwaway checkout."""
+
+import fcntl
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+import pytest
+
+SCRIPT_DIR = Path(__file__).parents[1]
+STORE = Path("config/.storage/repairs.issue_registry")
+
+
+def _checkout(root: Path) -> Path:
+    shutil.copytree(SCRIPT_DIR / ".lib", root / "script" / ".lib")
+    (root / "script" / "setup").mkdir()
+    shutil.copy2(SCRIPT_DIR / "setup" / "seed-repairs", root / "script" / "setup")
+    (root / "config").mkdir()
+    return root
+
+
+def _seed(root: Path) -> None:
+    """Run seed-repairs with this interpreter standing in for the activated virtual environment."""
+    env = {
+        **os.environ,
+        "VIRTUAL_ENV": str(root / "venv"),
+        "PATH": f"{Path(sys.executable).parent}{os.pathsep}{os.environ['PATH']}",
+    }
+    subprocess.run([root / "script" / "setup" / "seed-repairs"], env=env, check=True, timeout=120)
+
+
+def _issues(root: Path) -> dict[str, str | None]:
+    issues = json.loads((root / STORE).read_text(encoding="utf-8"))["data"]["issues"]
+    return {issue["issue_id"]: issue["dismissed_version"] for issue in issues}
+
+
+@pytest.mark.unit
+def test_the_core_installation_repair_is_ignored_and_other_issues_stay(tmp_path: Path) -> None:
+    """The first start stores the ignored record beside what is there, and later starts leave the store alone."""
+    root = _checkout(tmp_path)
+    _seed(root)
+    store = json.loads((root / STORE).read_text(encoding="utf-8"))
+    other = {**store["data"]["issues"][0], "issue_id": "other", "dismissed_version": None}
+    store["data"]["issues"] = [other]
+    (root / STORE).write_text(json.dumps(store), encoding="utf-8")
+
+    _seed(root)
+
+    issues = _issues(root)
+    assert issues["other"] is None
+    assert issues["deprecated_method"]
+
+    written = (root / STORE).stat().st_mtime_ns
+    _seed(root)
+    assert (root / STORE).stat().st_mtime_ns == written
+
+
+@pytest.mark.unit
+def test_a_running_instance_is_left_alone(tmp_path: Path) -> None:
+    """Home Assistant would overwrite the record from memory, so nothing is written while it holds its lock."""
+    root = _checkout(tmp_path)
+    with (root / "config" / ".ha_run.lock").open("a+", encoding="utf-8") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        _seed(root)
+
+    assert not (root / STORE).exists()
