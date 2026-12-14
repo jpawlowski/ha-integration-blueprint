@@ -55,8 +55,8 @@ Rules:
 
 - Hooks are **sourced**, not executed — `exit` would terminate the calling script. Use `return`.
 - Do not `set -e` inside a hook; you inherit the caller's settings.
-- Hooks in `script/hooks/` are covered by `script/shell-check`, and Python files there by `script/python-check`. Hooks
-  in `.devcontainer/hooks/` are **not** validated — write them carefully.
+- `script/shell-check` skips `script/hooks/` and `.devcontainer/hooks/` — write shell hooks carefully. Python files in
+  `script/hooks/` are checked by `script/python-check`.
 - Keep hooks fast. `pre` hooks run on every invocation of the script they attach to.
 
 ## Available hooks
