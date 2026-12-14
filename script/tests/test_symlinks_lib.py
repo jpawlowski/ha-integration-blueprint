@@ -1,5 +1,6 @@
 """Tests for script/.lib/symlinks.sh, which finds links a checkout holds as plain files."""
 
+from collections.abc import Callable
 from pathlib import Path
 import subprocess
 
@@ -8,8 +9,8 @@ import pytest
 LIBRARY = Path(__file__).parents[1] / ".lib" / "symlinks.sh"
 
 
-def _git(repo: Path, *args: str) -> str:
-    return subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True, check=True).stdout.strip()
+def _git(repo: Path, *args: str) -> None:
+    subprocess.run(["git", *args], cwd=repo, check=True)
 
 
 def _report(repo: Path, system_path: str) -> str:
@@ -33,11 +34,12 @@ def repository(tmp_path: Path) -> Path:
 
 
 @pytest.mark.unit
-def test_a_link_held_as_a_plain_file_is_named_with_its_repair(repository: Path, system_path: str) -> None:
+def test_a_link_held_as_a_plain_file_is_named_with_its_repair(
+    repository: Path, system_path: str, record_as_link: Callable[[Path, str], None]
+) -> None:
     """The index still says link, which is how any link is found, one a project added included."""
     (repository / "own-link").write_text("target", encoding="utf-8")
-    blob = _git(repository, "hash-object", "-w", "own-link")
-    _git(repository, "update-index", "--add", "--cacheinfo", f"120000,{blob},own-link")
+    record_as_link(repository, "own-link")
 
     assert "rm own-link && git checkout -- own-link" in _report(repository, system_path)
 

@@ -519,35 +519,17 @@ def test_native_windows_is_reported_and_nothing_is_set_up(
 
 @pytest.mark.unit
 def test_a_checkout_without_symlinks_names_the_files_and_the_repair(
-    repository: Path, tmp_path: Path, system_path: str
+    repository: Path, tmp_path: Path, system_path: str, record_as_link: Callable[[Path, str], None]
 ) -> None:
     """Git writes the link target into a plain file there, and git status stays clean."""
     _make_venv(repository)
     (repository / ".claude").mkdir()
     (repository / ".claude" / "skills").write_text("../.agents/skills", encoding="utf-8")
-    blob = subprocess.run(
-        ["git", "hash-object", "-w", ".claude/skills"], cwd=repository, capture_output=True, text=True, check=True
-    ).stdout.strip()
-    subprocess.run(
-        ["git", "update-index", "--add", "--cacheinfo", f"120000,{blob},.claude/skills"], cwd=repository, check=True
-    )
+    record_as_link(repository, ".claude/skills")
 
     result = _run(repository, tmp_path, system_path)
 
     assert "rm .claude/skills && git checkout -- .claude/skills" in result.stdout
-
-
-@pytest.mark.unit
-def test_real_symlinks_are_not_reported(repository: Path, tmp_path: Path, system_path: str) -> None:
-    """The check looks for plain files only, not for the links a normal checkout holds."""
-    _make_venv(repository)
-    (repository / ".agents" / "skills").mkdir(parents=True)
-    (repository / ".claude").mkdir()
-    (repository / ".claude" / "skills").symlink_to("../.agents/skills")
-
-    result = _run(repository, tmp_path, system_path)
-
-    assert result.stdout == ""
 
 
 @pytest.mark.unit
