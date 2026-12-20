@@ -118,8 +118,8 @@ Release-As: 1.2.0-beta.1
   `1.2.0-beta.1` plans `1.2.1-beta.1`, not `1.2.0-beta.2`.
 - **Recovering a release pull request that planned the wrong version** — it belongs to the bot, so a footer in its
   description does nothing. Open a pull request of your own whose last description line is
-  `Release-As: 1.2.0-beta.2`; squash merging puts it into the commit body, and an empty commit is enough. Check that
-  release-please re-planned its pull request before merging that one.
+  `Release-As: 1.2.0-beta.2`; squash merging puts it into the commit body, and an empty commit is enough. The next
+  release-please run re-plans the release pull request: title and both version files change.
 - **The notes of the final release cover only the last beta.** release-please takes the latest release, pre-releases
   included, as its base, so `1.2.0` after `1.2.0-beta.2` lists only what came after the beta — in `CHANGELOG.md` and in
   the GitHub release body the Marketplace shows. A user who skips betas goes from `1.1.0` to `1.2.0` and misses the
