@@ -125,8 +125,9 @@ Release-As: 1.2.0-beta.1
   the GitHub release body the Marketplace shows. A user who skips betas goes from `1.1.0` to `1.2.0` and misses the
   beta's features and any `BREAKING CHANGE`. Before merging the release pull request for a final version, go through
   the commits since the last final tag (`git log --oneline "$(git describe --tags --abbrev=0 --exclude '*-*')..HEAD"`)
-  and add what is missing to the notes by hand, breaking changes first. `script/release-notes` still starts at the
-  last tag of any kind.
+  and add what is missing to the notes by hand, breaking changes first. `script/release-notes` takes the last final
+  tag as its base when the planned version has no pre-release part; `CHANGELOG.md` and the release pull request's own
+  notes still list only the delta to the last beta, so check them.
 - ❌ Do not set `prerelease: true` in `release-please-config.json`: before `1.0.0` it marks every release as a
   pre-release, so nobody without the switch gets an update.
 
