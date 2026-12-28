@@ -17,28 +17,41 @@ _in_linked_worktree() {
     [[ $git_dir != "$common_dir" ]]
 }
 
-# Whether the machine's core.hooksPath directory runs the hook files in a repository's git directory as well. Tried in a
-# throwaway repository, which sees no value of this checkout's own, so a hooks path set only here does not pass.
+# Whether the machine's core.hooksPath directory runs the hook files in a repository's git directory as well: 0 when it
+# does, 1 when it does not, 2 when this git cannot tell. Tried in a throwaway repository, which sees no value of this
+# checkout's own, so a hooks path set only here does not pass.
 _hooks_path_passes_on() {
-    local hooks_path probe type passed=true
+    [[ $(git hook -h 2>&1) == *--to-stdin* ]] || return 2
+    local probe status=0
+    probe=$(mktemp -d) || return 2
+    _probe_hooks_path "$probe" || status=1
+    rm -rf "$probe"
+    return "$status"
+}
+
+# Each hook has to run from a linked worktree, get its stdin, and stop git when it fails.
+_probe_hooks_path() {
+    local repo="$1/repo" worktree="$1/worktree" hooks="$1/repo/.git/hooks" input="$1/input" hooks_path commit type
     hooks_path=$(git config --type=path --get core.hooksPath) || return 1
-    probe=$(mktemp -d) || return 1
-    if ! git init -q "$probe" || [[ $(git -C "$probe" config --type=path --get core.hooksPath) != "$hooks_path" ]]; then
-        rm -rf "$probe"
-        return 1
-    fi
-    mkdir -p "$probe/.git/hooks"
-    : >"$probe/message"
+    # Without a template: a hook it links to would be overwritten below.
+    git init -q --template= "$repo" || return 1
+    [[ $(git -C "$repo" config --type=path --get core.hooksPath) == "$hooks_path" ]] || return 1
+    commit=$(git -C "$repo" -c user.name=probe -c user.email=probe@example.com \
+        commit-tree -m "chore: probe" "$(git -C "$repo" mktree </dev/null)") || return 1
+    git -C "$repo" worktree add -q --no-checkout --detach "$worktree" "$commit" >/dev/null 2>&1 || return 1
+    echo "chore: probe" >"$worktree/message"
+    echo "refs/heads/probe $commit refs/heads/probe ${commit//?/0}" >"$input"
+    mkdir -p "$hooks"
     for type in "${GIT_HOOK_TYPES[@]}"; do
         # shellcheck disable=SC2016 # $0 is for the hook to expand
-        printf '#!/bin/sh\n: >"$0.ran"\n' >"$probe/.git/hooks/$type"
-        chmod +x "$probe/.git/hooks/$type"
-        # The directory's own checks may fail here; only whether it reached the repository's hook counts.
-        git -C "$probe" hook run "$type" -- message </dev/null >/dev/null 2>&1 || true
-        [[ -e "$probe/.git/hooks/$type.ran" ]] || passed=false
+        printf '#!/bin/sh\ncat >"$0.ran"\nexit 1\n' >"$hooks/$type"
+        chmod +x "$hooks/$type"
+        if git -C "$worktree" hook run --to-stdin="$input" "$type" -- message >/dev/null 2>&1; then
+            return 1
+        fi
+        [[ -e $hooks/$type.ran ]] || return 1
     done
-    rm -rf "$probe"
-    $passed
+    cmp -s "$input" "$hooks/pre-push.ran"
 }
 
 install_git_hooks() {
@@ -73,7 +86,12 @@ install_git_hooks() {
     # 2.54 never runs. Ask for hook files, after dropping a registration that would refuse or double them.
     if [[ $(prek install --help 2>/dev/null) == *--git-dir* ]]; then
         if git config --get core.hooksPath >/dev/null; then
-            if ! _hooks_path_passes_on; then
+            local passes_on=0
+            _hooks_path_passes_on || passes_on=$?
+            if [[ $passes_on -eq 2 ]]; then
+                log_error "core.hooksPath is set, and this git is too old to check whether it runs this repository's own hooks — hooks NOT installed"
+                return 1
+            elif [[ $passes_on -ne 0 ]]; then
                 log_error "core.hooksPath is set and does not run this repository's own hooks — hooks NOT installed"
                 return 1
             fi
