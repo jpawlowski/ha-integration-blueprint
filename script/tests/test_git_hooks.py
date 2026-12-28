@@ -110,3 +110,44 @@ def test_a_custom_hooks_path_fails_instead_of_installing_ignored_files(repo: Pat
 
     assert _install(repo, PREK_STUB_HELP="--git-dir <GIT_DIR>").returncode == 1
     assert _calls(repo) == []
+
+
+def _machine_hooks_path(tmp_path: Path, passed_on: list[str]) -> dict[str, str]:
+    """A global configuration whose hooks directory runs the repository's own hook for the given types only."""
+    hooks = tmp_path / "machine hooks"
+    hooks.mkdir()
+    for name in ["pre-commit", "commit-msg", "pre-push"]:
+        run = f'"$(git rev-parse --git-common-dir)/hooks/{name}" "$@"\n' if name in passed_on else ""
+        (hooks / name).write_text(f"#!/bin/sh\n{run}exit 1\n", encoding="utf-8")
+        (hooks / name).chmod(0o755)
+    config = tmp_path / "global.gitconfig"
+    config.write_text(f'[core]\n\thooksPath = "{hooks}"\n', encoding="utf-8")
+    return {"GIT_CONFIG_GLOBAL": str(config), "PREK_STUB_HELP": "--git-dir <GIT_DIR>"}
+
+
+@pytest.mark.unit
+def test_a_machine_hooks_path_that_passes_hooks_on_installs_them(repo: Path, tmp_path: Path) -> None:
+    """The files land in the git directory, so a framework hook there is found and overwritten as well."""
+    env = _machine_hooks_path(tmp_path, ["pre-commit", "commit-msg", "pre-push"])
+    (repo / ".git" / "hooks" / "pre-push").write_text(FRAMEWORK_HOOK, encoding="utf-8")
+
+    assert _install(repo, **env).returncode == 0
+    assert _calls(repo) == ["install --overwrite --git-dir .git"]
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("passed_on", [[], ["pre-commit", "pre-push"]])
+def test_a_machine_hooks_path_that_drops_a_hook_fails(repo: Path, tmp_path: Path, passed_on: list[str]) -> None:
+    """One hook type git never reaches is enough for the install to be wrong."""
+    assert _install(repo, **_machine_hooks_path(tmp_path, passed_on)).returncode == 1
+    assert _calls(repo) == []
+
+
+@pytest.mark.unit
+def test_a_repository_hooks_path_fails_beside_a_machine_one_that_passes_hooks_on(repo: Path, tmp_path: Path) -> None:
+    """The repository's own value wins over the machine's, so what the machine's directory does is no evidence."""
+    env = _machine_hooks_path(tmp_path, ["pre-commit", "commit-msg", "pre-push"])
+    subprocess.run(["git", "config", "core.hooksPath", "elsewhere"], cwd=repo, check=True)
+
+    assert _install(repo, **env).returncode == 1
+    assert _calls(repo) == []
