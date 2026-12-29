@@ -46,29 +46,61 @@ def repo(tmp_path: Path) -> Path:
     return repo
 
 
-@pytest.mark.parametrize(("version", "covers_the_beta"), [("1.1.0", True), ("1.1.0-beta.2", False)])
-def test_the_prompt_starts_at_the_last_final_release_for_a_final_version(
-    repo: Path, tmp_path: Path, version: str, covers_the_beta: bool
-) -> None:
-    """release-please reaches back to the last beta only, so its own notes miss what the betas shipped."""
-    pull_requests = tmp_path / "pull-requests.json"
-    pull_requests.write_text(json.dumps([{"number": 7, "body": PR_BODY.format(version=version)}]), encoding="utf-8")
-    stubs = tmp_path / "bin"
-    stubs.mkdir()
-    gh = stubs / "gh"
-    gh.write_text(f'#!/bin/sh\n[ "$1" = auth ] || cat "{pull_requests}"\n', encoding="utf-8")
-    gh.chmod(0o755)
-
+def _prompt(repo: Path, gh: str) -> tuple[str, str]:
+    """Run --prompt with ``gh`` as the GitHub CLI, and return the prompt and what the script logged."""
+    stub = repo.parent / "bin" / "gh"
+    stub.parent.mkdir()
+    stub.write_text(f"#!/bin/sh\n{gh}\n", encoding="utf-8")
+    stub.chmod(0o755)
     result = subprocess.run(
         ["bash", "script/release-notes", "--prompt"],
         cwd=repo,
-        env={**os.environ, "PATH": f"{stubs}:{os.environ['PATH']}"},
+        env={**os.environ, "PATH": f"{stub.parent}:{os.environ['PATH']}"},
         capture_output=True,
         text=True,
         check=True,
     )
+    return Path(result.stdout.strip()).read_text(encoding="utf-8"), result.stderr
 
-    prompt = Path(result.stdout.strip()).read_text(encoding="utf-8")
+
+@pytest.mark.parametrize(("version", "covers_the_beta"), [("1.1.0", True), ("1.1.0-beta.2", False)])
+def test_the_prompt_starts_at_the_last_final_release_for_a_final_version(
+    repo: Path, version: str, covers_the_beta: bool
+) -> None:
+    """release-please reaches back to the last beta only, so its own notes miss what the betas shipped."""
+    pull_requests = repo.parent / "pull-requests.json"
+    pull_requests.write_text(json.dumps([{"number": 7, "body": PR_BODY.format(version=version)}]), encoding="utf-8")
+
+    prompt, log = _prompt(repo, f'[ "$1" = auth ] || cat "{pull_requests}"')
+
     assert "chore: after the beta" in prompt
     assert ("feat: shipped in the beta" in prompt) is covers_the_beta
     assert "feat: first release" not in prompt
+    assert "planned version is unknown" not in log
+
+
+@pytest.mark.parametrize(
+    ("gh", "reason"),
+    [
+        ("exit 1", "not authenticated"),
+        ('[ "$1" = auth ]', "Could not list the pull requests"),
+        ('[ "$1" = auth ] || echo "[]"', "No open release-please PR found"),
+    ],
+    ids=["signed out", "unreachable", "no pull request"],
+)
+def test_notes_that_start_at_a_beta_for_want_of_a_version_say_so(repo: Path, gh: str, reason: str) -> None:
+    """A final release would silently miss what the betas shipped."""
+    _, log = _prompt(repo, gh)
+
+    assert reason in log
+    assert "planned version is unknown, so the notes start at the pre-release v1.1.0-beta.1" in log
+
+
+def test_notes_that_start_at_a_final_release_need_no_warning(repo: Path) -> None:
+    """Without a pre-release in between, the last tag is the right start for any version."""
+    _git(repo, "tag", "--delete", "v1.1.0-beta.1")
+
+    prompt, log = _prompt(repo, "exit 1")
+
+    assert "feat: shipped in the beta" in prompt
+    assert "planned version is unknown" not in log
