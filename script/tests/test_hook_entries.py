@@ -1,4 +1,4 @@
-"""Tests for the hook commands in .pre-commit-config.yaml that have to find a tool mise pins."""
+"""Tests for the hook commands in .pre-commit-config.yaml that have to find the project's own tool."""
 
 import os
 from pathlib import Path
@@ -10,7 +10,15 @@ import pytest
 import yaml
 
 CONFIG = Path(__file__).parents[2] / ".pre-commit-config.yaml"
+LIBRARY = CONFIG.parent / "script" / ".lib" / "hook_tool.sh"
 HOOKS = ["shellcheck", "shfmt"]
+VENV_HOOKS = [
+    ("ruff-format", "ruff"),
+    ("ruff", "ruff"),
+    ("yamllint", "yamllint"),
+    ("zizmor", "zizmor"),
+    ("codespell", "codespell"),
+]
 
 
 def _entry(hook_id: str) -> list[str]:
@@ -60,14 +68,21 @@ def _run(entry: list[str], target: Path, *directories: Path) -> subprocess.Compl
         cwd=target.parent,
         capture_output=True,
         text=True,
-        env={**os.environ, "PATH": os.pathsep.join(str(directory) for directory in directories)},
+        env={
+            **os.environ,
+            "HOME": str(target.parent / "home"),
+            "PATH": os.pathsep.join(str(directory) for directory in directories),
+        },
         check=False,
     )
 
 
 @pytest.fixture
 def sample(tmp_path: Path) -> Path:
-    """A shell script for the hook to be pointed at."""
+    """A shell script for the hook to be pointed at, in a checkout with the library the hook commands source."""
+    if LIBRARY.exists():
+        (tmp_path / "script" / ".lib").mkdir(parents=True)
+        shutil.copy(LIBRARY, tmp_path / "script" / ".lib")
     script = tmp_path / "sample"
     script.write_text("#!/usr/bin/env bash\necho hello\n", encoding="utf-8")
     return script
@@ -118,3 +133,97 @@ def test_a_finding_still_fails_the_commit(hook_id: str, tmp_path: Path, sample: 
 
     assert log.exists(), f"{hook_id} did not ask mise for it"
     assert result.returncode != 0, "a failing tool must not be swallowed"
+
+
+def _tool(folder: Path, name: str, log: Path, label: str, exit_code: int = 0) -> Path:
+    """An executable that records which copy of the tool ran."""
+    folder.mkdir(parents=True, exist_ok=True)
+    binary = folder / name
+    binary.write_text(f'#!/usr/bin/env bash\necho "{label}" >>"{log}"\nexit {exit_code}\n', encoding="utf-8")
+    binary.chmod(0o755)
+    return folder
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(("hook_id", "tool"), VENV_HOOKS)
+def test_the_project_environment_comes_before_path(hook_id: str, tool: str, tmp_path: Path, sample: Path) -> None:
+    """A mise shim without a version, or any other release on PATH, must not stand in for the project's own tool."""
+    log = tmp_path / "ran"
+    _tool(tmp_path / ".local" / "ha-venv" / "bin", tool, log, "project")
+    elsewhere = _tool(tmp_path / "elsewhere", tool, log, "path", exit_code=1)
+
+    result = _run(_entry(hook_id), sample, elsewhere, _bare_path(tmp_path))
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert log.read_text(encoding="utf-8") == "project\n"
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(("hook_id", "tool"), VENV_HOOKS)
+def test_path_is_used_without_a_project_environment(hook_id: str, tool: str, tmp_path: Path, sample: Path) -> None:
+    """CI and a developer without the venv may have the tool on PATH; its findings still fail the commit."""
+    log = tmp_path / "ran"
+    elsewhere = _tool(tmp_path / "elsewhere", tool, log, "path", exit_code=1)
+
+    result = _run(_entry(hook_id), sample, elsewhere, _bare_path(tmp_path))
+
+    assert log.read_text(encoding="utf-8") == "path\n"
+    assert result.returncode != 0
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(("hook_id", "tool"), VENV_HOOKS)
+def test_a_missing_environment_skips_instead_of_failing_the_commit(
+    hook_id: str, tool: str, tmp_path: Path, sample: Path
+) -> None:
+    """Without the tool anywhere the hook says so and lets the commit through."""
+    result = _run(_entry(hook_id), sample, _bare_path(tmp_path))
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert f"Skipping {tool}" in result.stdout
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(("hook_id", "tool"), [*VENV_HOOKS, *((hook, hook) for hook in HOOKS)])
+def test_a_shim_mise_has_no_version_for_does_not_count_as_the_tool(
+    hook_id: str, tool: str, tmp_path: Path, sample: Path
+) -> None:
+    """Mise leaves a shim for every tool any project uses; here it only fails with "No version is set for shim"."""
+    log = tmp_path / "ran"
+    shims = _tool(tmp_path / "mise" / "shims", tool, log, "shim", exit_code=1)
+    stub = tmp_path / "stub"
+    stub.mkdir()
+    (stub / "mise").write_text("#!/usr/bin/env bash\nexit 1\n", encoding="utf-8")
+    (stub / "mise").chmod(0o755)
+
+    result = _run(_entry(hook_id), sample, shims, stub, _bare_path(tmp_path))
+
+    assert not log.exists(), "the shim ran"
+    assert (result.returncode == 0) == (hook_id not in HOOKS), result.stdout + result.stderr
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("hook_id", HOOKS)
+def test_the_version_mise_pins_comes_before_path(hook_id: str, tmp_path: Path, sample: Path) -> None:
+    """Another release from a package manager would format and complain differently than script/shell-check."""
+    log = tmp_path / "mise.calls"
+    other = _tool(tmp_path / "elsewhere", hook_id, tmp_path / "ran", "path")
+
+    result = _run(_entry(hook_id), sample, other, _stub_mise(tmp_path, log, succeed=True), _bare_path(tmp_path))
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert f"exec -- {hook_id}" in log.read_text(encoding="utf-8")
+    assert not (tmp_path / "ran").exists()
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("hook_id", HOOKS)
+def test_a_mise_that_cannot_resolve_the_tool_falls_back_to_path(hook_id: str, tmp_path: Path, sample: Path) -> None:
+    """A mise older than mise.toml's min_version refuses to run at all; the scripts use PATH then, so the hooks do."""
+    log = tmp_path / "mise.calls"
+    other = _tool(tmp_path / "elsewhere", hook_id, tmp_path / "ran", "path")
+
+    result = _run(_entry(hook_id), sample, other, _stub_mise(tmp_path, log, succeed=False), _bare_path(tmp_path))
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert (tmp_path / "ran").read_text(encoding="utf-8") == "path\n"
