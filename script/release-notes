@@ -300,12 +300,8 @@ gather_skipped_commits() {
 }
 
 log_header "Gathering release context"
-# --apply-file needs only the PR; --prompt never reads it.
-PR_BODY=""
-PR_NUMBER=""
-if [[ "$MODE" != --prompt ]]; then
-    find_release_pr
-fi
+# First: the version the PR plans decides which commits the notes cover. --apply-file needs only the PR.
+find_release_pr
 if [[ "$MODE" != --apply-file ]]; then
     gather_git_context
     gather_skipped_commits
