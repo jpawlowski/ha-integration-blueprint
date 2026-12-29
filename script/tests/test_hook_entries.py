@@ -49,14 +49,18 @@ def _bare_path(tmp_path: Path) -> Path:
 
 
 def _stub_mise(tmp_path: Path, log: Path, *, succeed: bool) -> Path:
-    """A PATH directory holding a mise whose `exec --` records the tool it was asked for and runs nothing."""
+    """A PATH directory holding a mise that records its calls; one that succeeds also resolves every tool.
+
+    What `mise which` prints records itself as "pinned <tool>" and succeeds.
+    """
     folder = tmp_path / "stub"
     folder.mkdir(exist_ok=True)
+    pinned = tmp_path / "pinned"
+    for tool in HOOKS:
+        _tool(pinned, tool, log, f"pinned {tool}")
+    answer = f'[[ $1 != which ]] || echo "{pinned}/$2"' if succeed else "exit 1"
     binary = folder / "mise"
-    binary.write_text(
-        f'#!/usr/bin/env bash\necho "$*" >>"{log}"\nexit {0 if succeed else 1}\n',
-        encoding="utf-8",
-    )
+    binary.write_text(f'#!/usr/bin/env bash\necho "$*" >>"{log}"\n{answer}\n', encoding="utf-8")
     binary.chmod(0o755)
     return folder
 
@@ -80,9 +84,8 @@ def _run(entry: list[str], target: Path, *directories: Path) -> subprocess.Compl
 @pytest.fixture
 def sample(tmp_path: Path) -> Path:
     """A shell script for the hook to be pointed at, in a checkout with the library the hook commands source."""
-    if LIBRARY.exists():
-        (tmp_path / "script" / ".lib").mkdir(parents=True)
-        shutil.copy(LIBRARY, tmp_path / "script" / ".lib")
+    (tmp_path / "script" / ".lib").mkdir(parents=True)
+    shutil.copy(LIBRARY, tmp_path / "script" / ".lib")
     script = tmp_path / "sample"
     script.write_text("#!/usr/bin/env bash\necho hello\n", encoding="utf-8")
     return script
@@ -103,7 +106,7 @@ def test_tool_is_reached_through_mise_when_not_on_path(hook_id: str, tmp_path: P
 
     assert result.returncode == 0, result.stdout + result.stderr
     assert log.exists(), f"{hook_id} did not ask mise for it"
-    assert f"exec -- {hook_id}" in log.read_text(encoding="utf-8")
+    assert log.read_text(encoding="utf-8").splitlines() == [f"which {hook_id}", f"pinned {hook_id}"]
 
 
 @pytest.mark.unit
@@ -191,10 +194,7 @@ def test_a_shim_mise_has_no_version_for_does_not_count_as_the_tool(
     """Mise leaves a shim for every tool any project uses; here it only fails with "No version is set for shim"."""
     log = tmp_path / "ran"
     shims = _tool(tmp_path / "mise" / "shims", tool, log, "shim", exit_code=1)
-    stub = tmp_path / "stub"
-    stub.mkdir()
-    (stub / "mise").write_text("#!/usr/bin/env bash\nexit 1\n", encoding="utf-8")
-    (stub / "mise").chmod(0o755)
+    stub = _stub_mise(tmp_path, tmp_path / "mise.calls", succeed=False)
 
     result = _run(_entry(hook_id), sample, shims, stub, _bare_path(tmp_path))
 
@@ -212,7 +212,7 @@ def test_the_version_mise_pins_comes_before_path(hook_id: str, tmp_path: Path, s
     result = _run(_entry(hook_id), sample, other, _stub_mise(tmp_path, log, succeed=True), _bare_path(tmp_path))
 
     assert result.returncode == 0, result.stdout + result.stderr
-    assert f"exec -- {hook_id}" in log.read_text(encoding="utf-8")
+    assert log.read_text(encoding="utf-8").splitlines() == [f"which {hook_id}", f"pinned {hook_id}"]
     assert not (tmp_path / "ran").exists()
 
 
