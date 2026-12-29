@@ -4,6 +4,15 @@ What an integration repository has to do by hand because template sync cannot do
 for the `skipped` list in `.agents/blueprint-update.json`, the date it entered the blueprint, and a check that passes
 once it is done. Run the check from the repository root.
 
+## `private-repository-fetch` — 2026-12-29
+
+**Check:** `! grep -qsE 'git fetch .*origin "pull/' .github/workflows/lint.yml .github/workflows/pr-title.yml`
+
+On a private repository two workflows could not fetch a pull request, because their checkout keeps no credentials:
+`Lint` failed on every push to `main` before it checked anything, and `PR title` never checked the single commits for
+a rebase merge. The fixed `lint.yml` and `pr-title.yml` reach a repository through the sync only with
+`TEMPLATE_SYNC_TARGET_PAT`; without one, copy both from the blueprint.
+
 ## `native-windows-unsupported` — 2026-12-14
 
 **Check:** `grep -qs 'No native Windows' AGENTS.md`
