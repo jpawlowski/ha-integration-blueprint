@@ -55,12 +55,26 @@ Activating mise in your shell (`mise activate`) is optional: the scripts apply i
 
 ### What only the dev container has
 
-| In the dev container                                                                    | On your own machine                                                                                                          |
-| --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Terminal tools from `mise.devcontainer.toml` (`bat`, `fzf`, `just`, …)                  | Install them yourself, or load the file with `MISE_ENV=devcontainer`                                                         |
-| System libraries some Home Assistant wheels build against (`libturbojpeg`, `ffmpeg`, …) | Your package manager, when an install asks for one                                                                           |
-| The agent CLIs (Claude Code, Codex, OpenCode, Copilot)                                  | Install the ones you use                                                                                                     |
-| Managed agent settings in `/etc` (`bypassPermissions` for Claude Code)                  | The committed `.claude/settings.json` and `opencode.json` protect the same paths, with the agent asking before other actions |
+| In the dev container                                                          | On your own machine                                                                                                          |
+| ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Terminal tools from `mise.devcontainer.toml` (`bat`, `fzf`, `just`, …)        | Install them yourself, or load the file with `MISE_ENV=devcontainer`                                                         |
+| System libraries some Home Assistant wheels build against (`libturbojpeg`, …) | Your package manager, when an install asks for one                                                                           |
+| `ffmpeg`                                                                      | From `mise.toml` on macOS, your package manager on Linux — [ffmpeg](#ffmpeg)                                                 |
+| The agent CLIs (Claude Code, Codex, OpenCode, Copilot)                        | Install the ones you use                                                                                                     |
+| Managed agent settings in `/etc` (`bypassPermissions` for Claude Code)        | The committed `.claude/settings.json` and `opencode.json` protect the same paths, with the agent asking before other actions |
+
+### ffmpeg
+
+Home Assistant looks for `ffmpeg` every time it starts. Without it, `script/develop` logs an error from
+`haffmpeg.core` (`FFmpeg fails`) with a traceback, followed by `Error starting FFmpeg`. Home Assistant starts all the
+same, and only what processes audio or video needs it, so the error is harmless for any other integration.
+
+- **macOS:** nothing to do. `mise.toml` pins a build from conda-forge, which `script/setup/bootstrap` installs once per
+  machine (about 420 MB). To go without it, put `disable_tools = ["conda:ffmpeg"]` under `[settings]` in
+  `mise.local.toml`.
+- **Linux, WSL2 included:** install it from your distribution, on Debian and Ubuntu with `sudo apt install ffmpeg`, and
+  restart Home Assistant. `mise.toml` leaves it out there.
+- **The dev container** brings it.
 
 ### Several instances on one host
 
