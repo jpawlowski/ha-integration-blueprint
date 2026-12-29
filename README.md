@@ -360,6 +360,7 @@ This repository uses the [Scripts to Rule Them All](https://github.com/github/sc
 - **`script/setup/reset`** - Reset development environment to fresh state
 - **`script/setup/sync-hacs`** - Link integrations installed through the Marketplace into `custom_components/` for development
 - **`script/setup/toolchain`** - Install the tools `mise.toml` pins (run by bootstrap)
+- **`script/setup/node-packages`** - Install the npm packages `package-lock.json` pins (run by bootstrap)
 - **`script/setup/github`** - Apply the repository's GitHub settings and rulesets (`--dry-run` first) — see [Repository setup](docs/development/REPOSITORY_SETUP.md)
 - **`script/blueprint-update`** - Show what the blueprint changed in the files the template sync never touches
 
