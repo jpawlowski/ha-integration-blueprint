@@ -180,7 +180,7 @@ git commit -m "feat(sensor): add air quality index sensor"  # Conventional Commi
 > These settings cannot be stored in the repository. [`script/setup/github`](REPOSITORY_SETUP.md) applies them:
 > workflows may open pull requests, which release-please needs, and the `main` ruleset requires a pull request with
 > `Lint and test`, `Hassfest validation` and `HACS validation` green — so a release PR with failing CI cannot be merged by
-> accident.
+> accident. On GitHub Free a private repository gets no ruleset until it is public.
 
 ### Optional: Protect the Release PR from Accidental Merge
 
