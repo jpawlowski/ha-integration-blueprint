@@ -192,14 +192,48 @@ def test_a_shim_mise_has_no_version_for_does_not_count_as_the_tool(
     hook_id: str, tool: str, tmp_path: Path, sample: Path
 ) -> None:
     """Mise leaves a shim for every tool any project uses; here it only fails with "No version is set for shim"."""
-    log = tmp_path / "ran"
-    shims = _tool(tmp_path / "mise" / "shims", tool, log, "shim", exit_code=1)
-    stub = _stub_mise(tmp_path, tmp_path / "mise.calls", succeed=False)
+    log = tmp_path / "mise.calls"
+    stub = _stub_mise(tmp_path, log, succeed=False)
+    shims = tmp_path / "mise" / "shims"
+    shims.mkdir(parents=True)
+    (shims / tool).symlink_to(stub / "mise")
 
     result = _run(_entry(hook_id), sample, shims, stub, _bare_path(tmp_path))
 
-    assert not log.exists(), "the shim ran"
+    calls = [line.split()[0] for line in log.read_text(encoding="utf-8").splitlines()]
+    assert calls == (["which", "exec"] if hook_id in HOOKS else ["which"]), "the shim ran"
     assert (result.returncode == 0) == (hook_id not in HOOKS), result.stdout + result.stderr
+
+
+@pytest.mark.unit
+def test_a_shim_of_another_version_manager_is_the_tool(tmp_path: Path, sample: Path) -> None:
+    """The shims of pyenv and asdf run what they stand for, so skipping them would drop the check."""
+    log = tmp_path / "ran"
+    shims = _tool(tmp_path / ".pyenv" / "shims", "yamllint", log, "pyenv", exit_code=1)
+    mise = _stub_mise(tmp_path, tmp_path / "mise.calls", succeed=False)
+
+    result = _run(_entry("yamllint"), sample, shims, mise, _bare_path(tmp_path))
+
+    assert log.read_text(encoding="utf-8") == "pyenv\n"
+    assert result.returncode != 0
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("hook_id", HOOKS)
+def test_the_mise_the_toolchain_script_installs_is_found_without_path(
+    hook_id: str, tmp_path: Path, sample: Path
+) -> None:
+    """A graphical git client commits without ~/.local/bin on PATH, where script/setup/toolchain puts mise."""
+    log = tmp_path / "mise.calls"
+    stub = _stub_mise(tmp_path, log, succeed=True)
+    local_bin = tmp_path / "home" / ".local" / "bin"
+    local_bin.mkdir(parents=True)
+    (stub / "mise").rename(local_bin / "mise")
+
+    result = _run(_entry(hook_id), sample, _bare_path(tmp_path))
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert f"pinned {hook_id}" in log.read_text(encoding="utf-8")
 
 
 @pytest.mark.unit
