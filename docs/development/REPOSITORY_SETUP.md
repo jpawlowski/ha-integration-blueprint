@@ -8,20 +8,23 @@ script/setup/github --dry-run   # show what would change
 script/setup/github             # apply it (needs gh, signed in with admin rights)
 ```
 
+On a private repository some settings are not available; the table marks them. **Run the script again once the
+repository is public**, or once a private one moves to a paid plan.
+
 ## What the script sets
 
-| Setting                                                                  | Why                                                                                                                                                                         |
-| ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Dependabot alerts                                                        | Known vulnerabilities in your dependencies; Renovate reads them for its security PRs                                                                                        |
-| Dependabot security updates (while `.github/dependabot.yml` exists)      | A pull request for each fix in the ecosystems Dependabot owns                                                                                                               |
-| Secret scanning and push protection (public repositories)                | GitHub blocks a push that contains a known credential format, before anyone can clone it                                                                                    |
-| Squash by default and rebase for curated pull requests; no merge commits | One commit per change on `main`, the shape release-please reads; a rebase keeps a pull request's commits when each passes the commit check; follows what the rulesets allow |
-| Auto-merge allowed                                                       | Renovate merges a new secret scanner release once its checks are green; nothing else merges itself                                                                          |
-| Delete branch after merge                                                | Merged branches do not pile up                                                                                                                                              |
-| Fork pull requests run workflows only after a maintainer approves        | Nobody spends your minutes, or tries a workflow change, by opening a pull request                                                                                           |
-| Workflow permissions: read by default, may open pull requests            | Every workflow declares what it needs; release-please and the template sync open PRs                                                                                        |
-| Every ruleset in [`.github/rulesets/`](../../.github/rulesets/)          | `main`: no deletion or force push, changes through a PR (squash or rebase) with `PR title`, `Lint and test`, `Hassfest validation` and `HACS validation` green              |
-| CodeQL default setup off, once `codeql.yml` is on `main`                 | The workflow runs the analysis; the default setup would collide with it                                                                                                     |
+| Setting                                                                                                | Why                                                                                                                                                                         |
+| ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dependabot alerts                                                                                      | Known vulnerabilities in your dependencies; Renovate reads them for its security PRs                                                                                        |
+| Dependabot security updates (while `.github/dependabot.yml` exists)                                    | A pull request for each fix in the ecosystems Dependabot owns                                                                                                               |
+| Secret scanning and push protection (public repositories)                                              | GitHub blocks a push that contains a known credential format, before anyone can clone it                                                                                    |
+| Squash by default and rebase for curated pull requests; no merge commits                               | One commit per change on `main`, the shape release-please reads; a rebase keeps a pull request's commits when each passes the commit check; follows what the rulesets allow |
+| Auto-merge allowed (private repositories: paid plan only)                                              | Renovate merges a new secret scanner release once its checks are green; nothing else merges itself                                                                          |
+| Delete branch after merge                                                                              | Merged branches do not pile up                                                                                                                                              |
+| Fork pull requests run workflows only after a maintainer approves (public repositories)                | Nobody spends your minutes, or tries a workflow change, by opening a pull request                                                                                           |
+| Workflow permissions: read by default, may open pull requests                                          | Every workflow declares what it needs; release-please and the template sync open PRs                                                                                        |
+| Every ruleset in [`.github/rulesets/`](../../.github/rulesets/) (private repositories: paid plan only) | `main`: no deletion or force push, changes through a PR (squash or rebase) with `PR title`, `Lint and test`, `Hassfest validation` and `HACS validation` green              |
+| CodeQL default setup off, once `codeql.yml` is on `main` (public repositories)                         | The workflow runs the analysis; the default setup would collide with it                                                                                                     |
 
 Nobody pushes to `main` directly, admins included. Admins can merge a pull request without waiting for its checks,
 which a template sync pull request needs: it is opened with the workflow token, which starts no checks, so they never
@@ -85,6 +88,8 @@ A **private** repository pays for what goes beyond the free tier, so the workflo
 
 - CodeQL and secret scanning need paid GitHub products on a private repository. `codeql.yml` does not start there, and
   the script leaves secret scanning alone; the commit hook and the lint job's scan still run.
+- Rulesets and auto-merge on a private repository need GitHub Pro, Team or Enterprise. On GitHub Free the script skips
+  the rulesets, so nothing protects `main` until the repository is public or the plan changes.
 - Actions minutes are counted per job and rounded up to the minute, which is why the secret scan is a step in the
   lint job and not a job of its own. The scheduled jobs — the weekly history scan, the weekly toolchain check, the
   weekly validation — take a few minutes a week in total.
