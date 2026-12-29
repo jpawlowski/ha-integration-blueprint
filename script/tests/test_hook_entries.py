@@ -32,19 +32,19 @@ def _entry(hook_id: str) -> list[str]:
 
 
 def _bare_path(tmp_path: Path) -> Path:
-    """A PATH directory holding bash and nothing else.
+    """A PATH directory holding bash and readlink, and nothing else.
 
     The `system_path` fixture ends in /usr/bin and /bin, and a GitHub runner has shellcheck there — which turned
     these tests into a test of the real tool and let a broken fallback pass locally, where shellcheck exists only
-    inside mise's installs. The hook commands need no binary but bash, so this directory holds just that.
+    inside mise's installs. The hook commands need no other binary.
     """
     folder = tmp_path / "bare"
     folder.mkdir(exist_ok=True)
-    bash = shutil.which("bash")
-    assert bash is not None
-    link = folder / "bash"
-    if not link.exists():
-        link.symlink_to(bash)
+    for name in ("bash", "readlink"):
+        binary = shutil.which(name)
+        assert binary is not None
+        if not (folder / name).exists():
+            (folder / name).symlink_to(binary)
     return folder
 
 
@@ -203,6 +203,23 @@ def test_a_shim_mise_has_no_version_for_does_not_count_as_the_tool(
     calls = [line.split()[0] for line in log.read_text(encoding="utf-8").splitlines()]
     assert calls == (["which", "exec"] if hook_id in HOOKS else ["which"]), "the shim ran"
     assert (result.returncode == 0) == (hook_id not in HOOKS), result.stdout + result.stderr
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("located", [True, False], ids=["another-install", "not-on-path"])
+def test_a_shim_of_a_mise_the_hook_does_not_use_is_still_a_shim(tmp_path: Path, sample: Path, located: bool) -> None:
+    """A second mise from script/setup/toolchain can come first, or the shims be on PATH without any mise."""
+    log = tmp_path / "ran"
+    other = _tool(tmp_path / "other", "mise", log, "shim", exit_code=1)
+    shims = tmp_path / "shims"
+    shims.mkdir()
+    (shims / "yamllint").symlink_to(other / "mise")
+    used = [_stub_mise(tmp_path, tmp_path / "mise.calls", succeed=False)] if located else []
+
+    result = _run(_entry("yamllint"), sample, shims, *used, _bare_path(tmp_path))
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert not log.exists(), "the shim ran"
 
 
 @pytest.mark.unit

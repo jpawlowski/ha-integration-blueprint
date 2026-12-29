@@ -18,7 +18,7 @@ _find_tool() {
     fi
     # A mise shim is a link to mise itself; the shims of pyenv or asdf are the tool.
     while IFS= read -r candidate; do
-        if [[ -n $candidate && ! (-n $mise && $candidate -ef $mise) ]]; then
+        if [[ -n $candidate && $(readlink "$candidate") != */mise ]]; then
             printf '%s\n' "$candidate"
             return 0
         fi
