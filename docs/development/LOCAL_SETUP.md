@@ -105,7 +105,9 @@ background and reports in `.local/<script>.status` and `.local/<script>.log`.
   `script/setup/bootstrap` in the background when mise or uv is installed, and the agent tells you it runs. Each worktree gets its own Home
   Assistant venv, so its first session costs disk space and a few minutes. A checkout that is set up gets its pinned
   tools checked and its agent plugins updated in the background after a pull that moved their pin or a new release
-  under their major tag. A failed bootstrap is reported, not retried. It never installs mise there.
+  under their major tag. Where the `.venv` link or the npm packages went missing, it restores the link and installs the
+  packages in the background (`script/setup/node-packages`). A failed bootstrap or package install is reported, not
+  retried. It never installs mise there.
 - **In a Claude Code cloud session** it first installs the agent plugins, which takes seconds, then runs
   `script/setup/bootstrap` in the background. Nothing has to be configured in the cloud environment; wait for
   `.local/bootstrap.status` to read `done` before running tests.
