@@ -4,8 +4,8 @@
 #
 # Prettier, markdownlint-cli2, commitlint and Pyright, which the commit hooks, the push gate and script/type-check
 # need. Waits for a run already in progress, since two `npm ci` in one checkout delete each other's node_modules.
-# Without npm it warns and exits 0. bootstrap runs it, the dev container runs it with --if-missing, and
-# .local/node-packages.status says how the last run ended.
+# Without npm it warns and exits 0. bootstrap runs it, the session-start hook and the dev container run it
+# with --if-missing, and .local/node-packages.status says how the last run ended.
 #
 # Usage:
 #   ./script/setup/node-packages [--if-missing]
