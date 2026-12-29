@@ -28,12 +28,12 @@ content.
 
 ## On your own machine
 
-**You need** git, bash 4.4 or newer, a C compiler, autoconf, Node.js (any current LTS) and
-[mise](https://mise.jdx.dev/getting-started.html). macOS ships bash 3.2 and no autoconf, so install both with
-`brew install bash autoconf`; the compiler comes with `xcode-select --install`. One of Home Assistant's requirements,
-DTLSSocket, is published as source only and built with them. Without mise the scripts use the tools on your `PATH`:
-install [uv](https://docs.astral.sh/uv/) (`bootstrap` stops without it) and the other tools in `mise.toml` yourself.
-They work as long as their versions happen to fit.
+**You need** git, bash 4.4 or newer, a C compiler, Node.js (any current LTS) and
+[mise](https://mise.jdx.dev/getting-started.html), on Linux autoconf as well. macOS ships bash 3.2, so install a newer
+one with `brew install bash`; the compiler comes with `xcode-select --install`. One of Home Assistant's requirements,
+DTLSSocket, is published as source only and built with the compiler and autoconf, which `mise.toml` brings on macOS.
+Without mise the scripts use the tools on your `PATH`: install [uv](https://docs.astral.sh/uv/) (`bootstrap` stops
+without it) and the other tools in `mise.toml` yourself. They work as long as their versions happen to fit.
 
 ```bash
 script/setup/bootstrap   # mise's tools, a venv with Home Assistant and the test dependencies, the git hooks
