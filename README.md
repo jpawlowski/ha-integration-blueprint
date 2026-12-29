@@ -218,7 +218,8 @@ cloud environments. When a session starts, the agent's hook prepares the checkou
 installs everything by itself, and Codex cloud picks up the install command from `AGENTS.md`. Nothing has to be
 configured in the cloud environment.
 
-On your own machine, the scripts need bash 4.4 or newer (on macOS: `brew install bash`). Install
+On your own machine, the scripts need bash 4.4 or newer, and the setup needs autoconf and a C compiler (on macOS:
+`brew install bash autoconf` and `xcode-select --install`). Install
 [mise](https://mise.jdx.dev/getting-started.html), which provides [uv](https://docs.astral.sh/uv/) and the other tools in
 their pinned versions; without mise you have to install them yourself, and the setup stops when uv is missing. Then run:
 
