@@ -1,5 +1,7 @@
 """Tests for script/template-sync-guard, which keeps newer versions a template sync would lower."""
 
+import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -237,3 +239,186 @@ def test_restores_a_pin_under_a_quoted_key(synced: Path, key: str, name: str) ->
 
     assert _read(synced, "mise.toml") == f'{key} = "3.9.0"\n'
     assert f"| `mise.toml` | `{name}` | 3.8.2 | 3.9.0 |" in result.stdout
+
+
+def _lock(js_yaml: str, prettier: str, *, extra: dict[str, dict] | None = None) -> str:
+    packages = {
+        "": {"name": "tools", "version": "1.0.0"},
+        "node_modules/@scope/prettier": {"version": prettier, "integrity": f"sha512-{prettier}"},
+        "node_modules/js-yaml": {"version": js_yaml, "integrity": f"sha512-{js_yaml}"},
+        **(extra or {}),
+    }
+    return json.dumps({"name": "tools", "lockfileVersion": 3, "packages": packages}, indent=2) + "\n"
+
+
+@pytest.fixture
+def npm(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """An npm that records its calls and, where the test leaves a completed lock file beside it, writes that one."""
+    folder = tmp_path_factory.mktemp("npm")
+    script = folder / "npm"
+    script.write_text(
+        f'#!/bin/sh\necho "$PWD $*" >> "{folder}/calls"\n'
+        f'if [ -f "{folder}/completed" ]; then cat "{folder}/completed" > package-lock.json; fi\necho "up to date"\n',
+        encoding="utf-8",
+    )
+    script.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{folder}{os.pathsep}{os.environ['PATH']}")
+    return folder
+
+
+def _sync_lock(root: Path, base: str, lowered: str, path: str = "package-lock.json") -> None:
+    """Commit a lock file on top of what the sync would change, then lower it."""
+    _write(root, {**BASE, path: base})
+    subprocess.run(["git", "add", "."], cwd=root, check=True)
+    subprocess.run(["git", "commit", "--quiet", "-m", "test: lock file"], cwd=root, check=True)
+    _write(root, {path: lowered})
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("path", ["package-lock.json", "docs/user/package-lock.json"])
+def test_restores_a_lowered_package_in_the_lock_file(synced: Path, npm: Path, path: str) -> None:
+    """A security update of a package no package.json names stays, with its checksum; a raised one stays as synced."""
+    _sync_lock(synced, _lock("4.3.3", "3.9.0"), _lock("4.3.2", "3.10.0"), path)
+
+    result = _guard(synced)
+
+    assert result.returncode == 0, result.stderr
+    assert _read(synced, path) == _lock("4.3.3", "3.10.0")
+    assert f"| `{path}` | `js-yaml` | 4.3.2 | 4.3.3 |" in result.stdout
+    assert "prettier" not in result.stdout
+    assert "up to date" not in result.stdout
+    calls = _read(npm, "calls")
+    assert calls.startswith(f"{(synced / path).parent.resolve()} install --package-lock-only --ignore-scripts")
+
+
+@pytest.mark.unit
+def test_a_package_npm_takes_back_is_not_reported(synced: Path, npm: Path) -> None:
+    """Where the template's dependencies need the lower version, npm wins and the report does not claim otherwise."""
+    _sync_lock(synced, _lock("4.3.3", "3.9.0"), _lock("4.3.2", "3.8.0"))
+    (npm / "completed").write_text(_lock("4.3.2", "3.9.0"), encoding="utf-8")
+
+    result = _guard(synced)
+
+    kept, _, lost = result.stdout.partition("npm could not keep these")
+    assert "js-yaml" not in kept
+    assert "| `package-lock.json` | `@scope/prettier` | 3.8.0 | 3.9.0 |" in kept
+    assert "| `package-lock.json` | `js-yaml` | 4.3.2 | 4.3.3 |" in lost
+
+
+@pytest.mark.unit
+def test_nothing_kept_leaves_no_report_but_a_warning(synced: Path, npm: Path) -> None:
+    """The workflow commits whenever there is a report, so there must be none without a change to commit."""
+    lowered = _lock("4.3.2", "3.9.0")
+    _sync_lock(synced, _lock("4.3.3", "3.9.0"), lowered)
+    (npm / "completed").write_text(lowered.replace("  ", " "), encoding="utf-8")
+
+    result = _guard(synced)
+
+    assert result.returncode == 0
+    assert result.stdout == ""
+    assert "::warning::The template sync lowers js-yaml from 4.3.3 to 4.3.2" in result.stderr
+    assert _read(synced, "package-lock.json") == lowered
+
+
+@pytest.mark.unit
+def test_a_failing_npm_does_not_lose_the_other_pins(synced: Path, npm: Path) -> None:
+    """The lock file stays as synced, and what was restored elsewhere is still reported."""
+    lowered = _lock("4.3.2", "3.9.0")
+    _sync_lock(synced, _lock("4.3.3", "3.9.0"), lowered)
+    _write(synced, {"mise.toml": SYNCED["mise.toml"]})
+    (npm / "npm").write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
+
+    result = _guard(synced)
+
+    assert result.returncode == 0, result.stderr
+    assert "| `mise.toml` | `uv` | 0.13.7 | 0.14.0 |" in result.stdout
+    assert "::warning::npm could not complete package-lock.json" in result.stderr
+    assert _read(synced, "package-lock.json") == lowered
+
+
+@pytest.mark.unit
+def test_a_restored_package_json_needs_npm_to_succeed(synced: Path, npm: Path) -> None:
+    """Committing the restored pin with a lock file that does not match it would break npm ci."""
+    lock = _lock("4.3.3", "3.9.0")
+    _sync_lock(synced, lock, lock)
+    _write(synced, {"package.json": SYNCED["package.json"]})
+    (npm / "npm").write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
+
+    result = _guard(synced)
+
+    assert result.returncode != 0
+    assert result.stdout == ""
+
+
+@pytest.mark.unit
+def test_npm_completes_a_lock_file_the_sync_adds(synced: Path, npm: Path) -> None:
+    """A pin restored in package.json has to match a lock file this repository did not have before."""
+    _write(synced, {"package-lock.json": _lock("4.3.3", "3.8.2")})
+    subprocess.run(["git", "add", "package-lock.json"], cwd=synced, check=True)
+
+    _guard(synced)
+
+    assert (npm / "calls").is_file()
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("template", "own", "restored"),
+    [
+        ("1.0.0-next.3", "1.0.0-next.5", True),
+        ("1.0.0-next.9", "1.0.0-next.10", True),
+        ("1.0.0-next.1", "1.0.0", True),
+        ("1.0.0", "1.0.0-next.5", False),
+        ("1.0.0-alpha.beta", "1.0.0-alpha.1", False),
+        ("1.0.0+build.1", "1.0.0+build.2", False),
+    ],
+)
+def test_lock_file_versions_follow_semver(synced: Path, npm: Path, template: str, own: str, restored: bool) -> None:
+    """A lock file holds pre-releases under any name, which SemVer orders."""
+    _sync_lock(synced, _lock(own, "3.9.0"), _lock(template, "3.9.0"))
+
+    _guard(synced)
+
+    assert _read(synced, "package-lock.json") == _lock(own if restored else template, "3.9.0")
+
+
+@pytest.mark.unit
+def test_npm_completes_the_lock_file_after_a_restored_pin(synced: Path, npm: Path) -> None:
+    """A pin restored in package.json alone still needs a lock file that matches it."""
+    lock = _lock("4.3.3", "3.9.0")
+    _sync_lock(synced, lock, lock)
+    _write(synced, {"package.json": SYNCED["package.json"]})
+
+    _guard(synced)
+
+    assert (npm / "calls").is_file()
+
+
+@pytest.mark.unit
+def test_an_alias_or_a_new_path_is_not_a_lowered_package(synced: Path, npm: Path) -> None:
+    """Another package under the same path, and a nested copy the template adds, have nothing to be compared with."""
+    alias = "node_modules/alias"
+    base = _lock("4.3.3", "3.9.0", extra={alias: {"name": "one", "version": "9.0.0"}})
+    nested = "node_modules/@scope/prettier/node_modules/js-yaml"
+    lowered = _lock("4.3.3", "3.9.0", extra={alias: {"name": "two", "version": "1.0.0"}, nested: {"version": "3.0.0"}})
+    _sync_lock(synced, base, lowered)
+
+    result = _guard(synced)
+
+    assert result.stdout == ""
+    assert _read(synced, "package-lock.json") == lowered
+    assert not (npm / "calls").exists()
+
+
+@pytest.mark.unit
+def test_check_mode_reports_the_lock_file_without_npm(synced: Path, npm: Path) -> None:
+    """--check names the lowered package and leaves the file alone."""
+    lowered = _lock("4.3.2", "3.9.0")
+    _sync_lock(synced, _lock("4.3.3", "3.9.0"), lowered)
+
+    result = _guard(synced, "--check")
+
+    assert result.returncode == 1
+    assert "| `package-lock.json` | `js-yaml` | 4.3.2 | 4.3.3 |" in result.stdout
+    assert _read(synced, "package-lock.json") == lowered
+    assert not (npm / "calls").exists()

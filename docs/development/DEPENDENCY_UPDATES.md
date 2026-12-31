@@ -55,7 +55,9 @@ Home Assistant beta.
 The weekly template sync lets the blueprint win wherever your file differs from its own, so a pin your bots raised
 further than the blueprint would go back down. After the sync, `script/template-sync-guard` compares every pin the bots
 manage — the managers and patterns in `.github/renovate.json` — with your default branch, restores each one the sync
-lowered, and lists them in a comment on the sync pull request.
+lowered, and lists them in a comment on the sync pull request. The same holds for every package in `package-lock.json`,
+where a security update often raises one that `package.json` does not name; npm then completes the file.
+Where a dependency of the blueprint needs the lower version, npm keeps that one, and the workflow run warns about it.
 
 ## Renovate only
 
