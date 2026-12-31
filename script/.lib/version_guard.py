@@ -4,6 +4,7 @@ Keep this repository's newer versions when a template sync would lower them.
 Compares the version pins in the working tree with those at a base ref — the repository's own state before the
 sync — and restores every pin the sync lowered. Which files hold pins and how to read them follows the dependency
 bots: the managers .github/renovate.json enables, with their default file patterns, and its custom regex managers.
+package-lock.json is compared as well, because security updates raise packages there that no package.json names.
 Prints a Markdown report of what it restored.
 
 Invoked by script/template-sync-guard; not intended to be run directly.
@@ -17,6 +18,8 @@ import subprocess
 import sys
 
 RENOVATE_CONFIG = Path(".github/renovate.json")
+LOCK_FILE = "package-lock.json"
+NPM_INSTALL = ["npm", "install", "--package-lock-only", "--ignore-scripts", "--no-audit", "--no-fund"]
 
 # The managers Dependabot and Renovate both raise here, with Renovate's default file patterns. Each pattern names the
 # dependency (`key`), its version (`version`) and the text a restore replaces (`value`).
@@ -47,6 +50,7 @@ MANAGERS: dict[str, tuple[list[str], re.Pattern[str]]] = {
     ),
 }
 PRE_RELEASE = re.compile(r"[-._]?(dev|a|alpha|b|beta|c|rc|pre|preview)[-._]?(\d*)", re.IGNORECASE)
+SEMVER = re.compile(r"(?P<numbers>\d+\.\d+\.\d+)(?:-(?P<pre>[0-9A-Za-z.-]+))?(?:\+.*)?")
 PRE_RELEASE_ORDER = {"dev": 0, "a": 1, "alpha": 1, "b": 2, "beta": 2, "c": 3, "rc": 3, "pre": 3, "preview": 3}
 
 TOML_STRING = re.compile(r""""[^"\n]*"|'[^'\n]*'""")
@@ -95,6 +99,16 @@ def lower(new: str, old: str) -> bool:
     new_numbers = new_key[0] + (0,) * (width - len(new_key[0]))
     old_numbers = old_key[0] + (0,) * (width - len(old_key[0]))
     return (new_numbers, new_key[1]) < (old_numbers, old_key[1])
+
+
+def semver_key(version: str) -> tuple | None:
+    """Order npm versions by SemVer precedence, whatever a pre-release is called; None when it is not SemVer."""
+    match = SEMVER.fullmatch(version)
+    if not match:
+        return None
+    # A number sorts below a word, and a release above each of its pre-releases.
+    stage = [(0, int(part), "") if part.isdigit() else (1, 0, part) for part in (match["pre"] or "").split(".")]
+    return tuple(int(part) for part in match["numbers"].split(".")), match["pre"] is None, stage
 
 
 def renovate_pattern(pattern: str) -> re.Pattern[str]:
@@ -164,9 +178,80 @@ def tracked_files() -> list[str]:
     return subprocess.run(["git", "ls-files"], capture_output=True, text=True, check=True).stdout.splitlines()
 
 
-def guard(base: str, *, fix: bool) -> list[Restore]:
-    """Find, and with fix restore, every pin the working tree has lower than at the base ref."""
+def lowered_packages(before: dict, after: dict) -> dict[str, tuple[str, str]]:
+    """Return the packages a lock file has lower than before, by their path in it: (version now, version before)."""
+    old_packages = before.get("packages", {})
+    found = {}
+    for location, package in after.get("packages", {}).items():
+        old = old_packages.get(location, {})
+        # The empty path is the project itself; one path can hold another package under an alias, given in `name`.
+        if not location or package.get("name") != old.get("name"):
+            continue
+        version, old_version = package.get("version", ""), old.get("version", "")
+        key, old_key = semver_key(version), semver_key(old_version)
+        if key is not None and old_key is not None and key < old_key:
+            found[location] = (version, old_version)
+    return found
+
+
+def guard_lock(base: str, path: str, *, fix: bool, package_changed: bool) -> tuple[list[Restore], list[Restore]]:
+    """
+    Find, and with fix restore, the packages a lock file has lower than at the base ref: (restored, not restored).
+
+    npm then completes the file, and takes a restored package back where the template's dependencies need the lower
+    version. When npm fails, the file stays as synced, so that the pins restored elsewhere are not lost with it —
+    unless one of them is in the package.json beside it, which the synced file does not match: then the guard fails.
+    """
+    synced = Path(path).read_text(encoding="utf-8")
+    old, new = json.loads(base_text(base, path) or "{}"), json.loads(synced)
+    lowered = lowered_packages(old, new)
+    kept = set(lowered)
+    if fix and (lowered or package_changed):
+        for location in lowered:
+            new["packages"][location] = old["packages"][location]
+        Path(path).write_text(json.dumps(new, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        try:
+            subprocess.run(NPM_INSTALL, cwd=Path(path).parent, stdout=sys.stderr, check=True)
+        except (OSError, subprocess.CalledProcessError) as error:
+            Path(path).write_text(synced, encoding="utf-8")
+            if package_changed:
+                raise
+            print(f"::warning::npm could not complete {path}, so it stays as synced: {error}", file=sys.stderr)
+            kept = set()
+        else:
+            completed = json.loads(Path(path).read_text(encoding="utf-8"))
+            kept = kept.intersection(completed["packages"]).difference(lowered_packages(old, completed))
+            lowered = {name: found for name, found in lowered.items() if name in completed["packages"]}
+            if not kept and not package_changed:
+                Path(path).write_text(synced, encoding="utf-8")
+    restores = {
+        location: Restore(path, location.rpartition("node_modules/")[2], *versions)
+        for location, versions in lowered.items()
+    }
+    return (
+        [restore for location, restore in restores.items() if location in kept],
+        [restore for location, restore in restores.items() if location not in kept],
+    )
+
+
+def guard(base: str, *, fix: bool) -> tuple[list[Restore], list[Restore]]:
+    """Find, and with fix restore, every version lower than at the base ref: (restored, not restored)."""
     config = json.loads(RENOVATE_CONFIG.read_text(encoding="utf-8")) if RENOVATE_CONFIG.is_file() else {}
+    restores = guard_pins(base, config, fix=fix)
+    lost = []
+    if "npm" in config.get("enabledManagers", MANAGERS):
+        changed = {restore.path for restore in restores}
+        for path in tracked_files():
+            if Path(path).name == LOCK_FILE and Path(path).is_file():
+                package_changed = str(Path(path).with_name("package.json")) in changed
+                kept, not_kept = guard_lock(base, path, fix=fix, package_changed=package_changed)
+                restores += kept
+                lost += not_kept
+    return list(dict.fromkeys(restores)), list(dict.fromkeys(lost))
+
+
+def guard_pins(base: str, config: dict, *, fix: bool) -> list[Restore]:
+    """Find, and with fix restore, every pin the dependency bots manage that the working tree has lower."""
     all_readers = readers(config)
     restores = []
     for path in tracked_files():
@@ -195,17 +280,17 @@ def guard(base: str, *, fix: bool) -> list[Restore]:
                     text = text[:start] + value + text[end:]
                     untouched = start
             Path(path).write_text(text, encoding="utf-8")
-    return list(dict.fromkeys(restores))
+    return restores
 
 
-def report(restores: list[Restore], *, fix: bool) -> str:
+def report(restores: list[Restore], lost: list[Restore], *, fix: bool) -> str:
     """Write the restores as a Markdown section for the pull request and the job summary."""
     verb = "kept" if fix else "would keep"
     lines = [
         "### Newer versions kept",
         "",
         (
-            "The template sync would have lowered these pins below what this repository already uses, so the sync"
+            "The template sync would have lowered these versions below what this repository already uses, so the sync"
             f" {verb} this repository's version:"
         ),
         "",
@@ -213,6 +298,10 @@ def report(restores: list[Restore], *, fix: bool) -> str:
         "| ---- | ---------- | -------- | ---- |",
     ]
     lines += [f"| `{r.path}` | `{r.key}` | {r.template} | {r.kept} |" for r in restores]
+    if lost:
+        lines += ["", "npm could not keep these, so the sync lowers them. Check them for security updates:", ""]
+        lines += ["| File | Dependency | Template | Before |", "| ---- | ---------- | -------- | ------ |"]
+        lines += [f"| `{r.path}` | `{r.key}` | {r.template} | {r.kept} |" for r in lost]
     return "\n".join(lines) + "\n"
 
 
@@ -223,9 +312,13 @@ def main(argv: list[str]) -> int:
     if len(args) != 1:
         print("usage: version_guard.py <base-ref> [--check]", file=sys.stderr)
         return 2
-    restores = guard(args[0], fix=fix)
+    restores, lost = guard(args[0], fix=fix)
+    for package in lost:
+        change = f"{package.key} from {package.kept} to {package.template} in {package.path}"
+        print(f"::warning::The template sync lowers {change}", file=sys.stderr)
+    # The workflow commits whenever there is a report, so one without a restored version would fail it.
     if restores:
-        print(report(restores, fix=fix), end="")
+        print(report(restores, lost, fix=fix), end="")
     return 1 if restores and not fix else 0
 
 
