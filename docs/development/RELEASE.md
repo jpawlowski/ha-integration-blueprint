@@ -43,7 +43,7 @@ the release once its ZIP is attached, and adds a link to the changelog for users
 releases the update dialog shows. Text for every release — a support link, a standing notice — goes into
 `.github/release-notes/header.md` or `footer.md`; the job puts it around the body. A failed job leaves a draft no user
 sees — run the workflow by hand with that tag (**Actions** → **Release Please** → **Run workflow**). A pre-release only reaches users who switched on
-pre-releases for the repository. Details: [Releases and updates](https://contributors.home-assistant.io/marketplace/guides/releases/).
+pre-releases for the repository; the `prerelease` switch in `release-please-config.json` starts and ends a beta series. Details: [Releases and updates](https://contributors.home-assistant.io/marketplace/guides/releases/).
 
 ### The Release PR
 
